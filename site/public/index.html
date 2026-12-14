@@ -182,10 +182,7 @@
   #plan li.cold span { color: var(--crust); font-weight: 600; }
   #plan[data-n="6"] li { padding-inline: 4px; }
   #plan[data-n="6"] b { font-size: 0.6875rem; letter-spacing: -0.01em; }
-  #plan li.autolyse { min-width: 4.75rem; background: color-mix(in srgb, var(--dough) 16%, var(--panel)); }
-  #plan .autolyse-note { color: var(--crust); font-size: 0.6875rem; font-weight: 600; line-height: 1.2; margin-top: 2px; }
-  #plan .autolyse-note button.timer { display: block; font-size: inherit; }
-  #plan .autolyse-note button.timer:not(.run) { color: inherit; }
+  #plan li.autolyse { min-width: 4.75rem; }
   /* a slightly slanted swipe on a wheel must never pull the page down or refresh it */
   html, body { overscroll-behavior: none; }
   .in, .in .num, .in .ruler, #dh { touch-action: none !important; }
@@ -375,7 +372,7 @@ const Dough = (() => {
   function timeline(mode, p) {
     const T = (label, hours, text, fridge, fold) => ({ label, hours: hours || null, text: text || (hours ? hours + " h" : ""), fridge: !!fridge, fold: !!fold });
     const autolyse = mode === "sourdough" || p?.yeastType === "sourdough";
-    const mix = autolyse ? { ...T("Mix", 0.5, "30\u00a0min–1\u00a0h"), timerLabel: "Autolyse", maxHours: 1 } : T("Mix");
+    const mix = autolyse ? { ...T("Kneading and autolyse", 0.5, "30\u00a0min–1\u00a0h"), timerLabel: "Autolyse", maxHours: 1 } : T("Mix");
     if (mode === "sourdough") return [mix, T("Rest", 4, "", false, true), T("Basket"), T("Bake", null, "235 °C, 45 min")];
     if (mode === "instant") return [mix, T("Rest", 1.5, "1-2 h"), T("Basket"), T("Bake", null, "235 °C, 45 min")];
     const sd = p.yeastType === "sourdough", next = p.proof === "nextDay";
@@ -612,7 +609,7 @@ window.BK = (() => {
     "Bread": "Kruh", "Pizza": "Pica", "Recipes": "Recepti", "Flour": "Moka", "Hydration": "Hidracija", "Starter": "Droži", "Dough balls": "Hlebčki",
     "Yeast": "Kvas", "Instant yeast": "Kvas", "Leavening": "Vzhajalno sredstvo", "Proofing": "Čas priprave", "Sourdough": "Droži",
     "Same day": "Isti dan", "Next day": "Naslednji dan", "Water": "Voda", "Salt": "Sol", "Total dough": "Teža testa",
-    "Mix": "Mešaj", "Autolyse": "Avtoliza", "Rest": "Počitek", "Basket": "Košara", "Bake": "Peka", "Divide": "Delitev", "Double": "Vzhaja", "Chill": "Hladi",
+    "Mix": "Mešaj", "Kneading and autolyse": "Gnetenje in avtoliza", "Autolyse": "Avtoliza", "Rest": "Počitek", "Basket": "Košara", "Bake": "Peka", "Divide": "Delitev", "Double": "Vzhaja", "Chill": "Hladi",
     "Sourdough bread": "Kruh z drožmi", "Instant yeast bread": "Kruh s kvasom", "Neapolitan pizza": "Neapeljska pica",
     "Name this recipe": "Poimenuj recept", "Recipe name": "Ime recepta", "Save": "Shrani", "Saved": "Shranjeno", "Saved for this session": "Shranjeno za to sejo",
     "No saved recipes.": "Ni shranjenih receptov.", "Timer": "Časovnik", "Start timer": "Zaženi časovnik", "Restart": "Znova", "Stop": "Ustavi", "Add to calendar": "Dodaj v koledar", "Fold": "Prepogibanje", "Done": "Končano", "OK": "V redu", "A reminder follows your phone's sound settings. For something that must wake you, use the alarm in the Clock app.": "Opomnik sledi zvoku telefona. Za nekaj, kar te mora zbuditi, uporabi budilko v aplikaciji Ura.", "Load": "Naloži", "Delete": "Izbriši", "Sure?": "Res?", "Saved recipes": "Shranjeni recepti",
@@ -897,7 +894,6 @@ window.BK = (() => {
       const step = s.timerLabel || s.label;
       const autolyse = step === "Autolyse";
       const timerLabel = BK.tr(step);
-      const detail = autolyse ? `${timerLabel}, ${s.text}` : s.text;
       const time = s.hours ? H("button", {
         type: "button", class: "timer", text: s.text, "data-text": s.text,
         "aria-label": BK.tr("Timer") + ": " + timerLabel + " " + s.text
@@ -905,9 +901,8 @@ window.BK = (() => {
       return H("li", {
         class: autolyse ? "autolyse" : s.fridge ? "cold" : "",
         "data-step": step, "data-hours": s.hours || "", "data-max-hours": s.maxHours,
-        "data-fold": s.fold ? "1" : "", "aria-label": detail ? label + ", " + detail : label
-      }, H("small", { text: String(i + 1) }), H("b", { text: label }),
-        autolyse ? H("div", { class: "autolyse-note", text: timerLabel }, time) : time);
+        "data-fold": s.fold ? "1" : "", "aria-label": s.text ? label + ", " + s.text : label
+      }, H("small", { text: String(i + 1) }), H("b", { text: label }), time);
     }));
   }
 

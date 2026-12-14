@@ -35,7 +35,6 @@
   #plan[data-n="4"] li span { white-space: nowrap; font-size: 0.6875rem; letter-spacing: -0.01em; }
   @media (max-width: 340px) { #plan[data-n="4"] li span { font-size: 0.625rem; letter-spacing: -0.02em; } }
   #plan button.timer { all: unset; box-sizing: border-box; color: var(--mid); font-size: 0.75rem; min-height: 1em; white-space: nowrap; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; touch-action: none; }
-  #plan li.cold button.timer { color: var(--crust); font-weight: 600; }
   #plan button.timer.run { color: var(--ink); font-weight: 700; text-decoration: none; font-size: 0.6875rem; }
   #plan button.timer.fin { color: var(--crust); font-weight: 700; text-decoration: none; }
   #plan button.timer:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -179,7 +178,6 @@
   #plan small { font-size: 0.6875rem; color: var(--mid); font-variant-numeric: tabular-nums; }
   #plan b { font-weight: 600; color: var(--ink); font-size: 0.8125rem; }
   #plan span { color: var(--mid); font-size: 0.75rem; min-height: 1em; }
-  #plan li.cold span { color: var(--crust); font-weight: 600; }
   #plan[data-n="6"] li { padding-inline: 4px; }
   #plan[data-n="6"] b { font-size: 0.6875rem; letter-spacing: -0.01em; }
   #plan li.autolyse { min-width: 4.75rem; }
@@ -370,15 +368,15 @@ const Dough = (() => {
 
   /* ---- recipe steps and their timer durations ---- */
   function timeline(mode, p) {
-    const T = (label, hours, text, fridge, fold) => ({ label, hours: hours || null, text: text || (hours ? hours + " h" : ""), fridge: !!fridge, fold: !!fold });
+    const T = (label, hours, text, fold) => ({ label, hours: hours || null, text: text || (hours ? hours + " h" : ""), fold: !!fold });
     const autolyse = mode === "sourdough" || p?.yeastType === "sourdough";
     const mix = autolyse ? { ...T("Kneading and autolyse", 0.5, "30\u00a0min–1\u00a0h"), timerLabel: "Autolyse", maxHours: 1 } : T("Mix");
-    if (mode === "sourdough") return [mix, T("Rest", 4, "", false, true), T("Basket"), T("Bake", null, "235 °C, 45 min")];
+    if (mode === "sourdough") return [mix, T("Rest", 4, "", true), T("Basket"), T("Bake", null, "235 °C, 45 min")];
     if (mode === "instant") return [mix, T("Rest", 1.5, "1-2 h"), T("Basket"), T("Bake", null, "235 °C, 45 min")];
     const sd = p.yeastType === "sourdough", next = p.proof === "nextDay";
-    if (!next) return [mix, T("Rest", 4, "", false, sd), T("Divide"), T("Double"), T("Bake")];
-    if (!sd) return [mix, T("Chill", 24, "24 h", true), T("Rest", 2), T("Divide"), T("Double"), T("Bake")];
-    return [mix, T("Rest", 2, "", false, true), T("Divide"), T("Chill", 24, "24 h", true), T("Double"), T("Bake")];
+    if (!next) return [mix, T("Rest", 4, "", sd), T("Divide"), T("Double"), T("Bake")];
+    if (!sd) return [mix, T("Chill", 24), T("Rest", 2), T("Divide"), T("Double"), T("Bake")];
+    return [mix, T("Rest", 2, "", true), T("Divide"), T("Chill", 24), T("Double"), T("Bake")];
   }
 
   function model() {
@@ -899,7 +897,7 @@ window.BK = (() => {
         "aria-label": BK.tr("Timer") + ": " + timerLabel + " " + s.text
       }) : H("span", { text: s.text });
       return H("li", {
-        class: autolyse ? "autolyse" : s.fridge ? "cold" : "",
+        class: autolyse ? "autolyse" : "",
         "data-step": step, "data-hours": s.hours || "", "data-max-hours": s.maxHours,
         "data-fold": s.fold ? "1" : "", "aria-label": s.text ? label + ", " + s.text : label
       }, H("small", { text: String(i + 1) }), H("b", { text: label }), time);

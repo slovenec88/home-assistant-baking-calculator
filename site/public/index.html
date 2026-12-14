@@ -184,7 +184,8 @@
   #plan[data-n="6"] b { font-size: 0.6875rem; letter-spacing: -0.01em; }
   #plan li.autolyse { min-width: 4.75rem; background: color-mix(in srgb, var(--dough) 16%, var(--panel)); }
   #plan .autolyse-note { color: var(--crust); font-size: 0.6875rem; font-weight: 600; line-height: 1.2; margin-top: 2px; }
-  #plan li.autolyse .autolyse-note .autolyse-time { display: block; color: inherit; font-size: inherit; white-space: nowrap; }
+  #plan .autolyse-note button.timer { display: block; font-size: inherit; }
+  #plan .autolyse-note button.timer:not(.run) { color: inherit; }
   /* a slightly slanted swipe on a wheel must never pull the page down or refresh it */
   html, body { overscroll-behavior: none; }
   .in, .in .num, .in .ruler, #dh { touch-action: none !important; }
@@ -370,10 +371,11 @@ const Dough = (() => {
     return breadValues()[key];
   }
 
-  /* ---- plan as a timeline. Only the rests named in the original text have hours; the rest are untimed steps ---- */
+  /* ---- recipe steps and their timer durations ---- */
   function timeline(mode, p) {
     const T = (label, hours, text, fridge, fold) => ({ label, hours: hours || null, text: text || (hours ? hours + " h" : ""), fridge: !!fridge, fold: !!fold });
-    const mix = { ...T("Mix"), autolyse: mode === "sourdough" || p?.yeastType === "sourdough" };
+    const autolyse = mode === "sourdough" || p?.yeastType === "sourdough";
+    const mix = autolyse ? { ...T("Mix", 0.5, "30\u00a0min–1\u00a0h"), timerLabel: "Autolyse", maxHours: 1 } : T("Mix");
     if (mode === "sourdough") return [mix, T("Rest", 4, "", false, true), T("Basket"), T("Bake", null, "235 °C, 45 min")];
     if (mode === "instant") return [mix, T("Rest", 1.5, "1-2 h"), T("Basket"), T("Bake", null, "235 °C, 45 min")];
     const sd = p.yeastType === "sourdough", next = p.proof === "nextDay";
@@ -892,21 +894,20 @@ window.BK = (() => {
     $("#plan").dataset.n = String(model.timeline.length);
     $("#plan").replaceChildren(...model.timeline.map((s, i) => {
       const label = BK.tr(s.label);
-      const autolyse = BK.tr("Autolyse");
-      const autolyseTime = "30\u00a0min–1\u00a0h";
-      const detail = s.autolyse ? `${autolyse}, ${autolyseTime}` : s.text;
-      const note = s.autolyse
-        ? H("div", { class: "autolyse-note", text: autolyse }, H("span", { class: "autolyse-time", text: autolyseTime }))
-        : H("span", { text: s.text });
-      const timer = s.hours ? H("button", {
+      const step = s.timerLabel || s.label;
+      const autolyse = step === "Autolyse";
+      const timerLabel = BK.tr(step);
+      const detail = autolyse ? `${timerLabel}, ${s.text}` : s.text;
+      const time = s.hours ? H("button", {
         type: "button", class: "timer", text: s.text, "data-text": s.text,
-        "aria-label": BK.tr("Timer") + ": " + label + " " + s.text
-      }) : note;
+        "aria-label": BK.tr("Timer") + ": " + timerLabel + " " + s.text
+      }) : H("span", { text: s.text });
       return H("li", {
-        class: s.autolyse ? "autolyse" : s.fridge ? "cold" : "",
-        "data-step": s.label, "data-hours": s.hours || "", "data-fold": s.fold ? "1" : "",
-        "aria-label": detail ? label + ", " + detail : label
-      }, H("small", { text: String(i + 1) }), H("b", { text: label }), timer);
+        class: autolyse ? "autolyse" : s.fridge ? "cold" : "",
+        "data-step": step, "data-hours": s.hours || "", "data-max-hours": s.maxHours,
+        "data-fold": s.fold ? "1" : "", "aria-label": detail ? label + ", " + detail : label
+      }, H("small", { text: String(i + 1) }), H("b", { text: label }),
+        autolyse ? H("div", { class: "autolyse-note", text: timerLabel }, time) : time);
     }));
   }
 
@@ -1089,23 +1090,27 @@ window.BK = (() => {
 
   /* ---- the panel that opens from a step ---- */
   const pop = () => $("#tpop");
-  function row(kind, title, ms) {
+  function row(kind, title, ms, maxMs) {
     const id = kind + ":" + open.step, t = find(id), now = Date.now();
-    const left = H("span", { class: "left", "data-left": id, text: t ? (t.done ? tr("Done") : fmt(t.end - now)) : dur(ms) });
+    const left = H("span", { class: "left", "data-left": id, text: t ? (t.done ? tr("Done") : fmt(t.end - now)) : maxMs ? "" : dur(ms) });
     const acts = H("div", { class: "acts" });
-    if (!t) acts.append(H("button", { type: "button", class: "go", text: tr("Start timer"), onclick: act(() => start(kind, open.step, ms)) }));
-    else if (t.done) acts.append(H("button", { type: "button", class: "go", text: tr("Restart"), onclick: act(() => start(kind, open.step, ms)) }));
+    const startButton = (text, duration) => H("button", {
+      type: "button", class: "go", text, onclick: act(() => start(kind, open.step, duration))
+    });
+    if (t?.done) acts.append(startButton(tr("Restart"), maxMs ? t.total : ms));
+    else if (!t && maxMs) acts.append(startButton(dur(ms), ms), startButton(dur(maxMs), maxMs));
+    else if (!t) acts.append(startButton(tr("Start timer"), ms));
     else acts.append(H("button", { type: "button", class: "go", text: tr("Add to calendar"), onclick: act(() => calendar(t)) }), H("button", { type: "button", text: tr("Stop"), onclick: act(() => stop(id)) }));
     return H("div", { class: "trow" }, H("div", { class: "tl" }, H("b", { text: title }), left), acts);
   }
   function panel() {
     const el = pop(); if (!open) { el.hidden = true; return; }
-    el.replaceChildren(row("step", tr(open.step), open.hours * 3600000), ...(open.fold ? [row("fold", tr("Fold"), FOLD)] : []), H("p", { class: "tnote", text: tr("A reminder follows your phone's sound settings. For something that must wake you, use the alarm in the Clock app.") }));
+    el.replaceChildren(row("step", tr(open.step), open.hours * 3600000, open.maxHours * 3600000), ...(open.fold ? [row("fold", tr("Fold"), FOLD)] : []), H("p", { class: "tnote", text: tr("A reminder follows your phone's sound settings. For something that must wake you, use the alarm in the Clock app.") }));
     el.setAttribute("aria-label", tr("Timer") + ": " + tr(open.step)); el.hidden = false;
   }
   function openFor(li) {
     const same = open && open.step === li.dataset.step && !pop().hidden;
-    open = same ? null : { step: li.dataset.step, hours: +li.dataset.hours, fold: li.dataset.fold === "1" }; panel();
+    open = same ? null : { step: li.dataset.step, hours: +li.dataset.hours, maxHours: +(li.dataset.maxHours || 0), fold: li.dataset.fold === "1" }; panel();
   }
 
   /* ---- the clock: the time left, and the moment a timer runs out ---- */
@@ -1126,7 +1131,12 @@ window.BK = (() => {
   $("#plan").addEventListener("click", e => { const b = e.target.closest("button.timer"); if (b) openFor(b.closest("li")); });
   document.addEventListener("pointerdown", e => { if (!pop().hidden && !e.target.closest("#tpop, #plan button.timer")) { open = null; panel(); } });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !pop().hidden) { open = null; panel(); } });
-  new MutationObserver(() => { cells(); if (open) panel(); }).observe($("#plan"), { childList: true });
+  new MutationObserver(() => {
+    cells();
+    if (!open) return;
+    if (![...$("#plan").children].some(li => li.dataset.step === open.step && li.dataset.hours)) open = null;
+    panel();
+  }).observe($("#plan"), { childList: true });
   BK.onChange(() => { cells(); banner(); if (open) panel(); });
   addEventListener("storage", e => { if (e.key === KEY) { list = read(); tick(); if (open) panel(); } });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });

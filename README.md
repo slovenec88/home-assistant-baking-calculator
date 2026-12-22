@@ -22,7 +22,7 @@ A dough calculator for bread and pizza. Drag a wheel, tap a preset, and get ever
 - **Saved recipes** in a drawer at the bottom. Pull it up with your thumb, name the recipe, load it later.
 - **English and Slovenščina**, light, dark or system theme, sound and haptics you can turn off. All in the settings at the top right.
 - **One typeface:** [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next), made for being read easily. Licensed under the SIL Open Font License, a copy is in [`site/public/fonts`](site/public/fonts/OFL-AtkinsonHyperlegibleNext.txt).
-- **Install it as an app** from the settings (top right, **Install app**): it gets its own icon, opens full screen and keeps working without a connection.
+- **Install it as an app** using **Install Bake** above the calculator. If your browser cannot open an install prompt, Bake shows instructions. Close the banner with **×** to hide it in this browser. You can still install from **Settings → Install app**. After the first online visit, Bake works offline.
 - Made to fit one phone screen. No account, no tracking.
 
 ## Add it to Home Assistant

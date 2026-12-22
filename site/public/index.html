@@ -428,21 +428,28 @@ const Dough = (() => {
 
   /* ---- drag helper: pointer drags change a field in whole steps; a short press is a tap ---- */
   const haptic = (key, val) => { if (window.__tick) return window.__tick(key, val); try { navigator.vibrate && navigator.vibrate(6); } catch {} };
-  function drag(el, { key, axis = "x", pxPerStep = 10, onTap, onStart, onEnd, onMove, target, ignore }) {
+  function drag(el, { key, axis = "x", pxPerStep, onTap, onStart, onDragStart, onEnd, onMove }) {
     let start = null;
+    const capture = id => { try { el.setPointerCapture(id); } catch {} };
     el.style.touchAction = axis === "x" ? "pan-y" : "pan-x";
     el.addEventListener("pointerdown", e => {
-      if (e.button || (ignore && ignore(e))) return;
+      if (e.button || !e.isPrimary) return;
       const k = typeof key === "function" ? key(e) : key;
-      start = { id: e.pointerId, x: e.clientX, y: e.clientY, k, v: k ? valueOf(k) : 0, last: 0, moved: false };
-      try { el.setPointerCapture(e.pointerId); } catch {}
+      start = { id: e.pointerId, x: e.clientX, y: e.clientY, k, target: e.target, v: 0, last: 0, moved: false };
+      // Let a tap inside the editor place the caret. Capture only once it becomes a drag.
+      if (!e.target.matches("input")) capture(e.pointerId);
       onStart && onStart(k, e);
     });
     el.addEventListener("pointermove", e => {
       if (!start || e.pointerId !== start.id || !start.k) return;
       const d = axis === "x" ? e.clientX - start.x : start.y - e.clientY;
-      if (!start.moved && Math.abs(d) < 8) return;
-      start.moved = true;
+      if (!start.moved) {
+        if (Math.abs(d) < 8) return;
+        capture(e.pointerId);
+        onDragStart && onDragStart();
+        start.v = valueOf(start.k);
+        start.moved = true;
+      }
       const raw = d / pxPerStep(start.k), steps = Math.round(raw);
       if (steps !== start.last) { start.last = steps; set(start.k, start.v + steps * SPEC[start.k].drag); haptic(start.k, valueOf(start.k)); }
       onMove && onMove(raw - steps, start.k);   // the part of a step between two values, so a wheel can follow the finger smoothly
@@ -450,7 +457,7 @@ const Dough = (() => {
     const end = e => {
       if (!start || e.pointerId !== start.id) return;
       const s = start; start = null;
-      if (!s.moved && e.type === "pointerup") onTap && onTap(s.k, e);
+      if (!s.moved && e.type === "pointerup") onTap && onTap(s.target);
       onEnd && onEnd(s.k, s.moved);
     };
     el.addEventListener("pointerup", end);
@@ -601,7 +608,7 @@ Dough.recipes = (() => {
 <script>
 /* Bake: language, theme and version. Settings live in this browser only. */
 window.BK = (() => {
-  const VERSION = "1.8.1";
+  const VERSION = "1.8.2";
   const SL = {
     "Bread": "Kruh", "Pizza": "Pica", "Recipes": "Recepti", "Flour": "Moka", "Hydration": "Hidracija", "Starter": "Droži", "Dough balls": "Hlebčki",
     "Yeast": "Kvas", "Instant yeast": "Kvas", "Leavening": "Vzhajalno sredstvo", "Proofing": "Čas priprave", "Sourdough": "Droži",
@@ -823,11 +830,28 @@ window.BK = (() => {
       const pre = H("div", { class: "pre" }, ...f.presets.map(p => H("button", { type: "button", "data-p": p, text: p + (f.unit === "g" ? " g" : BK.unit(f.unit)), onclick: () => { Dough.set(f.key, p); BK.tick(f.key, p); } })));
       const row = H("div", { class: "in", "data-key": f.key }, H("div", {}, H("div", { class: "lab", text: BK.tr(f.label) }), pre), num, ruler);
       inputs.append(row);
-      Dough.drag(num, { key: f.key, axis: "x", pxPerStep: () => PX[f.key] || 10, onTap: () => edit(num, f), onStart: () => row.classList.add("live"), onMove: r => { const cur = valueOf(f.key); frac[f.key] = cur <= f.min || cur >= f.max ? 0 : r; rulerPos(row, { key: f.key, drag: f.drag, value: cur }); }, onEnd: () => { row.classList.remove("live"); frac[f.key] = 0; rulerPos(row, { key: f.key, drag: f.drag, value: valueOf(f.key) }); } });
-      Dough.drag(ruler, { key: f.key, axis: "x", pxPerStep: () => PX[f.key] || 10, onStart: () => row.classList.add("live"), onMove: r => { const cur = valueOf(f.key); frac[f.key] = cur <= f.min || cur >= f.max ? 0 : r; rulerPos(row, { key: f.key, drag: f.drag, value: cur }); }, onEnd: () => { row.classList.remove("live"); frac[f.key] = 0; rulerPos(row, { key: f.key, drag: f.drag, value: valueOf(f.key) }); } });
-      // the whole card is a wheel: the empty parts of it drag too, only the chips and the number keep their own taps
-      Dough.drag(row, { key: f.key, axis: "x", pxPerStep: () => PX[f.key] || 10, ignore: e => !!e.target.closest(".num, .ruler"), onStart: () => row.classList.add("live"), onMove: r => { const cur = valueOf(f.key); frac[f.key] = cur <= f.min || cur >= f.max ? 0 : r; rulerPos(row, { key: f.key, drag: f.drag, value: cur }); }, onEnd: () => { row.classList.remove("live"); frac[f.key] = 0; rulerPos(row, { key: f.key, drag: f.drag, value: valueOf(f.key) }); } });
+      Dough.drag(row, {
+        key: f.key, pxPerStep: () => PX[f.key] || 10,
+        onTap: target => { if (num.contains(target) && !target.matches("input")) edit(num, f); },
+        onStart: () => row.classList.add("live"),
+        onDragStart: () => {
+          // Commit the active draft before the drag reads its starting value.
+          const active = document.activeElement;
+          if (active && active.matches(".num input")) active.blur();
+        },
+        onMove: r => {
+          const cur = valueOf(f.key);
+          frac[f.key] = cur <= f.min || cur >= f.max ? 0 : r;
+          rulerPos(row, { key: f.key, drag: f.drag, value: cur });
+        },
+        onEnd: () => {
+          row.classList.remove("live");
+          frac[f.key] = 0;
+          rulerPos(row, { key: f.key, drag: f.drag, value: valueOf(f.key) });
+        }
+      });
       num.addEventListener("keydown", e => {
+        if (e.target !== num) return;
         const dir = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
         if (dir) { e.preventDefault(); Dough.step(f.key, dir); }
         if (e.key === "Enter") { e.preventDefault(); edit(num, f); }
@@ -844,10 +868,14 @@ window.BK = (() => {
     const input = H("input", { type: "text", inputmode: "decimal", "aria-label": BK.tr(f.label), value: BK.n(valueOf(f.key), f.dec) });
     input.style.width = "4.2ch";
     val.replaceChildren(input); input.focus(); input.select();
-    const done = () => { const v = BK.parse(input.value); if (Number.isFinite(v)) Dough.set(f.key, v); else paint(m); };
+    const done = () => {
+      const v = BK.parse(input.value);
+      input.remove();
+      if (Number.isFinite(v)) Dough.set(f.key, v); else paint(m);
+    };
     input.addEventListener("blur", done);
     input.addEventListener("keydown", e => { if (e.key === "Enter") input.blur(); if (e.key === "Escape") { input.value = ""; input.blur(); } });
-    input.addEventListener("pointerdown", e => e.stopPropagation());
+    input.addEventListener("dragstart", e => e.preventDefault());
   }
   const valueOf = key => m.fields.find(f => f.key === key).value;
 

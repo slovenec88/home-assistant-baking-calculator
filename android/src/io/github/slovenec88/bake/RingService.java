@@ -40,8 +40,8 @@ public final class RingService extends Service {
         Intent screen = new Intent(this,RingActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent open = PendingIntent.getActivity(this,1,screen,AlarmStore.FLAGS);
         Notification.Builder n = new Notification.Builder(this,AlarmStore.CHANNEL)
-            .setSmallIcon(R.drawable.timer).setContentTitle(store.label(id))
-            .setContentText(store.title(id)+(count>1 ? "   ·   +"+(count-1) : ""))
+            .setSmallIcon(R.drawable.timer).setContentTitle(store.title(id))
+            .setContentText(store.label(id)+(count>1 ? "   ·   +"+(count-1) : ""))
             .setCategory(Notification.CATEGORY_ALARM).setVisibility(Notification.VISIBILITY_PUBLIC)
             .setOngoing(true).setContentIntent(open).setFullScreenIntent(open,true)
             .addAction(button(id,5,store.tr("Dremež 5 min","Snooze 5 min")));
@@ -65,7 +65,7 @@ public final class RingService extends Service {
                 }
             }
             ArrayList<String> active = new ArrayList<>();
-            for (String id: AlarmStore.IDS) {
+            for (String id: store.ids()) {
                 if (store.due(id) || store.ringing(id)) {
                     active.add(id);
                     store.prefs.edit().putBoolean(id+".ring",true).commit();

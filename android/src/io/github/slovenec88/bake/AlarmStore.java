@@ -36,6 +36,17 @@ final class AlarmStore {
         }
     }
 
+    static String phase(String id) { return id.split("@",2)[0]; }
+    static boolean valid(String id) {
+        return id!=null && id.matches("[a-zA-Z:]+(@[0-9]{1,6})?") && java.util.Arrays.asList(IDS).contains(phase(id));
+    }
+    java.util.List<String> ids() {
+        java.util.List<String> ids = new java.util.ArrayList<>();
+        for (String id:prefs.getAll().keySet()) if (valid(id) && end(id)>0) ids.add(id);
+        ids.sort(java.util.Comparator.comparingLong(this::end).thenComparing(java.util.Comparator.naturalOrder()));
+        return ids;
+    }
+    String batch(String id) { return prefs.getString(id+".batch",""); }
     boolean sl() { return prefs.getBoolean("sl", "sl".equals(java.util.Locale.getDefault().getLanguage())); }
     String tr(String sl, String en) { return sl() ? sl : en; }
     boolean dark() {
@@ -46,7 +57,10 @@ final class AlarmStore {
     int count(String id) { return prefs.getInt(id+".count",1); }
     long interval(String id) { return prefs.getLong(id+".interval",1800000); }
     String title(String id) {
-        switch(id) {
+        return (batch(id).isEmpty()?"":batch(id)+" · ")+phaseTitle(id);
+    }
+    private String phaseTitle(String id) {
+        switch(phase(id)) {
             case "fold:Rest": return tr("Pregib","Fold")+" "+round(id)+"/"+count(id);
             case "step:Rest": return tr("Počitek testa","Dough rest");
             case "step:Chill": return tr("Hladno vzhajanje","Cold proof");
@@ -57,7 +71,7 @@ final class AlarmStore {
         }
     }
     String label(String id) {
-        switch(id) {
+        switch(phase(id)) {
             case "step:Autolyse": return tr("Avtoliza je končana","Autolyse finished");
             case "step:Proof": return tr("Preveri testo","Check the dough");
             case "step:Bake": return tr("Preveri pečico","Check the oven");
@@ -75,10 +89,11 @@ final class AlarmStore {
     int volume() { return ctx.getSystemService(AudioManager.class).getStreamVolume(AudioManager.STREAM_ALARM); }
 
     private PendingIntent alarm(String id) {
-        int code = java.util.Arrays.asList(IDS).indexOf(id);
+        int code = java.util.Arrays.asList(IDS).indexOf(phase(id));
         if (code < 0) throw new IllegalArgumentException(id);
         Intent i = new Intent(ctx,AlarmReceiver.class).setAction(FIRE).putExtra("id",id)
             .addFlags(Intent.FLAG_RECEIVER_FOREGROUND);
+        if (id.contains("@")) i.setData(android.net.Uri.fromParts("bake",id,null));
         return PendingIntent.getBroadcast(ctx,code,i,FLAGS);
     }
 
@@ -94,7 +109,7 @@ final class AlarmStore {
     boolean start(String id,long ms) { return schedule(id,ms,1,1,ms); }
     boolean schedule(String id,long ms,int round,int count,long interval) {
         synchronized (AlarmStore.class) {
-            if (!exact() || ms < 30000 || ms > 259200000 || round<1 || count<round || count>6 || (count>1 && !"fold:Rest".equals(id))) return false;
+            if (!exact() || ms < 30000 || ms > 259200000 || round<1 || count<round || count>6 || (count>1 && !"fold:Rest".equals(phase(id)))) return false;
             long deadline = System.currentTimeMillis()+ms;
             try {
                 arm(id,deadline);
@@ -114,7 +129,7 @@ final class AlarmStore {
     void cancel(String id) {
         synchronized (AlarmStore.class) {
             manager.cancel(alarm(id));
-            prefs.edit().remove(id).remove(id+".elapsed").remove(id+".boot")
+            prefs.edit().remove(id).remove(id+".batch").remove(id+".elapsed").remove(id+".boot")
                 .remove(id+".round").remove(id+".count").remove(id+".interval")
                 .remove(id+".length").remove(id+".ring").commit();
             Countdown.update(this);
@@ -132,7 +147,7 @@ final class AlarmStore {
         synchronized (AlarmStore.class) {
             if (!exact()) return;
             long now = System.currentTimeMillis();
-            for (String id: IDS) {
+            for (String id: ids()) {
                 long time = end(id);
                 if (time == 0) continue;
                 long currentBoot = boot();
@@ -150,11 +165,11 @@ final class AlarmStore {
     String timers() {
         synchronized (AlarmStore.class) {
             JSONArray rows = new JSONArray();
-            for (String id: IDS) if (end(id)>0) {
+            for (String id: ids()) if (end(id)>0) {
                 JSONObject t = new JSONObject();
                 try {
-                    t.put("id",id).put("kind",id.startsWith("fold:")?"fold":"step")
-                        .put("step",id.equals("test")?"test":id.substring(5))
+                    t.put("id",id).put("batch",batch(id)).put("kind",id.startsWith("fold:")?"fold":"step")
+                        .put("step",id.equals("test")?"test":phase(id).substring(5))
                         .put("end",end(id)).put("total",prefs.getLong(id+".length",0))
                         .put("round",round(id)).put("count",count(id)).put("interval",interval(id)).put("ringing",ringing(id));
                     rows.put(t);

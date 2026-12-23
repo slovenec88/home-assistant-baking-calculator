@@ -240,8 +240,8 @@
 #timersheet .picks button { background:var(--bg); flex:1; padding:0 4px; font-size:14px; min-height:40px }
 #timersheet .picks button[aria-pressed=true] { background:var(--dough); color:var(--on-dough) }
 #timersheet .digits { display:flex; align-items:baseline; justify-content:center; gap:4px; margin:8px 0 16px }
-#timersheet input { width:2.05ch; min-width:0; font:inherit; font-size:clamp(42px,14vw,60px); letter-spacing:-.05em; text-align:center; color:inherit; border:none; border-bottom:2px solid var(--line); background:none; padding:0 }
-#timersheet input:focus { outline:none; border-color:var(--accent) }
+#timersheet .digits input { width:2.05ch; min-width:0; font:inherit; font-size:clamp(42px,14vw,60px); letter-spacing:-.05em; text-align:center; color:inherit; border:none; border-bottom:2px solid var(--line); background:none; padding:0 }
+#timersheet .digits input:focus { outline:none; border-color:var(--accent) }
 #timersheet p { font-size:14px; line-height:1.35; margin:10px 0; text-align:center }
 #timersheet .primary { width:100%; background:var(--accent); color:var(--on-accent); min-height:54px; font-size:17px }
 #timersheet .options { display:flex; justify-content:center; gap:6px; margin-top:10px }
@@ -278,6 +278,24 @@ main { padding-bottom:calc(72px + env(safe-area-inset-bottom))!important }
 #plan[data-n="6"] button.timer { font-size:clamp(9px,2.8vw,12px) }
 #plan li:has(.run) { background:var(--dough); color:var(--on-dough) }
 #plan li:has(.run) :is(small,b,button.timer) { color:inherit }
+#timers { position:relative }
+#timers[data-count]::after { content:attr(data-count); position:absolute; top:-5px; right:-4px; background:var(--ink); color:var(--bg); border:2px solid var(--bg); border-radius:20px; font-size:11px; line-height:17px; min-width:17px; text-align:center }
+#timersheet .batch { width:100%; min-width:0; border:0; border-radius:12px; background:var(--panel); padding:12px; font:inherit; font-size:16px; color:inherit; margin-top:12px }
+#timersheet .recent { display:flex; gap:6px; overflow:auto; margin:6px 0 }
+#timersheet .recent button { white-space:nowrap; min-height:36px; font-size:14px; max-width:80%; text-overflow:ellipsis; overflow:hidden; flex:none }
+#timersheet .active .label { min-width:0; overflow-wrap:anywhere; line-height:1.15 }
+#timersheet .active output { flex:none }
+#timersheet .active .actions { margin-top:10px; display:flex; gap:6px }
+#timersheet .active .actions button { flex:1; font-size:14px; padding:0 6px; min-height:40px }
+#timersheet .active progress::-webkit-progress-value { background:var(--mid) }
+#timersheet .active:nth-child(2) progress::-webkit-progress-value { background:var(--accent) }
+#timersheet .active:nth-child(2) output { color:var(--crust); font-weight:600 }
+#timersheet .active.expanded { outline:2px solid var(--accent) }
+#timersheet .active .details { text-align:left; background:none; padding:0; font-weight:400; width:100%; display:flex; justify-content:space-between; align-items:center; gap:10px }
+#timersheet .active .details::after { content:""; width:7px; height:7px; flex:none; margin:-4px 3px 0; border-right:2px solid; border-bottom:2px solid; transform:rotate(45deg); opacity:.65 }
+#timersheet .active.expanded .details::after { transform:rotate(225deg); margin-top:4px }
+#timersheet .active .details output { margin-left:auto }
+#timersheet .add { margin-top:14px }
 #timersheet .active small { display:block; margin-top:2px; opacity:.72 }
 #timersheet .quantity { margin:12px 0 }
 #timersheet .quantity b { min-width:26px; text-align:center }
@@ -691,7 +709,7 @@ Dough.recipes = (() => {
 <script>
 /* Bake: language, theme and version. Settings live in this browser only. */
 window.BK = (() => {
-  const VERSION = "1.11.0";
+  const VERSION = "1.11.1";
   const SL = {
     "Bread": "Kruh", "Pizza": "Pica", "Recipes": "Recepti", "Flour": "Moka", "Hydration": "Hidracija", "Starter": "Droži", "Dough balls": "Hlebčki",
     "Yeast": "Kvas", "Instant yeast": "Kvas", "Leavening": "Vzhajalno sredstvo", "Proofing": "Čas priprave", "Sourdough": "Droži",
@@ -1233,8 +1251,9 @@ window.BK = (() => {
   const p2 = n => String(n).padStart(2, "0");
   const fmt = ms => { let s = Math.max(0, Math.ceil(ms / 1000)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); s %= 60; return h ? `${h}:${p2(m)}:${p2(s)}` : `${m}:${p2(s)}`; };
   const find = id => list.find(t=>t.id===id);
+  const dur = ms => Math.floor(ms/3600000)+"h "+Math.round(ms%3600000/60000)+"min";
   function calendar(t) {
-    const z = d => new Date(d).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""), title = "Bake: " + name(t) + " " + dur(t.total), begin = t.end - t.total, uid = t.kind + t.step.replace(/\W/g, "") + t.end;
+    const z = d => new Date(d).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""), title = "Bake: " + name(t).replace(/[\r\n]/g," ") + " " + dur(t.total), begin = t.end - t.total, uid = t.id.replace(/\W/g, "") + t.end;
     // two events: the whole stretch of time, and a short one that starts exactly when the timer ends and carries the alert. Calendar apps agree on an alert "at the start" of an event, and differ on every other kind.
     const text = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Bake//bake.juringari.com//EN",
       "BEGIN:VEVENT", "UID:" + uid + "@bake.juringari.com", "DTSTAMP:" + z(Date.now()), "DTSTART:" + z(begin), "DTEND:" + z(t.end), "SUMMARY:" + title, "TRANSP:TRANSPARENT", "END:VEVENT",
@@ -1255,8 +1274,21 @@ window.BK = (() => {
     "step:Proof":["Vzhajanje","Final proof",[30,45,60,90],60],
     "step:Bake":["Peka","Bake",[10,20,35,45],45]
   };
-  const title = id => phases[id]?.[sl()?0:1] || tr("Timer");
-  const name = t => title(t.id)+(t.count>1?" "+t.round+"/"+t.count:"");
+  const phase = id => id.split("@")[0];
+  const title = id => phases[phase(id)]?.[sl()?0:1] || tr("Timer");
+  const phaseLabel = t => title(t.id)+(t.count>1?" "+t.round+"/"+t.count:"");
+  const name = t => (t.batch?t.batch+" · ":"")+phaseLabel(t);
+  let draft="", expanded=null;
+  function create(id,total,count) {
+    let key=id, n=1;
+    while (find(key)) key=id+"@"+(++n);
+    let batch=draft.trim();
+    const matches=list.filter(t=>phase(t.id)===id);
+    const base=batch||title(id);
+    let suffix=2;
+    while (matches.some(t=>(t.batch||title(id))===(batch||title(id)))) batch=base.slice(0,22)+" "+suffix++;
+    start(key,total,count,1,batch);
+  }
   const formatTime = n => new Date(n).toLocaleTimeString(sl()?"sl-SI":undefined,{hour:"2-digit",minute:"2-digit"});
   const btn = (text,onclick,attrs={}) => H("button",{type:"button",text,onclick,...attrs});
   const line = (...nodes) => H("div",{class:"line"},...nodes);
@@ -1268,20 +1300,20 @@ window.BK = (() => {
     minutes = id==="step:Rest" && step ? +step.dataset.hours*60 :
       id==="step:Bake" && Dough.snapshot().mode==="pizza" ? 10 : phases[id][3];
     render();
-    sheet.scrollTop=sheet.scrollHeight;
+    sheet.scrollTop=0;
   }
-  function start(id,total,count=1,round=1) {
+  function start(id,total,count=1,round=1,batch="") {
     if (phone) {
-      if (!phone.schedule(id,total,sl(),count)) return;
+      if (!phone.schedule(id,total,sl(),count,batch)) return;
     } else {
-      const [kind,step] = id.split(":");
+      const [kind,step] = phase(id).split(":");
       list = list.filter(t=>t.id!==id);
-      list.push({id,kind,step,total,end:Date.now()+total,count,round});
+      list.push({id,kind,step,total,end:Date.now()+total,count,round,batch,interval:total});
       save();
     }
-    selected = null;
+    selected=null; expanded=null; draft="";
     tick();
-    render();
+    render(); sheet.scrollTop=0;
   }
   function stop(t) {
     if (phone) phone.stop(t.id);
@@ -1308,7 +1340,7 @@ window.BK = (() => {
     const hours=field(l("Ure","Hours"),72), mins=field(l("Minute","Minutes"),59);
     const fold=id==="fold:Rest";
     const hint=H("p");
-    const go=btn("",()=>start(id,minutes*60000,fold?rounds:1),{class:"primary"});
+    const go=btn("",()=>create(id,minutes*60000,fold?rounds:1),{class:"primary"});
     card.updateFinish=()=>{ if (card.isConnected) refresh(); };
     function refresh() {
       go.disabled=minutes<1 || minutes>4320;
@@ -1347,31 +1379,61 @@ window.BK = (() => {
     };
     const action=t.ringing ? btn(l("Alarm","Alarm"),()=>phone.showAlarm()) :
       btn(t.done?"OK":tr("Stop"),confirmStop);
-    card.append(line(H("div",{},H("b",{text:name(t)}),H("small",{text:finish((t.end-Date.now())/60000)})),H("output"),action),
-      H("progress",{max:t.total,value:0}));
-    if (t.done && t.round<t.count) card.append(btn(l("Naslednji pregib","Next fold"),()=>start(t.id,t.total,t.count,t.round+1)));
-    if (!phone && !finished) card.append(btn(tr("Add to calendar"),()=>calendar(t)));
+    const sub=(t.batch?phaseLabel(t)+" · ":"")+finish((t.end-Date.now())/60000);
+    const open=expanded===t.id || finished;
+    const details=btn("",()=>{expanded=open?null:t.id;render()},{class:"details","aria-expanded":String(open)});
+    details.append(H("div",{class:"label"},H("b",{text:t.batch||phaseLabel(t)}),H("small",{text:sub})),H("output"));
+    card.append(details,H("progress",{max:t.total,value:0}));
+    if (open) {
+      card.classList.add("expanded");
+      const actions=H("div",{class:"actions"});
+      if (!finished) {
+        const extend=btn("+5 min",()=>{
+          if (phone) {
+            if (!phone.extend(t.id)) {extend.textContent=l("Ni podaljšano","Not extended");return}
+          } else { t.end+=300000;t.total+=300000;save() }
+          tick(); render();
+        });
+        actions.append(extend,phone?btn(l("V Uri","Clock"),()=>clock(t.id,t.end-Date.now())):
+          btn(tr("Add to calendar"),()=>calendar(t)));
+      }
+      if (t.done && t.round<t.count) actions.append(btn(l("Naslednji pregib","Next fold"),()=>start(t.id,t.interval||t.total,t.count,t.round+1,t.batch)));
+      actions.append(action);
+      card.append(actions);
+    }
     return card;
+  }
+  function clock(id,ms) {
+    if (ms>86400000) alert(l("V Uri nastavi čas ročno.","Set this duration manually in Clock."));
+    else phone.clock(id,ms);
   }
   function render() {
     if (!sheet.open) return;
     const close=btn("×",()=>sheet.close(),{class:"dismiss","aria-label":l("Zapri","Close")});
-    const choices=H("div",{class:"phases"});
-    for (const id of Object.keys(phases)) {
-      const current=find(id);
-      choices.append(btn(title(id),()=>select(id),{"aria-pressed":String(id===selected),disabled:current?"disabled":null}));
+    const heading=H("h2",{text:selected && list.length?l("Nov časovnik","New timer"):l("Časovniki","Timers")+(list.length?" · "+list.length:"")});
+    sheet.replaceChildren(line(heading,close));
+    if (selected) {
+      if (list.length) {
+        const back=btn("‹ "+l("Vsi","All")+" ("+list.length+")",()=>{selected=null;draft="";render()});
+        heading.before(back);
+      }
+      const placeholder=l("Ime testa (neobvezno)","Batch name (optional)");
+      const input=H("input",{class:"batch",maxlength:28,placeholder,"aria-label":placeholder,value:draft,oninput:e=>draft=e.target.value});
+      sheet.append(input);
+      const recent=H("div",{class:"recent"});
+      for (const batch of new Set(ordered().map(t=>t.batch).filter(Boolean))) {
+        recent.append(btn(batch,()=>{input.value=draft=batch}));
+      }
+      if (recent.children.length) sheet.append(recent);
+      const choices=H("div",{class:"phases"});
+      for (const id of Object.keys(phases)) choices.append(btn(title(id),()=>select(id),{"aria-pressed":String(id===selected)}));
+      sheet.append(choices,editor(selected));
+    } else {
+      sheet.append(...ordered().map(active),btn("+ "+l("Dodaj časovnik","Add timer"),()=>{draft="";select("step:Rest")},{class:"primary add"}));
     }
-    sheet.replaceChildren(line(H("h2",{text:l("Časovniki","Timers")}),close),...ordered().map(active),choices);
-    if (selected && !find(selected)) sheet.append(editor(selected));
     if (phone) {
       const opts=H("div",{class:"options"},btn(l("Alarmi in preizkus","Alarms & test"),()=>phone.settings(sl())));
-      const t=ordered().find(x=>!x.ringing);
-      const id=selected||t?.id;
-      if (id) opts.append(btn(l("Odpri v Uri","Open in Clock"),()=>{
-        const ms=selected?minutes*60000:t.end-Date.now();
-        if (ms>86400000) alert(l("V Uri nastavi čas ročno.","Set this duration manually in Clock."));
-        else phone.clock(id,ms);
-      }));
+      if (selected) opts.append(btn(l("Odpri v Uri","Open in Clock"),()=>clock(selected,minutes*60000)));
       sheet.append(opts);
     } else sheet.append(H("p",{text:l("Pusti stran odprto. Za bujenje uporabi alarm v telefonu.","Keep this page open. Use your phone alarm to wake up.")}));
     paint();
@@ -1380,11 +1442,12 @@ window.BK = (() => {
     const now=Date.now(), first=ordered()[0];
     const left=t=>t.done||t.ringing?tr("Done"):fmt(t.end-now);
     hub.classList.toggle("running",!!first);
+    if (list.length>1) hub.dataset.count=list.length; else delete hub.dataset.count;
     hub.querySelector("span").textContent=first?left(first):"";
-    hub.setAttribute("aria-label",first?name(first)+" "+left(first):l("Časovniki","Timers"));
+    hub.setAttribute("aria-label",l("Časovniki","Timers")+(first?" · "+list.length+" · "+name(first)+" "+left(first):""));
     for (const b of document.querySelectorAll("#plan button.timer")) {
       const id=b.closest("li").dataset.timer;
-      const t=ordered().find(x=>x.id===id || (id==="step:Rest" && x.kind==="fold"));
+      const t=ordered().find(x=>phase(x.id)===id || (id==="step:Rest" && x.kind==="fold"));
       b.textContent=t && !t.done && !t.ringing && t.end-now>=3600000 ?
         Math.floor((t.end-now)/3600000)+"h "+p2(Math.floor((t.end-now)/60000)%60) : t?left(t):b.dataset.text;
       b.classList.toggle("run",!!t);
@@ -1393,7 +1456,7 @@ window.BK = (() => {
       const t=find(card.dataset.id);
       if (!t) continue;
       card.querySelector("output").textContent=left(t);
-      card.querySelector("progress").value=Math.max(0,t.total-(t.end-now));
+      card.querySelector("progress").value=Math.max(0,t.end-now);
     }
   }
   function tick() {
@@ -1415,7 +1478,7 @@ window.BK = (() => {
       banner.replaceChildren(H("strong",{text:name(done)}),btn(l("Odpri časovnike","View timers"),()=>show()));
     }
     banner.hidden=!done;
-    if (changed) render();
+    if (changed && !selected) render();
     paint();
     if (!list.length) { clearInterval(timer); timer=0; }
     else if (!timer) timer=setInterval(tick,1000);
@@ -1426,10 +1489,11 @@ window.BK = (() => {
     clearInterval(previewTimer);
     previewTimer=setInterval(()=>sheet.querySelector(".edit")?.updateFinish(),15000);
     if (!sheet.open) sheet.showModal();
-    if (id && !find(id)) select(id);
+    draft=""; expanded=null;
+    if (id && !list.some(t=>phase(t.id)===id)) select(id);
     else if (!list.length) select("step:Rest");
     else { selected=null; render(); }
-    sheet.scrollTop=selected?sheet.scrollHeight:0;
+    sheet.scrollTop=0;
   }
   sheet.addEventListener("click",e=>{
     if (e.target===sheet && e.clientY<sheet.getBoundingClientRect().top) sheet.close();

@@ -14,7 +14,7 @@ public final class RingActivity extends Activity {
     private int dp(int size) { return Math.round(size*getResources().getDisplayMetrics().density); }
     private final Runnable refresh = new Runnable() {
         public void run() {
-            for (String id: AlarmStore.IDS) if (store.ringing(id)) {
+            for (String id: store.ids()) if (store.ringing(id)) {
                 if (!displayed.equals(id)) show(id);
                 handler.postDelayed(this,350);
                 return;

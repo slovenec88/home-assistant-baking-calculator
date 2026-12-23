@@ -13,9 +13,9 @@ Use JDK 21, Android SDK Platform 36 and Build Tools 36.0.0. Set ANDROID_HOME and
 - Start rest and fold together, close the app normally and check that cancelling one leaves the other scheduled. Reboot with a pending test, then check delivery before and after unlocking.
 - Test with airplane mode and battery saver. Force stopping Bake, revoking permissions, restrictive device settings or powering off can prevent alerts. For a critical deadline use **Open in Clock** and confirm the independent timer there. Cancel it separately.
 
-## Timer behavior in 1.11
+## Timer behavior in 1.11.1
 
-- Tap the stopwatch or a step to edit a duration. Each phase has one independent timer. Timers run up to 72 hours.
+- Tap the stopwatch or a step to edit a duration. Each batch can have multiple independent timers, including repeated phases. Tap a running timer for actions. Timers run up to 72 hours.
 - Set one to six folds. Confirm each fold to schedule the next interval from that moment. Snooze retains the fold number. Ending folds leaves the dough rest running.
 - The ongoing notification counts down to the earliest timer. Tap it for all timers. On supported Android 16+ devices, allow Live Updates for the status chip. The system controls promotion and dismissal.
 - Test reboot with a pending fold and a longer rest. Confirm the original deadlines and fold number after restart. Snooze and reboot again. Verify the next fold uses the original interval. A missed alarm is scheduled shortly after startup.

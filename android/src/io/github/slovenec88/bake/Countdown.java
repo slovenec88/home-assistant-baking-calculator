@@ -16,10 +16,10 @@ final class Countdown {
     }
     private static void post(AlarmStore s) {
         ArrayList<String> ids = new ArrayList<>();
-        for (String id: AlarmStore.IDS)
+        for (String id: s.ids())
             if (s.end(id)>0 && !s.ringing(id) && !s.due(id)) ids.add(id);
         if (ids.isEmpty() || !s.exact()) { s.notices.cancel(82); return; }
-        ids.sort(Comparator.comparingLong(s::end));
+
         String first = ids.get(0);
         NotificationChannel channel = new NotificationChannel(CHANNEL,s.tr("Časovniki","Timers"),NotificationManager.IMPORTANCE_LOW);
         channel.setSound(null,null);

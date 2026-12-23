@@ -70,7 +70,7 @@ public final class MainActivity extends Activity {
         super.onResume();
         if (store!=null) {
             Countdown.update(store);
-            for (String id: AlarmStore.IDS) if (store.ringing(id)) {
+            for (String id: store.ids()) if (store.ringing(id)) {
                 startActivity(new Intent(this,RingActivity.class));
                 break;
             }
@@ -137,8 +137,8 @@ public final class MainActivity extends Activity {
                 toast(tr("Zakleni zaslon. Alarm čez 30 sekund.","Lock the screen. Alarm in 30 seconds."));
             else if (store.exact() && store.enabled() && store.volume()>0) toast(tr("Preizkus ni nastavljen.","Test not scheduled."));
         });
-        for (String id:AlarmStore.IDS) if (!id.equals("test") && store.end(id)>0) {
-            items.add(tr("Prekliči · ","Cancel · ")+store.label(id)+" · "+
+        for (String id:store.ids()) if (!id.equals("test") && store.end(id)>0) {
+            items.add(tr("Prekliči · ","Cancel · ")+store.title(id)+" · "+
                 android.text.format.DateFormat.getTimeFormat(this).format(new Date(store.end(id))));
             actions.add(()->new Timers().stop(id));
         }
@@ -174,11 +174,12 @@ public final class MainActivity extends Activity {
             });
             return dark;
         }
-        @JavascriptInterface public boolean schedule(String id,long duration,boolean sl,int count) {
+        @JavascriptInterface public boolean schedule(String id,long duration,boolean sl,int count,String batch) {
             store.prefs.edit().putBoolean("sl",sl).apply();
-            if (!Arrays.asList(AlarmStore.IDS).contains(id) || !ready()) return false;
+            if (!AlarmStore.valid(id) || !ready()) return false;
             synchronized (AlarmStore.class) {
-            if (store.end(id)>0) return false;
+            if (store.end(id)>0 || batch==null || batch.length()>28) return false;
+            store.prefs.edit().putString(id+".batch",batch.trim()).apply();
             if (store.schedule(id,duration,1,count,duration)) {
                 if (store.notices.getCurrentInterruptionFilter()!=NotificationManager.INTERRUPTION_FILTER_ALL)
                     toast(tr("Preveri, ali način Ne moti dovoljuje alarme.","Check that Do Not Disturb allows alarms."));
@@ -188,15 +189,26 @@ public final class MainActivity extends Activity {
             toast(tr("Alarma ni bilo mogoče nastaviti.","Could not set alarm."));
             return false;
         }
+        @JavascriptInterface public boolean extend(String id) {
+            synchronized (AlarmStore.class) {
+                if (!AlarmStore.valid(id) || store.end(id)<=0 || store.due(id) || store.ringing(id)) return false;
+                long left = store.end(id)-System.currentTimeMillis()+300000;
+                if (left>259200000 || !ready()) return false;
+                long total = store.prefs.getLong(id+".length",0);
+                if (!store.schedule(id,left,store.round(id),store.count(id),store.interval(id))) return false;
+                store.prefs.edit().putLong(id+".length",total+300000).commit();
+                return true;
+            }
+        }
         @JavascriptInterface public void stop(String id) {
-            if (!Arrays.asList(AlarmStore.IDS).contains(id)) return;
+            if (!AlarmStore.valid(id)) return;
             if (store.ringing(id)) runOnUiThread(()->startService(RingService.action(MainActivity.this,store,id,0)));
             else store.cancel(id);
         }
         @JavascriptInterface public void clock(String id, long duration) {
             if (duration<1000 || duration>86400000) return;
             runOnUiThread(()->launch(new Intent(AlarmClock.ACTION_SET_TIMER)
-                .putExtra(AlarmClock.EXTRA_MESSAGE,"Bake · "+store.label(id))
+                .putExtra(AlarmClock.EXTRA_MESSAGE,"Bake · "+store.title(id))
                 .putExtra(AlarmClock.EXTRA_LENGTH,(int)((duration+999)/1000))
                 .putExtra(AlarmClock.EXTRA_SKIP_UI,false)));
         }

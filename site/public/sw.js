@@ -1,8 +1,8 @@
 /* Bake: keeps the app itself on the device so it opens instantly and works without a connection.
    The page is always asked from the network first, so a new version arrives as soon as there is one. */
-const CACHE = "bake-v3";
+const CACHE = "bake-v4";
 const SHELL = [
-  "/", "/qr.js", "/recipes.js", "/manifest.webmanifest",
+  "/", "/qr.js", "/recipes.js", "/washes.js", "/manifest.webmanifest",
   "/fonts/atkinson-hyperlegible-next-latin.woff2", "/fonts/atkinson-hyperlegible-next-latin-ext.woff2",
   "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png"
 ];

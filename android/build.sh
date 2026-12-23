@@ -9,7 +9,7 @@ out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 mkdir -p "$out"/{generated,classes,dex,assets,res} build
 web=../site/public
-cp "$web/index.html" "$web/qr.js" "$web/qr-license.txt" "$web/recipes.js" "$out/assets/"
+cp "$web/index.html" "$web/qr.js" "$web/qr-license.txt" "$web/recipes.js" "$web/washes.js" "$out/assets/"
 cp -r "$web/fonts" "$web/icons" "$out/assets/"
 cp -r res/. "$out/res/"
 "$tools/aapt2" compile --dir "$out/res" -o "$out/resources.zip"

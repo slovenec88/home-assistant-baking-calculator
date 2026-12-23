@@ -393,15 +393,20 @@ main.page {padding-top:2px!important}
 #plan[data-n="6"] :is(button,small) {font-size:clamp(10px,3vw,13px)}
 #timersheet .guide {margin:9px 0;padding:0;list-style:none;display:grid;gap:6px}
 #timersheet .guide li {background:var(--panel);border-radius:16px;overflow:hidden}
-#timersheet .guide .chosen {background:var(--dough);color:var(--on-dough)}
+
 #timersheet .guide .step-title {padding:10px 12px;width:100%;display:flex;gap:10px;align-items:center;background:none;text-align:left}
 .guide .step-title small {margin-left:auto;font-size:14px;opacity:.8}
 .guide-icon {background:var(--bg);flex:none}
 .chosen .guide-icon {background:#fff8e1}
-#timersheet .guide p {text-align:left;margin:0 16px 14px;line-height:1.45;font-size:16px}
+#timersheet .guide p {white-space:pre-line;text-align:left;margin:0 14px 14px;line-height:1.38;font-size:16px}
+#timersheet .guide .chosen {background:#fff2ce;color:#39261d}
+#timersheet .guide .sketch {display:block;position:relative;width:100%;padding:0;background:none;color:inherit}
+.sketch canvas {display:block;height:clamp(74px,13dvh,118px);margin-bottom:6px;width:100%;object-fit:contain}
+.sketch svg {position:absolute;right:16px;bottom:12px;width:19px;height:19px;opacity:.72}
+#timersheet .guide .guide-actions button+button {background:var(--dough);color:var(--on-dough)}
 #timersheet .guide .guide-actions {display:flex;gap:6px;margin:0 12px 12px}
 #timersheet .guide-actions button {flex:1;background:#39261d;color:#fff7e2}
-#timersheet .guide-actions button+button {background:#ffffff80;color:#382516}
+
 #timersheet .guide-back {font-size:14px}
 @media(max-height:840px) {
  main.page #choices,main.page #out {margin-top:0!important}
@@ -429,6 +434,7 @@ main.page {padding-top:2px!important}
 </head>
 <body>
 <svg aria-hidden="true" width="0" height="0" style="position:absolute;pointer-events:none">
+  <symbol id="Autolyse" viewBox="0 0 32 32"><path d="M3 16h26c0 6-5 12-10 12h-6C8 28 3 22 3 16ZM6 13q5-7 13 0M23 2q-7 10 0 10t0-10Z"/></symbol>
   <symbol id="Mix" viewBox="0 0 32 32"><path d="M3 15h26c0 6-5 12-10 12h-6C8 27 3 21 3 15ZM6 12q5-7 12-1l6-8a2 2 0 0 1 3 3l-6 7M11 28h10"/></symbol>
   <symbol id="Rest" viewBox="0 0 32 32"><path d="M5 19q0-7 6-9a9 9 0 0 0 12 10q-2 7-9 7a9 9 0 0 1-9-8ZM20 5v8m-4-4h8m2 4v4m-2-2h4"/></symbol>
   <symbol id="Basket" viewBox="0 0 32 32"><path d="M3 15h26l-4 10q-1 2-4 2H11q-3 0-4-2ZM6 15c3-10 17-10 20 0M5 19h22M7 23h18M11 14l3-4m3 4 3-4"/></symbol>
@@ -887,7 +893,7 @@ Dough.recipes = (() => {
 <script>
 /* Bake: language, theme and version. Settings live in this browser only. */
 window.BK = (() => {
-  const VERSION = "1.14.0";
+  const VERSION = "1.15.0";
   const SL = {
     "Bread": "Kruh", "Pizza": "Pica", "Recipes": "Recepti", "Flour": "Moka", "Hydration": "Hidracija", "Starter": "Droži", "Dough balls": "Hlebčki",
     "Yeast": "Kvas", "Instant yeast": "Kvas", "Leavening": "Vzhajalno sredstvo", "Proofing": "Čas priprave", "Sourdough": "Droži",
@@ -1151,7 +1157,8 @@ function stepIcon(name) {
 function planSteps(model) {
   const sl=BK.lang==="sl",pizza=model.mode==="pizza";
   const meta={
-    Mix:["Zamesi","Mix","Zamesi testo","Mix the dough",model.mode==="sourdough"?"step:Autolyse":null,model.mode==="sourdough"?(sl?"Avtoliza":"Autolyse"):""],
+    Autolyse:["Avtoliza","Autolyse","Avtoliza","Autolyse","step:Autolyse","30 min"],
+    Mix:["Zamesi","Mix",model.mode==="sourdough"?"Dodaj droži in sol":"Zamesi testo",model.mode==="sourdough"?"Add starter and salt":"Mix the dough",null,""],
     Rest:["Počitek","Rest","Počitek testa","Rest the dough","step:Rest"],
     Basket:["Košarica","Proof","Vzhajanje v košarici","Proof in the basket","step:Proof","60 min"],
     Divide:["Razdeli","Divide","Oblikuj hlebčke","Shape the balls",null,model.pieces+" × 300 g"],
@@ -1159,7 +1166,8 @@ function planSteps(model) {
     Chill:["Hladi","Chill","Hladno vzhajanje","Cold proof","step:Chill"],
     Bake:["Peci","Bake","Peka","Bake","step:Bake",pizza?"10 min":"45 min"]
   };
-  return model.timeline.map(step=>{
+  const steps=model.mode==="sourdough"?[{label:"Autolyse"},...model.timeline]:model.timeline;
+  return steps.map(step=>{
     const m=meta[step.label];
     return {...step,short:m[sl?0:1],title:m[sl?2:3],timer:m[4],caption:m[5]??step.text};
   });
@@ -1522,23 +1530,44 @@ const BakePages = (() => {
     const g=id=>BK.g(model.parts.find(p=>p.id===id).g);
     const cold=model.timeline.findIndex(s=>s.fridge);
     switch(step.label) {
+      case "Autolyse":return l(
+        `Zmešaj samo ${g("flour")} moke in ${g("water")} vode. Z dna sklede poberi še zadnje suhe koščke moke. Skledo pokrij in pusti počivati na sobni temperaturi.\n\nMed počitkom moka vpije vodo in testo se lažje razteza.`,
+        `Mix just ${g("flour")} flour and ${g("water")} water. Scrape the bottom of the bowl to work in any dry patches. Cover and rest at room temperature.\n\nAs the flour absorbs the water, the dough becomes easier to stretch.`);
       case "Mix": {
-        const leaven=g(sd?"starter":"yeast");
-        return l("Zmešaj "+g("flour")+" moke in "+g("water")+" vode. Dodaj "+leaven+(sd?" droži":" kvasa")+" in "+g("salt")+" soli. Zamesi gladko testo.",
-          "Mix "+g("flour")+" flour with "+g("water")+" water. Add "+leaven+(sd?" starter":" yeast")+" and "+g("salt")+" salt. Knead until smooth.")+
-          (step.timer?l(" Za avtolizo pusti moko in vodo počivati, preden dodaš droži in sol."," For an autolyse, rest the flour and water before adding starter and salt."):"");
+        const flour=g("flour"), water=g("water"), salt=g("salt"), leaven=g(sd?"starter":"yeast");
+        if (model.mode==="sourdough") return l(
+          `Po avtolizi razporedi po testu ${leaven} aktivnih droži in dodaj ${salt} soli. Z mokro roko stiskaj in prepogibaj testo, dokler v njem ni več prog droži.\n\nZ dodatkom droži se začne prvo vzhajanje. V koraku »Počitek« zaženi časovnik.`,
+          `After the autolyse, spread ${leaven} active starter over the dough and sprinkle on ${salt} salt. With a wet hand, squeeze and fold the dough until no streaks of starter remain.\n\nBulk fermentation starts when you add the starter. Start the timer in the Rest step.`);
+        return l(
+          `Zmešaj ${flour} moke, ${water} vode, ${leaven} ${sd?"aktivnih droži":"instant kvasa"} in ${salt} soli. Gneti, dokler ni testo gladko. Če se lepi na roke, jih rahlo zmoči.`,
+          `Mix ${flour} flour, ${water} water, ${leaven} ${sd?"active starter":"instant yeast"} and ${salt} salt. Knead until smooth. If the dough sticks to your hands, dampen them slightly.`);
       }
       case "Rest":
-        return (cold>=0 && cold<model.timeline.indexOf(step)?
-          l("Vzemi testo iz hladilnika in ga pokritega pusti na sobni temperaturi.","Take the dough out of the fridge and keep it covered at room temperature."):
-          l("Pokrij skledo in pusti testo vzhajati na sobni temperaturi.","Cover the bowl and let the dough rise at room temperature."))+
-          (step.fold?l(" Za vsak pregib z mokro roko nežno raztegni rob testa in ga zapogni proti sredini. Ponovi z vseh strani.","For each fold, wet your hand, stretch one edge gently and fold it over the centre. Repeat on all sides."):"");
-      case "Basket":return l("Oblikuj hlebec. S spojem navzgor ga položi v pomokano košarico, pokrij in pusti vzhajati. Ko ga rahlo pritisneš, naj se vdolbinica počasi izravna.","Shape the loaf and put it seam side up in a floured basket. Cover and proof until a gentle indentation springs back slowly.");
-      case "Chill":return l("Testo dobro pokrij, da se površina ne izsuši, in ga postavi v hladilnik.","Cover the dough to keep the surface from drying out and refrigerate it.");
-      case "Divide":return l("Testo razdeli na "+model.pieces+" × "+Dough.PIZZA_BALL_WEIGHT+" g. Oblikuj gladke hlebčke in jih pokrij.","Divide into "+model.pieces+" × "+Dough.PIZZA_BALL_WEIGHT+" g. Shape smooth balls and cover them.");
-      case "Double":return l("Pusti hlebčke na sobni temperaturi, da približno podvojijo prostornino. Pred oblikovanjem naj bodo mehki in prožni.","Leave the balls at room temperature until roughly doubled. They should feel soft and relaxed before stretching.");
-      case "Bake":return pizza?l("Dobro segrej pečico. Testo raztegni od sredine navzven, obloži in peci, dokler rob ne porjavi. Čas prilagodi pečici.","Preheat the oven thoroughly. Stretch from the centre out, add toppings and bake until the rim browns. Adjust the timer for your oven."):
-        l("Pečico segrej na 235 °C. Hlebec zvrni iz košarice, zareži in peci približno 45 minut. Ohladi ga na rešetki.","Preheat the oven to 235 °C. Turn out the loaf, score it and bake for about 45 minutes. Cool on a rack.");
+        if (step.fold) return l(
+          "Z mokro roko primi rob testa. Počasi ga dvigni, dokler ne začutiš upora, in zapogni čez sredino. Po vsakem pregibu obrni skledo za četrt obrata. Štirje pregibi so ena serija.\n\nMed serijami testo pokrij. Ko obdrži obliko, ga pusti vzhajati. Ob robu sklede opazuj, kdaj se pojavijo mehurčki.",
+          "Wet your hand and lift one edge of the dough until you feel resistance. Fold it across the centre. Turn the bowl a quarter turn and repeat on the other three sides to complete one set.\n\nCover between sets. Once the dough holds its shape, leave it to rise. Look for bubbles along the sides of the bowl.");
+        return cold>=0 && cold<model.timeline.indexOf(step)?
+          l("Pokrito testo vzemi iz hladilnika in ga pusti na sobni temperaturi. Ko se ogreje, bo mehkejše in ga bo lažje razdeliti.",
+            "Take the covered dough out of the fridge. Let it warm up at room temperature until it feels soft and easy to divide."):
+          l("Skledo pokrij in na zunanji strani označi višino testa. Pusti ga vzhajati na sobni temperaturi. Ko opazno naraste in se ob rahlem premiku sklede zatrese, je pripravljeno za oblikovanje.",
+            "Cover the bowl and mark the dough level on the outside. Let it rise at room temperature. When it has grown noticeably and jiggles as you move the bowl, it’s ready to shape.");
+      case "Basket":return l(
+        "Robove testa zapogni proti sredini. Hlebec obrni in ga nežno povleci k sebi, da se površina napne. Položi ga s spojem navzgor v pomokano košarico in pokrij.\n\nS pomokanim prstom rahlo pritisni v testo. Če se takoj poravna, naj še vzhaja. Ko se vdolbinica počasi vrača in ostane plitva sled, je čas za peko.",
+        "Fold the edges towards the centre. Turn the loaf over and gently pull it towards you to tighten the surface. Place it seam up in a floured basket and cover.\n\nPress lightly with a floured finger. If the dough springs straight back, give it longer. When it comes back slowly and a shallow dent remains, it’s ready to bake.");
+      case "Chill":return sd?
+        l("Hlebčke razporedi v posodo s prostorom med njimi, da se med vzhajanjem ne sprimejo. Dobro pokrij in postavi v hladilnik.","Space the balls apart in a container so they can expand without sticking together. Cover tightly and refrigerate."):
+        l("Testo prestavi v posodo, v kateri bo imelo dovolj prostora za vzhajanje. Dobro jo pokrij in postavi v hladilnik, da se na testu ne naredi skorjica.","Put the dough in a container with room to rise. Cover tightly to keep the surface soft and refrigerate.");
+      case "Divide":return l(
+        `Testo razdeli na porcije (${model.pieces} × ${Dough.PIZZA_BALL_WEIGHT} g). Robove vsake porcije spodvihaj in spodaj stisni skupaj. Z dlanjo jo v majhnih krogih povaljaj po pultu, da nastane gladek hlebček. Hlebčke pokrij.`,
+        `Portion the dough (${model.pieces} × ${Dough.PIZZA_BALL_WEIGHT} g). Tuck the edges under and pinch the seam closed. Cup your hand around each piece and roll it in small circles on the counter until smooth. Cover the balls.`);
+      case "Double":return l(
+        "Pokrite hlebčke pusti na sobni temperaturi, da približno podvojijo prostornino. Če se testo pri raztegovanju krči nazaj, ga spet pokrij in mu daj še malo časa.",
+        "Leave the balls covered at room temperature until roughly doubled. If the dough springs back as you stretch it, cover it again and give it a little longer.");
+      case "Bake":return pizza?l(
+        "Pečico dobro segrej. Na pomokani površini s konicami prstov potiskaj zrak od sredine proti robu. Zadnji centimeter pusti pri miru, da se rob med peko napihne.\n\nPico obloži in peci, dokler rob ne porjavi. Privzdigni jo in preveri, ali je zapečena tudi spodaj.",
+        "Preheat the oven thoroughly. On a floured surface, press outwards from the centre with your fingertips. Leave the outer centimetre untouched so the rim can puff up.\n\nAdd toppings and bake until the rim browns. Lift an edge to check the underside has browned too."):
+        l("Pečico segrej na 235 °C. Hlebec zvrni na papir za peko, da bo spoj spodaj. Z ostrim rezilom ga po dolžini zareži, da se bo med peko tam odprl.\n\nPeci približno 45 minut. Pred rezanjem naj se kruh na rešetki povsem ohladi.",
+          "Preheat the oven to 235 °C. Turn the loaf onto baking paper, seam down. Score lengthwise with a sharp blade to give it room to expand.\n\nBake for about 45 minutes. Cool completely on a rack before slicing.");
     }
   }
   let guideIndex=null;
@@ -1558,9 +1587,11 @@ const BakePages = (() => {
       title.append(stepIcon(s.label),H("b",{text:(i+1)+". "+s.title}),H("small",{text:s.caption}));
       const item=H("li",{class:chosen?"chosen":""},title);
       if (chosen) {
+        const scene=s.fold?"fold":s.label==="Basket"?"poke":model.mode==="pizza" && s.label==="Bake"?"stretch":null;
+        if (scene) item.append(bakingSketch(scene,l));
         item.append(H("p",{text:instructions(s,model)}));
         const actions=H("div",{class:"guide-actions"});
-        if (s.timer) actions.append(btn(s.label==="Mix"?l("Avtoliza","Autolyse"):tr("Timer"),()=>begin(s.timer)));
+        if (s.timer) actions.append(btn(tr("Timer"),()=>begin(s.timer)));
         if (s.fold) actions.append(btn(l("Pregibi","Folds"),()=>begin("fold:Rest")));
         else if (i<model.timeline.length-1) actions.append(btn(l("Naprej","Next"),()=>guide(i+1)));
         else actions.append(btn(l("Zapri","Close"),dismiss));
@@ -1952,6 +1983,7 @@ const BakePages = (() => {
 
 </script>
 <script src="/qr.js"></script>
+<script src="/washes.js"></script>
 <script src="/recipes.js"></script>
 </body>
 </html>

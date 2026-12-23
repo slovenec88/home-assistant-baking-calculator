@@ -408,7 +408,7 @@ main.page {padding-top:2px!important}
 #timersheet .guide p {white-space:pre-line;text-align:left;margin:0 14px 14px;line-height:1.38;font-size:16px}
 #timersheet .guide .chosen {background:#fff2ce;color:#39261d}
 #timersheet .guide .sketch {display:block;position:relative;width:100%;padding:0;background:none;color:inherit}
-.sketch canvas {display:block;height:clamp(74px,13dvh,118px);margin-bottom:6px;width:100%;object-fit:contain}
+.sketch canvas {display:block;height:clamp(90px,15dvh,134px);margin-bottom:6px;width:100%;object-fit:contain}
 .sketch svg {position:absolute;right:16px;bottom:12px;width:19px;height:19px;opacity:.72}
 #timersheet .guide .guide-actions button+button {background:var(--dough);color:var(--on-dough)}
 #timersheet .guide .guide-actions {display:flex;gap:6px;margin:0 12px 12px}
@@ -900,7 +900,7 @@ Dough.recipes = (() => {
 <script>
 /* Bake: language, theme and version. Settings live in this browser only. */
 window.BK = (() => {
-  const VERSION = "1.16.0";
+  const VERSION = "1.16.1";
   const SL = {
     "Bread": "Kruh", "Pizza": "Pica", "Recipes": "Recepti", "Flour": "Moka", "Hydration": "Hidracija", "Starter": "Droži", "Dough balls": "Hlebčki",
     "Yeast": "Kvas", "Instant yeast": "Kvas", "Leavening": "Vzhajalno sredstvo", "Proofing": "Čas priprave", "Sourdough": "Droži",
@@ -1620,8 +1620,8 @@ const BakePages = (() => {
       }
       case "Rest":
         if (step.fold) return l(
-          "Z mokro roko primi rob testa. Počasi ga dvigni, dokler ne začutiš upora, in zapogni čez sredino. Obrni skledo za četrt obrata. V eni seriji prepogni vse štiri strani.\n\nMed serijami testo pokrij. Ko drži obliko, ga pusti vzhajati. Ob robu sklede poišči mehurčke.",
-          "Wet your hand and lift one edge of the dough until you feel resistance. Fold it across the centre. Turn the bowl a quarter turn and repeat on the other three sides to complete one set.\n\nCover between sets. Once the dough holds its shape, leave it to rise. Look for bubbles along the sides of the bowl.");
+          "Z eno roko pridrži skledo. Z drugo, mokro roko sezi pod rob testa. Počasi ga dvigni in zapogni čez sredino. Obrni skledo za četrt obrata. V eni seriji prepogni vse štiri strani.\n\nMed serijami testo pokrij. Ko drži obliko, ga pusti vzhajati. Ob robu sklede poišči mehurčke.",
+          "Steady the bowl with one hand. Slide your other wet hand under the dough, lift the edge and fold it across the centre. Turn the bowl a quarter turn and repeat on the other three sides to complete one set.\n\nCover between sets. Once the dough holds its shape, leave it to rise. Look for bubbles along the sides of the bowl.");
         return cold>=0 && cold<model.timeline.indexOf(step)?
           l("Pokrito testo vzemi iz hladilnika in ga pusti na sobni temperaturi. Ko se ogreje, bo mehkejše in ga bo lažje razdeliti.",
             "Take the covered dough out of the fridge. Let it warm up at room temperature until it feels soft and easy to divide."):

@@ -225,7 +225,13 @@
 #plan li { position:relative }
 #plan button.timer:after { content:""; position:absolute; inset:0 }
 #timersheet { position:fixed; margin:auto auto 0; width:min(492px,100%); max-width:100%; max-height:94dvh; padding:16px 16px calc(18px + env(safe-area-inset-bottom)); border:0; border-radius:26px 26px 0 0; color:var(--ink); background:var(--bg); overscroll-behavior:contain }
-#timersheet::backdrop { background:#15141069; backdrop-filter:blur(3px) }
+#timersheet::backdrop { background:#15141069; backdrop-filter:blur(3px); animation:shade-in 230ms ease-out }
+#timersheet.leaving::backdrop { animation:shade-out 200ms ease-in forwards }
+@keyframes shade-in { from { opacity:0 } to { opacity:1 } }
+@keyframes shade-out { to { opacity:0 } }
+#timersheet .sheet-head { position:sticky; top:-16px; z-index:1; margin:-16px -16px 0; padding:22px 16px 4px; background:var(--bg); touch-action:none; user-select:none; cursor:grab }
+#timersheet .sheet-head:active { cursor:grabbing }
+#timersheet .sheet-head::before { content:""; position:absolute; top:10px; left:50%; transform:translateX(-50%); width:40px; height:5px; background:var(--mid); opacity:.6; border-radius:4px }
 #timersheet button { cursor:pointer; padding:0 10px; min-height:44px; border:0; border-radius:13px; font:inherit; color:inherit; background:var(--panel); font-weight:600 }
 #timersheet button:active { transform:scale(.97) }
 #timersheet button:disabled { opacity:.42 }
@@ -740,7 +746,7 @@ Dough.recipes = (() => {
 <script>
 /* Bake: language, theme and version. Settings live in this browser only. */
 window.BK = (() => {
-  const VERSION = "1.12.0";
+  const VERSION = "1.12.1";
   const SL = {
     "Bread": "Kruh", "Pizza": "Pica", "Recipes": "Recepti", "Flour": "Moka", "Hydration": "Hidracija", "Starter": "Droži", "Dough balls": "Hlebčki",
     "Yeast": "Kvas", "Instant yeast": "Kvas", "Leavening": "Vzhajalno sredstvo", "Proofing": "Čas priprave", "Sourdough": "Droži",
@@ -1459,9 +1465,11 @@ window.BK = (() => {
   }
   function render() {
     if (!sheet.open) return;
-    const close=btn("×",()=>sheet.close(),{class:"dismiss","aria-label":l("Zapri","Close")});
+    const close=btn("×",dismiss,{class:"dismiss","aria-label":l("Zapri","Close")});
     const heading=H("h2",{text:selected && list.length?l("Nov časovnik","New timer"):l("Časovniki","Timers")+(list.length?" · "+list.length:"")});
-    sheet.replaceChildren(line(heading,close));
+    const header=line(heading,close);
+    header.classList.add("sheet-head");
+    sheet.replaceChildren(header);
     if (selected) {
       if (list.length) {
         const back=btn("‹ "+l("Vsi","All")+" ("+list.length+")",()=>{selected=null;draft="";render()});
@@ -1551,9 +1559,82 @@ window.BK = (() => {
     if (!list.length) { clearInterval(timer); timer=0; }
     else if (!timer) timer=setInterval(tick,1000);
   }
+  // Keep the dialog modal until the slide finishes so the release cannot
+  // activate a calculator control underneath it.
+  let motion, drag, closing=false;
+  function slide(to,ms,finish) {
+    const from=getComputedStyle(sheet).transform;
+    motion?.cancel();
+    sheet.style.transform=to;
+    motion=sheet.animate([{transform:from},{transform:to}],{
+      duration:ms,easing:closing?"cubic-bezier(.4,0,.8,.55)":"cubic-bezier(.2,.8,.2,1)"
+    });
+    motion.onfinish=()=>{ motion=null; finish?.(); };
+  }
+  function dismiss() {
+    if (!sheet.open || closing) return;
+    drag=null;
+    closing=true;
+    sheet.classList.add("leaving");
+    slide("translateY(100%)",200,()=>{
+      sheet.close();
+      sheet.style.transform="";
+      sheet.classList.remove("leaving");
+      closing=false;
+    });
+  }
+  function grab(e,point) {
+    const header=e.target.closest(".sheet-head");
+    if (closing || e.target.closest("input") || (!header && sheet.scrollTop>0) ||
+        point.clientY<sheet.getBoundingClientRect().top) return;
+    drag={x:point.clientX,y:point.clientY,last:0,time:e.timeStamp,speed:0,active:false};
+  }
+  function move(e,point) {
+    if (!drag) return;
+    const dy=point.clientY-drag.y;
+    if (!drag.active) {
+      if (Math.max(Math.abs(dy),Math.abs(point.clientX-drag.x))<6) return;
+      if (dy<0 || dy<Math.abs(point.clientX-drag.x) || !e.cancelable) { drag=null; return; }
+      drag.active=true;
+      motion?.cancel();
+    }
+    if (e.cancelable) e.preventDefault();
+    const y=Math.max(0,dy);
+    drag.speed=(y-drag.last)/Math.max(1,e.timeStamp-drag.time);
+    drag.last=y;
+    drag.time=e.timeStamp;
+    sheet.style.transform="translateY("+y+"px)";
+  }
+  function release(e,cancel=false) {
+    const d=drag;
+    drag=null;
+    if (!d?.active) return;
+    if (e.cancelable) e.preventDefault();
+    const flick=d.last>32 && d.speed>0.6 && e.timeStamp-d.time<100;
+    if (!cancel && (flick || d.last>Math.min(130,sheet.offsetHeight*.24))) dismiss();
+    else slide("translateY(0)",210);
+  }
+  sheet.addEventListener("touchstart",e=>{
+    if (e.touches.length===1) grab(e,e.touches[0]);
+    else release(e,true);
+  },{passive:true});
+  sheet.addEventListener("touchmove",e=>move(e,e.touches[0]),{passive:false});
+  sheet.addEventListener("touchend",release,{passive:false});
+  sheet.addEventListener("touchcancel",e=>release(e,true));
+  sheet.addEventListener("pointerdown",e=>{
+    if (e.pointerType==="touch" || e.button!==0 || !e.target.closest(".sheet-head") || e.target.closest("button")) return;
+    grab(e,e);
+    if (drag) sheet.setPointerCapture(e.pointerId);
+  });
+  sheet.addEventListener("pointermove",e=>{ if (e.pointerType!=="touch") move(e,e); });
+  sheet.addEventListener("pointerup",e=>{ if (e.pointerType!=="touch") release(e); });
+  sheet.addEventListener("pointercancel",e=>{ if (e.pointerType!=="touch") release(e,true); });
+  sheet.addEventListener("cancel",e=>{e.preventDefault();dismiss()});
   let previewTimer;
   sheet.addEventListener("close",()=>clearInterval(previewTimer));
   function show(id) {
+    if (closing) return;
+    const opening=!sheet.open;
     clearInterval(previewTimer);
     previewTimer=setInterval(()=>sheet.querySelector(".edit")?.updateFinish(),15000);
     if (!sheet.open) sheet.showModal();
@@ -1562,9 +1643,13 @@ window.BK = (() => {
     else if (!list.length) begin();
     else { selected=null; render(); }
     sheet.scrollTop=0;
+    if (opening) {
+      sheet.style.transform="translateY(100%)";
+      slide("translateY(0)",300);
+    }
   }
   sheet.addEventListener("click",e=>{
-    if (e.target===sheet && e.clientY<sheet.getBoundingClientRect().top) sheet.close();
+    if (e.target===sheet && e.clientY<sheet.getBoundingClientRect().top) dismiss();
   });
   hub.onclick=()=>show();
   $("#plan").addEventListener("click",e=>{

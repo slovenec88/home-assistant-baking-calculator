@@ -406,10 +406,11 @@ main.page {padding-top:2px!important}
 .guide-icon {background:var(--bg);flex:none}
 .chosen .guide-icon {background:#fff8e1}
 #timersheet .guide p {white-space:pre-line;text-align:left;margin:0 14px 14px;line-height:1.38;font-size:16px}
-#timersheet .guide .chosen {background:#fff2ce;color:#39261d}
-#timersheet .guide .sketch {display:block;position:relative;width:100%;padding:0;background:none;color:inherit}
-.sketch canvas {display:block;height:clamp(90px,15dvh,134px);margin-bottom:6px;width:100%;object-fit:contain}
-.sketch svg {position:absolute;right:16px;bottom:12px;width:19px;height:19px;opacity:.72}
+#timersheet .guide .chosen {background:var(--panel);color:var(--ink)}
+#timersheet .guide .chosen .guide-icon {background:var(--dough);color:var(--on-dough)}
+#timersheet .guide .method-clip:not([hidden]) {display:block;position:relative;width:calc(100% - 24px);margin:0 12px 12px;padding:0;overflow:hidden;border-radius:12px;background:#1a1410;color:white;aspect-ratio:12/5}
+.method-clip video {display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.method-clip svg {position:absolute;right:9px;bottom:9px;width:19px;height:19px;filter:drop-shadow(0 1px 3px #000)}
 #timersheet .guide .guide-actions button+button {background:var(--dough);color:var(--on-dough)}
 #timersheet .guide .guide-actions {display:flex;gap:6px;margin:0 12px 12px}
 #timersheet .guide-actions button {flex:1;background:#39261d;color:#fff7e2}
@@ -900,7 +901,7 @@ Dough.recipes = (() => {
 <script>
 /* Bake: language, theme and version. Settings live in this browser only. */
 window.BK = (() => {
-  const VERSION = "1.16.1";
+  const VERSION = "1.17.0";
   const SL = {
     "Bread": "Kruh", "Pizza": "Pica", "Recipes": "Recepti", "Flour": "Moka", "Hydration": "Hidracija", "Starter": "Droži", "Dough balls": "Hlebčki",
     "Yeast": "Kvas", "Instant yeast": "Kvas", "Leavening": "Vzhajalno sredstvo", "Proofing": "Čas priprave", "Sourdough": "Droži",
@@ -1664,7 +1665,7 @@ const BakePages = (() => {
       const item=H("li",{class:chosen?"chosen":""},title);
       if (chosen) {
         const scene=s.fold?"fold":s.label==="Basket"?"poke":model.mode==="pizza" && s.label==="Bake"?"stretch":null;
-        if (scene) item.append(bakingSketch(scene,l));
+        if (scene) item.append(methodClip(scene,l));
         let copy=instructions(s,model);
         if(s.roomRise){
           const room=BK.room==null?"":BK.temp(BK.room);
@@ -2071,7 +2072,7 @@ const BakePages = (() => {
 
 </script>
 <script src="/qr.js"></script>
-<script src="/washes.js"></script>
+<script src="/method.js"></script>
 <script src="/recipes.js"></script>
 </body>
 </html>

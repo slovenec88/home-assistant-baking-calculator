@@ -42,17 +42,18 @@ public final class MainActivity extends Activity {
         settings.setBlockNetworkLoads(true);
         settings.setDomStorageEnabled(true);
         settings.setJavaScriptEnabled(true);
+        settings.setMediaPlaybackRequiresUserGesture(false);
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r) { return true; }
             @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest req) {
                 Uri u = req.getUrl();
                 String path = u.getPath();
                 if (u.toString().startsWith(ORIGIN+"/") && path!=null &&
-                    (path.equals("/index.html") || path.equals("/qr.js") || path.equals("/washes.js") || path.equals("/recipes.js") || path.matches("/(fonts|icons)/[A-Za-z0-9._-]+\\.(woff2|png)"))) {
-                    String mime = path.endsWith(".js") ? "application/javascript" : path.endsWith("png") ? "image/png" : path.endsWith("woff2") ? "font/woff2" : "text/html";
+                    (path.equals("/index.html") || path.equals("/qr.js") || path.equals("/method.js") || path.matches("/method/(fold|poke|stretch)[.]mp4") || path.equals("/recipes.js") || path.matches("/(fonts|icons)/[A-Za-z0-9._-]+\\.(woff2|png)"))) {
+                    String mime = path.endsWith(".mp4") ? "video/mp4" : path.endsWith(".js") ? "application/javascript" : path.endsWith("png") ? "image/png" : path.endsWith("woff2") ? "font/woff2" : "text/html";
                     try {
                         return new WebResourceResponse(mime,"UTF-8",200,"OK",Collections.singletonMap(
-                            "Content-Security-Policy","default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; frame-src 'none'"),
+                            "Content-Security-Policy","default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; media-src blob:; connect-src 'self'; base-uri 'none'; frame-src 'none'"),
                             getAssets().open(path.substring(1)));
                     } catch(IOException ignored) {}
                 }

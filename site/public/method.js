@@ -1,0 +1,40 @@
+// Fetch each local clip as a whole. A blob allows reliable seeking even when the
+// offline cache or the Android asset handler can't answer byte range requests.
+function methodClip(scene,l) {
+  const button=document.createElement("button"), video=document.createElement("video");
+  button.type="button";
+  button.className="method-clip";
+  button.setAttribute("aria-label",l("Ponovi prikaz","Replay demonstration"));
+  button.innerHTML='<svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/></svg>';
+  video.playsInline=true;
+  video.muted=true;
+  video.setAttribute("muted","");
+  video.setAttribute("aria-hidden","true");
+  button.prepend(video);
+  button.onclick=()=>{
+    if(!video.src)return;
+    video.currentTime=0;
+    video.play().catch(()=>{});
+  };
+  const sheet=document.getElementById("timersheet");
+  let url;
+  function release(){
+    observer.disconnect();
+    sheet.removeEventListener("close",release);
+    video.pause();
+    if(url)URL.revokeObjectURL(url);
+  }
+  const observer=new MutationObserver(()=>{if(!button.isConnected)release()});
+  observer.observe(sheet,{childList:true});
+  sheet.addEventListener("close",release);
+  video.onerror=()=>{button.hidden=true;release()};
+  fetch("/method/"+scene+".mp4").then(res=>{
+    if(!res.ok) throw Error();
+    return res.blob();
+  }).then(blob=>{
+    if(!button.isConnected||!sheet.open)return;
+    video.src=url=URL.createObjectURL(blob);
+    video.play().catch(()=>{});
+  }).catch(()=>{button.hidden=true;release()});
+  return button;
+}

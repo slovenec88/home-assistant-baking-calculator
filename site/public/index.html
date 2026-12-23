@@ -237,7 +237,6 @@
 #timersheet button:disabled { opacity:.42 }
 #timersheet .line { display:flex; align-items:center; justify-content:space-between; gap:6px }
 #timersheet h2 { font-size:23px; margin:0 4px; letter-spacing:-.03em }
-#timersheet .dismiss { font-size:24px; width:44px; border-radius:50% }
 #timersheet .phases { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; margin:14px 0 10px }
 #timersheet .phases button { font-size:14px; padding:6px 3px; line-height:1.08; min-height:50px }
 #timersheet button[aria-pressed=true] { background:var(--ink); color:var(--bg) }
@@ -746,7 +745,7 @@ Dough.recipes = (() => {
 <script>
 /* Bake: language, theme and version. Settings live in this browser only. */
 window.BK = (() => {
-  const VERSION = "1.12.2";
+  const VERSION = "1.12.3";
   const SL = {
     "Bread": "Kruh", "Pizza": "Pica", "Recipes": "Recepti", "Flour": "Moka", "Hydration": "Hidracija", "Starter": "Droži", "Dough balls": "Hlebčki",
     "Yeast": "Kvas", "Instant yeast": "Kvas", "Leavening": "Vzhajalno sredstvo", "Proofing": "Čas priprave", "Sourdough": "Droži",
@@ -1465,9 +1464,8 @@ window.BK = (() => {
   }
   function render() {
     if (!sheet.open) return;
-    const close=btn("×",dismiss,{class:"dismiss","aria-label":l("Zapri","Close")});
     const heading=H("h2",{text:selected && list.length?l("Nov časovnik","New timer"):l("Časovniki","Timers")+(list.length?" · "+list.length:"")});
-    const header=line(heading,close);
+    const header=line(heading);
     header.classList.add("sheet-head");
     sheet.replaceChildren(header);
     if (selected) {

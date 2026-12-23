@@ -22,13 +22,6 @@
   #dlist li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 8px 12px; border: 1px solid var(--line); border-radius: inherit; }
   #dlist b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #dlist span { display: block; color: var(--mid, var(--muted, inherit)); font-size: 0.8125rem; }
-  #plan[data-n="4"] li span { white-space: nowrap; font-size: 0.6875rem; letter-spacing: -0.01em; }
-  @media (max-width: 340px) { #plan[data-n="4"] li span { font-size: 0.625rem; letter-spacing: -0.02em; } }
-  #plan button.timer { all: unset; box-sizing: border-box; color: var(--mid); font-size: 0.75rem; min-height: 1em; white-space: nowrap; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; touch-action: manipulation; }
-  #plan li.cold button.timer { color: var(--crust); font-weight: 600; }
-  #plan button.timer.run { color: var(--ink); font-weight: 700; text-decoration: none; font-size: 0.6875rem; }
-  #plan button.timer.fin { color: var(--crust); font-weight: 700; text-decoration: none; }
-  #plan button.timer:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   #tdone { position: fixed; z-index: 60; left: 50%; transform: translateX(-50%); width: min(340px, calc(100% - 24px)); box-sizing: border-box; padding: 14px; border-radius: 16px; background: var(--panel); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 10px 30px rgba(0, 0, 0, 0.2); }
   #tdone { top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 700; }
   #tdone[hidden] { display: none; }
@@ -77,7 +70,6 @@
   #out .cell b { display: block; margin-top: 2px; font-weight: 300; font-size: 30px; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
   #out .total { grid-column: 1 / -1; background: var(--accent); color: var(--on-accent); padding: 10px 16px; }
   #out .total small { color: var(--on-accent); opacity: 0.8; } #out .total b { font-size: 52px; }
-  #plan { margin: 0; padding: 0 4px; color: var(--mid); font-size: 0.8125rem; line-height: 1.35; }
   #dname, #dgo, #dlist li, #dlist button { border-radius: 12px; }
 
   #tabs { grid-template-columns: repeat(2, 1fr); }
@@ -137,15 +129,6 @@
   #out .cell.hero b { font-size: 52px !important; }
   #out .total { background: var(--panel) !important; color: var(--ink) !important; padding: 6px 12px !important; }
   #out .total small { color: var(--mid) !important; opacity: 1 !important; } #out .total b { font-size: 24px !important; }
-  #plan { display: flex; list-style: none; margin: 0 !important; padding: 0 !important; background: var(--panel); border-radius: 14px; overflow: hidden; font-size: 0.8125rem !important; }
-  #plan li { flex: 1 1 0; min-width: 0; padding: 8px 6px 9px 10px; border-left: 1px solid var(--line); display: grid; gap: 1px; align-content: start; }
-  #plan li:first-child { border-left: 0; }
-  #plan small { font-size: 0.6875rem; color: var(--mid); font-variant-numeric: tabular-nums; }
-  #plan b { font-weight: 600; color: var(--ink); font-size: 0.8125rem; }
-  #plan span { color: var(--mid); font-size: 0.75rem; min-height: 1em; }
-  #plan li.cold span { color: var(--crust); font-weight: 600; }
-  #plan li { padding: 8px 4px 9px 8px !important; }
-  #plan[data-n="6"] b { font-size: 0.6875rem; letter-spacing: -0.01em; }
   /* a slightly slanted swipe on a wheel must never pull the page down or refresh it */
   html, body { overscroll-behavior: none; }
   .in, .in .num, .in .ruler { touch-action: none !important; }
@@ -195,8 +178,6 @@
 #dlist li button { padding:0 6px }
 </style>
 <style>
-#plan li { position:relative }
-#plan button.timer:after { content:""; position:absolute; inset:0 }
 #timersheet { position:fixed; margin:auto auto 0; width:min(492px,100%); max-width:100%; max-height:94dvh; padding:16px 16px calc(18px + env(safe-area-inset-bottom)); border:0; border-radius:26px 26px 0 0; color:var(--ink); background:var(--bg); overscroll-behavior:contain }
 #timersheet::backdrop { background:#15141069; backdrop-filter:blur(3px); animation:shade-in 230ms ease-out }
 #timersheet.leaving::backdrop { animation:shade-out 200ms ease-in forwards }
@@ -251,10 +232,6 @@
   #inputs .in { row-gap:1px }
   #inputs .in .ruler { height:12px!important }
 }
-#plan[data-n="6"] li { padding-left:4px!important; padding-right:2px!important }
-#plan[data-n="6"] button.timer { font-size:clamp(9px,2.8vw,12px) }
-#plan li:has(.run) { background:var(--dough); color:var(--on-dough) }
-#plan li:has(.run) :is(small,b,button.timer) { color:inherit }
 #timersheet .dough-context { margin:0 4px; font-size:14px; color:var(--crust); font-weight:600 }
 #timersheet .phases:has(> :last-child:nth-child(4)) { grid-template-columns:repeat(2,1fr) }
 #timersheet .phases:has(> :last-child:nth-child(5)) { grid-template-columns:repeat(6,1fr) }
@@ -308,7 +285,6 @@ main.page > * {flex-shrink:0}
   main.page #inputs .ruler {height:13px!important}
 }
 main.page { min-height:0; padding-bottom:10px!important }
-.page h1 { font-size:28px; letter-spacing:-.04em; margin:4px 4px 16px; line-height:1.15 }
 #toprow { grid-template-columns:1fr }
 #rail { position:fixed; inset:auto 0 0; width:min(100%,480px); margin:auto; display:flex; background:var(--panel); height:var(--rail); padding:5px 4px calc(5px + env(safe-area-inset-bottom,0px)); border-top:1px solid var(--line); z-index:20 }
 #rail button { display:flex; flex:1; min-width:0; flex-direction:column; justify-content:center; align-items:center; gap:4px; background:none; padding:0; border:0; font-size:clamp(11px,3.55vw,14px); font-weight:600 }
@@ -373,9 +349,6 @@ main.page { min-height:0; padding-bottom:10px!important }
 #running .lead .actions button {background:#ffffff80}
 #running .lead .actions button:first-child {background:#37261c; color:#fff8e9}
 #running .add { background:var(--accent); color:var(--on-accent); width:100%; min-height:52px; font-size:17px }
-#running .context {display:flex; align-items:center; justify-content:space-between; text-align:left; width:100%; padding:14px; margin-top:16px; border-radius:16px; background:var(--panel); gap:8px}
-#running .context small {display:block; font-size:13px; font-weight:400; margin:3px 0; color:var(--subtle)}
-#running .context::after {content:"›";font-size:24px}
 #running p {color:var(--subtle); font-size:14px; margin:14px 5px}
 #running .empty {background:var(--panel);padding:24px 12px;text-align:center;border-radius:20px;margin-bottom:12px}
 #running .empty svg {width:40px;height:40px;color:var(--crust)}
@@ -389,8 +362,92 @@ main.page { min-height:0; padding-bottom:10px!important }
 #timersheet .dough-context {font-size:13px;line-height:1.35}
 @media(max-width:350px){#rail .running svg{display:none} #running .active {padding:12px}}
 </style>
+<style>
+:root {--head:66px}
+#identity {position:fixed;inset:0 0 auto;margin:auto;width:min(100%,480px);padding:0 14px;height:var(--head)}
+#recipe-link {display:flex;align-items:center;text-align:left;gap:11px;width:100%;height:100%;border:0;background:none;padding:0}
+#recipe-link .mark {width:40px;height:40px;flex:none}
+#recipe-link span {flex:1;min-width:0}
+#recipe-link b {display:block;font-size:20px;letter-spacing:-.035em;line-height:1.04;overflow-wrap:anywhere}
+#recipe-link small {display:block;font-size:13px;color:var(--subtle);line-height:1.18;margin-top:3px}
+#recipe-link small:empty {display:none}
+#recipe-link .bookmark {flex:none;width:24px;color:var(--subtle)}
+#recipe-link.saved .bookmark {fill:var(--accent);stroke:var(--crust)}
+#recipe-link.saved b {font-size:clamp(20px,6.6vw,27px)}
+#recipe-link.saved.long b {font-size:18px}
+#recipe-link.saved.longer b {font-size:15px}
+#recipe-link:active {opacity:.7}
+.page {top:var(--head);padding-top:2px}
+main.page {padding-top:2px!important}
+#dsave {margin-top:0}
+#dlist li.current {box-shadow:inset 0 0 0 2px var(--accent)}
+#dlist li.current b:before {content:'✓';margin-right:7px;color:var(--crust)}
+#plan {display:flex;list-style:none;padding:0;margin:3px 0 0;isolation:isolate}
+#plan li {flex:1;min-width:0;position:relative}
+#plan li:not(:last-child)::after {content:"";position:absolute;top:17px;left:50%;width:100%;height:2px;background:var(--line);z-index:-1}
+#plan button {display:grid;justify-items:center;gap:3px;width:100%;padding:0 0 2px;border:0;background:none;color:var(--ink);font-size:13px}
+#plan svg,.guide-icon {width:36px;height:36px;padding:6px;border-radius:50%;background:var(--panel);stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#plan button:active svg,#plan .run svg {background:var(--accent);color:var(--on-accent)}
+#plan small {color:var(--subtle);font-size:12px;white-space:nowrap;line-height:1.1}
+#plan .run small {color:var(--crust);font-weight:700}
+#plan[data-n="6"] :is(button,small) {font-size:clamp(10px,3vw,13px)}
+#timersheet .guide {margin:9px 0;padding:0;list-style:none;display:grid;gap:6px}
+#timersheet .guide li {background:var(--panel);border-radius:16px;overflow:hidden}
+#timersheet .guide .chosen {background:var(--dough);color:var(--on-dough)}
+#timersheet .guide .step-title {padding:10px 12px;width:100%;display:flex;gap:10px;align-items:center;background:none;text-align:left}
+.guide .step-title small {margin-left:auto;font-size:14px;opacity:.8}
+.guide-icon {background:var(--bg);flex:none}
+.chosen .guide-icon {background:#fff8e1}
+#timersheet .guide p {text-align:left;margin:0 16px 14px;line-height:1.45;font-size:16px}
+#timersheet .guide .guide-actions {display:flex;gap:6px;margin:0 12px 12px}
+#timersheet .guide-actions button {flex:1;background:#39261d;color:#fff7e2}
+#timersheet .guide-actions button+button {background:#ffffff80;color:#382516}
+#timersheet .guide-back {font-size:14px}
+@media(max-height:840px) {
+ main.page #choices,main.page #out {margin-top:0!important}
+ main.page #inputs .in {row-gap:1px;padding-top:4px!important}
+ main.page #inputs .lab {margin-bottom:0}
+ main.page #inputs .ruler {height:16px!important}
+}
+@media(max-height:780px) {
+ :root {--head:60px;--rail:calc(65px + env(safe-area-inset-bottom,0px))}
+ main.page {gap:4px!important}
+ main.page #inputs .num {min-height:34px!important;font-size:36px!important}
+ main.page #inputs .pre button {height:33px!important}
+ main.page #inputs .ruler {height:12px!important}
+ main.page #choices button {height:37px!important}
+ main.page #out .cell {padding:4px 12px!important}
+ #recipe-link small {font-size:12px}
+}
+@media(max-width:355px) {
+ #recipe-link {gap:7px}
+ #recipe-link .mark {width:32px;height:32px}
+ #recipe-link b {font-size:18px}
+ #recipe-link small {font-size:11.5px}
+}
+</style>
 </head>
 <body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute;pointer-events:none">
+  <symbol id="Mix" viewBox="0 0 32 32"><path d="M3 15h26c0 6-5 12-10 12h-6C8 27 3 21 3 15ZM6 12q5-7 12-1l6-8a2 2 0 0 1 3 3l-6 7M11 28h10"/></symbol>
+  <symbol id="Rest" viewBox="0 0 32 32"><path d="M5 19q0-7 6-9a9 9 0 0 0 12 10q-2 7-9 7a9 9 0 0 1-9-8ZM20 5v8m-4-4h8m2 4v4m-2-2h4"/></symbol>
+  <symbol id="Basket" viewBox="0 0 32 32"><path d="M3 15h26l-4 10q-1 2-4 2H11q-3 0-4-2ZM6 15c3-10 17-10 20 0M5 19h22M7 23h18M11 14l3-4m3 4 3-4"/></symbol>
+  <symbol id="Chill" viewBox="0 0 32 32"><path d="M16 3v26M5 10l22 12M5 22l22-12M12 5l4 4 4-4M12 27l4-4 4 4M5 15l5-2-1-6m14 18-1-6 5-2M5 17l5 2-1 6m14-18-1 6 5 2"/></symbol>
+  <symbol id="Divide" viewBox="0 0 32 32"><path d="M4 13c0-9 14-9 14 0q0 3-3 3H7q-3 0-3-3Zm11 10c0-9 14-9 14 0q0 3-3 3h-8q-3 0-3-3ZM8 26l16-20"/></symbol>
+  <symbol id="Double" viewBox="0 0 32 32"><path d="M4 24c0-13 24-13 24 0q0 3-3 3H7q-3 0-3-3Zm12-13V3m-4 4 4-4 4 4M6 14V8m20 6V8"/></symbol>
+  <symbol id="Bake" viewBox="0 0 32 32"><rect x="4" y="4" width="24" height="24" rx="4"/><path d="M4 11h24M9 8h1m4 0h1m6 0h2M8 23h16M9 22c0-9 14-9 14 0M14 17l1 2m3-2 1 2"/></symbol>
+</svg>
+<header id="identity">
+  <button type="button" id="recipe-link" aria-controls="drawer">
+    <svg viewBox="0 0 40 40" class="mark" aria-hidden="true"><rect width="40" height="40" rx="14" fill="#ffd54f"/>
+      <path d="M7 22a13 12 0 0 1 26 0q0 8-6 8H13q-6 0-6-8" fill="#fff8e1"/>
+      <path d="M14 15l3 7m2-8 3 7m2-6 3 7" stroke="#674333" stroke-width="2.1" stroke-linecap="round"/>
+    </svg>
+    <span><b></b><small></small></span>
+    <svg class="bookmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10a2 2 0 0 1 2 2v16l-7-5-7 5V5a2 2 0 0 1 2-2Z"/></svg>
+  </button>
+</header>
+
 <main id="dough" class="page">
   <div id="toprow">
     <nav id="tabs" role="tablist" aria-label="Dough type"></nav>
@@ -412,10 +469,10 @@ main.page { min-height:0; padding-bottom:10px!important }
 <dialog id="timersheet" aria-label="Bake"></dialog>
 <div id="tdone" role="status" hidden></div>
 <section id="drawer" class="page" inert>
-  <h1></h1>
+  
   <div id="dbody">
     <div id="current-recipe">
-      <b></b><small></small>
+
     <form id="dsave"><input id="dname" type="text" maxlength="40" aria-label="Recipe name" placeholder="Name this recipe" autocomplete="off"><button id="dgo" type="submit">Save</button></form>
     <div id="recipe-actions"></div>
     </div>
@@ -424,8 +481,8 @@ main.page { min-height:0; padding-bottom:10px!important }
     <ul id="dlist"></ul>
   </div>
 </section>
-<section class="page" id="timer-page" inert><h1></h1><div id="running"></div></section>
-<section class="page" id="preferences" inert><h1></h1><div id="settings"></div></section>
+<section class="page" id="timer-page" inert><div id="running"></div></section>
+<section class="page" id="preferences" inert><div id="settings"></div></section>
 <nav id="rail">
   <button aria-controls="dough" aria-current="page"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 11Q3 4 12 4T21 11V16Q21 19 18 19H6Q3 19 3 16Z M8 9l2 4m2-5 2 4m2-3 1 3"/></svg></i><b></b></button>
   <button aria-controls="drawer"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10 1V5q-5-2-10 1v15"/></svg></i><b></b></button>
@@ -487,7 +544,7 @@ const Dough = (() => {
     return "Mix, knead, rest 1-2h at room temp, put into a basket for a short time, prep, and bake.";
   }
 
-  /* ---- original saved state (pizza hydration and yeast are not remembered, as before) ---- */
+  /* Preserve all active recipe fields, including pizza hydration and yeast. */
   function loadState() {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -501,8 +558,8 @@ const Dough = (() => {
           balls: sp && sp.balls ? sp.balls : DEFAULTS.pizza.balls,
           yeastType: sp && sp.yeastType ? sp.yeastType : DEFAULTS.pizza.yeastType,
           proof: sp && sp.proof ? sp.proof : DEFAULTS.pizza.proof,
-          hydration: DEFAULTS.pizza.hydration,
-          instantYeastPct: { ...DEFAULTS.pizza.instantYeastPct }
+          hydration: sp?.hydration ?? DEFAULTS.pizza.hydration,
+          instantYeastPct: { ...DEFAULTS.pizza.instantYeastPct, ...sp?.instantYeastPct }
         }
       };
     } catch { return structuredClone(DEFAULTS); }
@@ -511,7 +568,7 @@ const Dough = (() => {
   if (!["sourdough", "instant", "pizza"].includes(state.mode)) state.mode = "sourdough";
   function saveState() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, pizza: { ...state.pizza, hydration: DEFAULTS.pizza.hydration, instantYeastPct: { ...DEFAULTS.pizza.instantYeastPct } } }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {}
   }
 
@@ -818,7 +875,7 @@ Dough.recipes = (() => {
     subscribe(fn) { listeners.add(fn); fn(read()); },
     save(name, snap) { const current = !snap; snap ||= Dough.snapshot(); const a = read(); const r = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: (name || "").trim().slice(0, 40) || "Recipe", at: Date.now(), snap }; a.unshift(r); write(a); if (current) prefer(r.id); notify(); return r; },
     remove(id) { write(read().filter(r => r.id !== id)); notify(); },
-    load(id) { const r = read().find(r => r.id === id); if (!r || !Dough.restore(r.snap)) return false; prefer(id); return true; },
+    load(id) { const r = read().find(r => r.id === id); if (!r || !Dough.restore(r.snap)) return false; prefer(id); notify(); return true; },
     summary(snap) {
       if (snap.mode === "pizza") { const p = snap.pizza; return `Pizza, ${p.balls} balls, ${p.hydration}%, ${p.yeastType === "sourdough" ? "sourdough" : "yeast"}, ${p.proof === "nextDay" ? "next day" : "same day"}`; }
       const c = snap[snap.mode]; return `${snap.mode === "sourdough" ? "Sourdough" : "Instant yeast"}, ${c.flour} g, ${c.hydration}%` + (snap.mode === "sourdough" ? `, ${snap.sourdough.starterPct}% starter` : "");
@@ -830,7 +887,7 @@ Dough.recipes = (() => {
 <script>
 /* Bake: language, theme and version. Settings live in this browser only. */
 window.BK = (() => {
-  const VERSION = "1.13.0";
+  const VERSION = "1.14.0";
   const SL = {
     "Bread": "Kruh", "Pizza": "Pica", "Recipes": "Recepti", "Flour": "Moka", "Hydration": "Hidracija", "Starter": "Droži", "Dough balls": "Hlebčki",
     "Yeast": "Kvas", "Instant yeast": "Kvas", "Leavening": "Vzhajalno sredstvo", "Proofing": "Čas priprave", "Sourdough": "Droži",
@@ -1082,6 +1139,31 @@ window.BK = (() => {
 
 </script>
 <script>
+function stepIcon(name) {
+  const ns="http://www.w3.org/2000/svg";
+  const icon=document.createElementNS(ns,"svg"),use=document.createElementNS(ns,"use");
+  icon.setAttribute("class","guide-icon");
+  icon.setAttribute("aria-hidden","true");
+  use.setAttribute("href","#"+name);
+  icon.append(use);
+  return icon;
+}
+function planSteps(model) {
+  const sl=BK.lang==="sl",pizza=model.mode==="pizza";
+  const meta={
+    Mix:["Zamesi","Mix","Zamesi testo","Mix the dough",model.mode==="sourdough"?"step:Autolyse":null,model.mode==="sourdough"?(sl?"Avtoliza":"Autolyse"):""],
+    Rest:["Počitek","Rest","Počitek testa","Rest the dough","step:Rest"],
+    Basket:["Košarica","Proof","Vzhajanje v košarici","Proof in the basket","step:Proof","60 min"],
+    Divide:["Razdeli","Divide","Oblikuj hlebčke","Shape the balls",null,model.pieces+" × 300 g"],
+    Double:["Vzhajaj","Proof","Končno vzhajanje","Final proof","step:Proof","60 min"],
+    Chill:["Hladi","Chill","Hladno vzhajanje","Cold proof","step:Chill"],
+    Bake:["Peci","Bake","Peka","Bake","step:Bake",pizza?"10 min":"45 min"]
+  };
+  return model.timeline.map(step=>{
+    const m=meta[step.label];
+    return {...step,short:m[sl?0:1],title:m[sl?2:3],timer:m[4],caption:m[5]??step.text};
+  });
+}
 (() => {
   const $ = s => document.querySelector(s);
   const H = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const k in attrs) { if (k === "text") e.textContent = attrs[k]; else if (k.startsWith("on")) e.addEventListener(k.slice(2), attrs[k]); else if (attrs[k] !== false && attrs[k] != null) e.setAttribute(k, attrs[k] === true ? "" : attrs[k]); } kids.forEach(c => e.append(c)); return e; };
@@ -1215,10 +1297,12 @@ window.BK = (() => {
     const bigs = [...out.querySelectorAll(".cell.hero:not(.sm) b")]; let fs = model.mode==="pizza" && innerHeight<740 ? 40 : 52;
     bigs.forEach(b => b.style.setProperty("font-size", fs + "px", "important"));
     while (fs > 30 && bigs.some(b => b.scrollWidth > b.clientWidth)) { fs -= 1; bigs.forEach(b => b.style.setProperty("font-size", fs + "px", "important")); }
-    $("#plan").dataset.n = String(model.timeline.length);
-    const timerId = s => ({Mix:model.mode==="sourdough"?"step:Autolyse":null, Rest:"step:Rest", Chill:"step:Chill", Double:"step:Proof", Basket:"step:Proof", Bake:"step:Bake"})[s.label];
-    const caption = s => (s.label==="Bake" && s.text?"45 min":s.text) || ({Mix:BK.lang==="sl"?"Avtoliza":"Autolyse",Basket:"60 min",Double:"60 min",Bake:"10 min"})[s.label];
-    $("#plan").replaceChildren(...model.timeline.map((s, i) => H("li", { class: s.fridge ? "cold" : "", "data-step": s.label, "data-timer":timerId(s), "data-hours": s.hours || "", "data-fold": s.fold ? "1" : "", "aria-label": s.text ? BK.tr(s.label) + ", " + s.text : BK.tr(s.label) }, H("small", { text: String(i + 1) }), H("b", { text: BK.tr(s.label) }), timerId(s) ? H("button", { type: "button", class: "timer", text: caption(s), "data-text": caption(s), "aria-label": BK.tr("Timer") + ": " + BK.tr(s.label) + " " + caption(s) }) : H("span", { text: s.text }))));
+    const steps=planSteps(model);
+    $("#plan").dataset.n=steps.length;
+    $("#plan").setAttribute("aria-label",BK.lang==="sl"?"Postopek":"Method");
+    $("#plan").replaceChildren(...steps.map((s,i)=>H("li",{"data-step":s.label,"data-hours":s.hours,"data-timer":s.timer},
+      H("button",{type:"button",class:"timer","data-text":s.label==="Divide"?"300 g":s.caption,"aria-label":(i+1)+". "+s.title+" "+s.caption},
+        stepIcon(s.label),H("b",{text:s.short}),H("small",{text:s.label==="Divide"?"300 g":s.caption})))));
   }
 
   // First visit only: a quiet hint that the cards are wheels. The ruler of the first wheel drifts a little each way and a small caption fades in; the first touch ends it.
@@ -1276,27 +1360,46 @@ const BakePages = (() => {
     const text=sl?["Testo","Recepti","Časovniki","Nastavitve"]:["Dough","Recipes","Timers","Settings"];
     tabs.forEach((t,i)=>{
       t.querySelector("b").textContent=text[i];
-      const h=pages[i].querySelector("h1");
-      if(h) h.textContent=text[i];
+      pages[i].setAttribute("aria-label",text[i]);
     });
     document.querySelector("#rail").setAttribute("aria-label",sl?"Glavni meni":"Main navigation");
   }
   tabs.forEach(t=>t.onclick=()=>go(t.getAttribute("aria-controls")));
   const type=s=>s.mode==="pizza"?BK.tr("Pizza"):BK.tr(s.mode==="instant"?"Instant yeast bread":"Sourdough bread");
-  function describe(s) {
+  function describe(s,includeDay=true) {
     const sl=BK.lang==="sl", x=s[s.mode], pizza=s.mode==="pizza";
     const yeast=pizza?x.yeastType==="instant":s.mode==="instant";
     const amount=pizza?x.balls+" × "+Dough.PIZZA_BALL_WEIGHT+" g":BK.g(x.flour)+(sl?" moke":" flour");
     const hydration=BK.loc(x.hydration)+(sl?" % vode":"% hydration");
     const pct=pizza?(yeast?x.instantYeastPct[x.proof]:Dough.PIZZA_STARTER_PCT[x.proof]):x.starterPct;
     const leaven=pct==null?BK.tr("Instant yeast"):BK.loc(pct)+(sl?(yeast?" % kvasa":" % droži"):(yeast?"% yeast":"% starter"));
-    return [amount,hydration,leaven,...(pizza?[BK.tr(x.proof==="sameDay"?"Same day":"Next day")]:[])].join(" · ");
+    return [amount,hydration,leaven,...(pizza && includeDay?[BK.tr(x.proof==="sameDay"?"Same day":"Next day")]:[])].join(" · ");
   }
   function snapshot() {
     const s=Dough.snapshot();
     return {mode:s.mode,[s.mode]:s[s.mode]};
   }
-  labels();BK.onChange(labels);
+  const link=document.querySelector("#recipe-link");
+  function identity() {
+    const snap=Dough.snapshot(), name=Dough.recipes.matchingNames()[0];
+    const label=name||(snap.mode==="pizza" ? type(snap)+" · "+BK.tr(snap.pizza.proof==="sameDay"?"Same day":"Next day") : type(snap));
+    link.classList.toggle("saved",!!name);
+    link.classList.toggle("long",label.length>18);
+    link.classList.toggle("longer",label.length>31);
+    link.querySelector("b").textContent=label;
+    link.querySelector("small").textContent=name?"":describe(snap,false);
+    const action=name?BK.tr("Saved recipes"):BK.tr("Name this recipe");
+    link.setAttribute("aria-label",label+" · "+action);
+    link.title=action;
+  }
+  link.onclick=()=>{
+    go("drawer");
+    document.querySelector("#drawer").scrollTop=0;
+    if (!Dough.recipes.matchingNames().length) document.querySelector("#dname").focus();
+  };
+  Dough.subscribe(identity);
+  Dough.recipes.subscribe(identity);
+  labels();BK.onChange(()=>{labels();identity()});
   return {go,type,describe,snapshot};
 })();
 
@@ -1307,20 +1410,22 @@ const BakePages = (() => {
   $("#drawer").addEventListener("page-open",()=>draw(Dough.recipes.list()));
   $("#dsave").addEventListener("submit", e => {
     e.preventDefault(); const m = Dough.model();
+    if (!$("#dname").value.trim() && Dough.recipes.matchingNames().length) { $("#dname").focus(); return; }
     const name = $("#dname").value.trim() || (BK.tr(m.title) + ", " + BK.loc(Dough.fmtVal(m.fields[0])));
     Dough.recipes.save(name); $("#dname").value = ""; vib(10);
     $("#dl").textContent = BK.tr(Dough.recipes.persistent() ? "Saved" : "Saved for this session"); clearTimeout(flash); flash = setTimeout(() => draw(Dough.recipes.list()), 1500);
   });
   function draw(list) {
     const snap=Dough.snapshot();
-    $("#current-recipe b").textContent=Dough.recipes.matchingNames()[0]||BakePages.type(snap);
-    $("#current-recipe small").textContent=BakePages.describe(snap);
+    const matched=Dough.recipes.matchingNames()[0];
+    $("#dname").placeholder=matched?(BK.lang==="sl"?"Ime nove kopije":"Name a copy"):BK.tr("Name this recipe");
     $("#dl").textContent = (BK.lang==="sl"?"Shranjeni recepti":"Saved recipes")+(list.length?" · "+list.length:"");
     $("#dnote").hidden = Dough.recipes.persistent();
     const ul = $("#dlist"); ul.replaceChildren();
     if (!list.length) { const li = document.createElement("li"); li.className = "empty"; li.textContent = BK.tr("No saved recipes."); ul.append(li); return; }
     list.forEach(r => {
       const li = document.createElement("li");
+      if (r.name===matched && Dough.recipes.matches(r.snap,snap)) li.className="current";
       const t = document.createElement("div"); const b = document.createElement("b"); b.textContent = r.name; const s = document.createElement("span"); s.textContent = BakePages.describe(r.snap);
       const when = r.at ? document.createElement("span") : null;
       if (when) { when.className = "when"; try { when.textContent = new Date(r.at).toLocaleDateString(BK.lang === "sl" ? "sl-SI" : undefined, { day: "numeric", month: "short", year: "numeric" }); } catch { when.textContent = new Date(r.at).toDateString(); } }
@@ -1412,13 +1517,72 @@ const BakePages = (() => {
     }
     return [...ids,"step:Proof","step:Bake"];
   }
-  function begin(id) {
+  function instructions(step,model) {
+    const pizza=model.mode==="pizza", sd=model.mode==="sourdough" || model.pizza?.yeastType==="sourdough";
+    const g=id=>BK.g(model.parts.find(p=>p.id===id).g);
+    const cold=model.timeline.findIndex(s=>s.fridge);
+    switch(step.label) {
+      case "Mix": {
+        const leaven=g(sd?"starter":"yeast");
+        return l("Zmešaj "+g("flour")+" moke in "+g("water")+" vode. Dodaj "+leaven+(sd?" droži":" kvasa")+" in "+g("salt")+" soli. Zamesi gladko testo.",
+          "Mix "+g("flour")+" flour with "+g("water")+" water. Add "+leaven+(sd?" starter":" yeast")+" and "+g("salt")+" salt. Knead until smooth.")+
+          (step.timer?l(" Za avtolizo pusti moko in vodo počivati, preden dodaš droži in sol."," For an autolyse, rest the flour and water before adding starter and salt."):"");
+      }
+      case "Rest":
+        return (cold>=0 && cold<model.timeline.indexOf(step)?
+          l("Vzemi testo iz hladilnika in ga pokritega pusti na sobni temperaturi.","Take the dough out of the fridge and keep it covered at room temperature."):
+          l("Pokrij skledo in pusti testo vzhajati na sobni temperaturi.","Cover the bowl and let the dough rise at room temperature."))+
+          (step.fold?l(" Za vsak pregib z mokro roko nežno raztegni rob testa in ga zapogni proti sredini. Ponovi z vseh strani.","For each fold, wet your hand, stretch one edge gently and fold it over the centre. Repeat on all sides."):"");
+      case "Basket":return l("Oblikuj hlebec. S spojem navzgor ga položi v pomokano košarico, pokrij in pusti vzhajati. Ko ga rahlo pritisneš, naj se vdolbinica počasi izravna.","Shape the loaf and put it seam side up in a floured basket. Cover and proof until a gentle indentation springs back slowly.");
+      case "Chill":return l("Testo dobro pokrij, da se površina ne izsuši, in ga postavi v hladilnik.","Cover the dough to keep the surface from drying out and refrigerate it.");
+      case "Divide":return l("Testo razdeli na "+model.pieces+" × "+Dough.PIZZA_BALL_WEIGHT+" g. Oblikuj gladke hlebčke in jih pokrij.","Divide into "+model.pieces+" × "+Dough.PIZZA_BALL_WEIGHT+" g. Shape smooth balls and cover them.");
+      case "Double":return l("Pusti hlebčke na sobni temperaturi, da približno podvojijo prostornino. Pred oblikovanjem naj bodo mehki in prožni.","Leave the balls at room temperature until roughly doubled. They should feel soft and relaxed before stretching.");
+      case "Bake":return pizza?l("Dobro segrej pečico. Testo raztegni od sredine navzven, obloži in peci, dokler rob ne porjavi. Čas prilagodi pečici.","Preheat the oven thoroughly. Stretch from the centre out, add toppings and bake until the rim browns. Adjust the timer for your oven."):
+        l("Pečico segrej na 235 °C. Hlebec zvrni iz košarice, zareži in peci približno 45 minut. Ohladi ga na rešetki.","Preheat the oven to 235 °C. Turn out the loaf, score it and bake for about 45 minutes. Cool on a rack.");
+    }
+  }
+  let guideIndex=null;
+  function guide(index) {
+    openSheet();
+    guideIndex=index;
+    selected=null;
+    const model=Dough.model();
+    model.timeline=planSteps(model);
+    const head=line(H("h2",{text:l("Postopek","Method")}));
+    head.classList.add("sheet-head");
+    const steps=H("ol",{class:"guide"});
+    sheet.replaceChildren(head,steps);
+    model.timeline.forEach((s,i)=>{
+      const chosen=i===index;
+      const title=btn("",()=>guide(i),{class:"step-title","aria-expanded":String(chosen)});
+      title.append(stepIcon(s.label),H("b",{text:(i+1)+". "+s.title}),H("small",{text:s.caption}));
+      const item=H("li",{class:chosen?"chosen":""},title);
+      if (chosen) {
+        item.append(H("p",{text:instructions(s,model)}));
+        const actions=H("div",{class:"guide-actions"});
+        if (s.timer) actions.append(btn(s.label==="Mix"?l("Avtoliza","Autolyse"):tr("Timer"),()=>begin(s.timer)));
+        if (s.fold) actions.append(btn(l("Pregibi","Folds"),()=>begin("fold:Rest")));
+        else if (i<model.timeline.length-1) actions.append(btn(l("Naprej","Next"),()=>guide(i+1)));
+        else actions.append(btn(l("Zapri","Close"),dismiss));
+        item.append(actions);
+      }
+      steps.append(item);
+    });
+    const target=steps.children[index];
+    const y=target.offsetTop-head.offsetHeight-25;
+    if (sheet.scrollTop>y || target.offsetTop+target.offsetHeight>sheet.scrollTop+sheet.clientHeight-12)
+      sheet.scrollTop=Math.max(0,y);
+  }
+  function openSheet() {
     if (!sheet.open) {
       sheet.showModal();
       sheet.style.transform="translateY(100%)";
       slide("translateY(0)",300);
       previewTimer=setInterval(()=>sheet.querySelector(".edit")?.updateFinish(),15000);
     }
+  }
+  function begin(id) {
+    openSheet();
     matching=Dough.recipes.matchingNames();
     draft=matching[0]||"";
     allSteps=false;
@@ -1591,15 +1755,10 @@ const BakePages = (() => {
     else phone.clock(id,ms);
   }
   function overview() {
-    const snap=Dough.snapshot();
-    const context=btn("",()=>BakePages.go("dough"),{class:"context"});
-    context.append(H("div",{},H("small",{text:l("Izbrano testo","Current dough")}),
-      H("b",{text:Dough.recipes.matchingNames()[0]||BakePages.type(snap)}),
-      H("small",{text:BakePages.describe(snap)})));
     const cards=ordered().map(active);
     if (!cards.length) cards.push(H("div",{class:"empty"},hub.querySelector("svg").cloneNode(true),
       H("p",{text:l("Ni aktivnih časovnikov.","No active timers.")})));
-    running.replaceChildren(...cards,btn("+ "+l("Dodaj časovnik","Add timer"),()=>begin(),{class:"primary add"}),context);
+    running.replaceChildren(...cards,btn("+ "+l("Dodaj časovnik","Add timer"),()=>begin(),{class:"primary add"}));
     if (!phone) running.append(H("p",{text:l("Za opomnike pusti stran odprto. Za bujenje uporabi alarm v telefonu.","Keep this page open for reminders. Use your phone alarm to wake up.")}));
     paint();
   }
@@ -1607,6 +1766,7 @@ const BakePages = (() => {
     if (!sheet.open || !selected) {overview();return}
     const heading=H("h2",{text:l("Nov časovnik","New timer")});
     const header=line(heading);
+    if (guideIndex!==null) header.prepend(btn("‹ "+l("Postopek","Method"),()=>guide(guideIndex),{class:"guide-back"}));
     header.classList.add("sheet-head");
     sheet.replaceChildren(header);
     const placeholder=l("Ime testa (neobvezno)","Batch name (optional)");
@@ -1646,7 +1806,7 @@ const BakePages = (() => {
     const left=t=>t.done||t.ringing?tr("Done"):fmt(t.end-now);
     hub.classList.toggle("running",!!first);
     hub.classList.toggle("long",!!first && left(first).length>5);
-    $("#timer-page h1").textContent=l("Časovniki","Timers")+(list.length?" · "+list.length:"");
+
     hub.querySelector("span").textContent=first?left(first):"";
     hub.setAttribute("aria-label",l("Časovniki","Timers")+(first?" · "+list.length+" · "+name(first)+" "+left(first):""));
     const snap=Dough.snapshot();
@@ -1654,7 +1814,7 @@ const BakePages = (() => {
     for (const b of document.querySelectorAll("#plan button.timer")) {
       const id=b.closest("li").dataset.timer;
       const t=matchingTimers.find(x=>phase(x.id)===id || (id==="step:Rest" && x.kind==="fold"));
-      b.textContent=t && !t.done && !t.ringing && t.end-now>=3600000 ?
+      b.querySelector("small").textContent=t && !t.done && !t.ringing && t.end-now>=3600000 ?
         Math.floor((t.end-now)/3600000)+"h "+p2(Math.floor((t.end-now)/60000)%60) : t?left(t):b.dataset.text;
       b.classList.toggle("run",!!t);
     }
@@ -1761,7 +1921,7 @@ const BakePages = (() => {
   sheet.addEventListener("pointercancel",e=>{ if (e.pointerType!=="touch") release(e,true); });
   sheet.addEventListener("cancel",e=>{e.preventDefault();dismiss()});
   let previewTimer;
-  sheet.addEventListener("close",()=>{clearInterval(previewTimer);selected=null});
+  sheet.addEventListener("close",()=>{clearInterval(previewTimer);guideIndex=null;selected=null});
   $("#timer-page").addEventListener("page-open",overview);
   document.querySelectorAll(".page").forEach(page=>page.addEventListener("page-open",()=>{
     $("#tdone").hidden=page.id==="timer-page" || !list.some(t=>t.done);
@@ -1776,8 +1936,8 @@ const BakePages = (() => {
   });
 
   $("#plan").addEventListener("click",e=>{
-    const row=e.target.closest("li[data-timer]");
-    if (row?.dataset.timer) show(row.dataset.timer);
+    const row=e.target.closest("li");
+    if (row) guide([...row.parentElement.children].indexOf(row));
   });
   new MutationObserver(paint).observe($("#plan"),{childList:true});
   BK.onChange(()=>{render();paint()});

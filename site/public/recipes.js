@@ -128,7 +128,7 @@ const BakeRecipes = (() => {
   }
   function draw() {
     document.querySelector("#recipe-actions").replaceChildren(
-      button(tr("Deli recept","Share recipe"),()=>share(Dough.snapshot(),document.querySelector("#dname").value.trim())),
+      button(tr("Deli recept","Share recipe"),()=>share(Dough.snapshot(),document.querySelector("#dname").value.trim() || Dough.recipes.matchingNames()[0] || "")),
       button(tr("Uvozi povezavo","Import link"),()=>{
         const field = linkField("");
         show(tr("Uvozi recept","Import recipe"),[field],[button(tr("Predogled","Preview"),()=>preview(field.value.trim()))]);

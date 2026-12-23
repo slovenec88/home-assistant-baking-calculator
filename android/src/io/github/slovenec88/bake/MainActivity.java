@@ -178,7 +178,7 @@ public final class MainActivity extends Activity {
             store.prefs.edit().putBoolean("sl",sl).apply();
             if (!AlarmStore.valid(id) || !ready()) return false;
             synchronized (AlarmStore.class) {
-            if (store.end(id)>0 || batch==null || batch.length()>28) return false;
+            if (store.end(id)>0 || batch==null || batch.length()>40) return false;
             store.prefs.edit().putString(id+".batch",batch.trim()).apply();
             if (store.schedule(id,duration,1,count,duration)) {
                 if (store.notices.getCurrentInterruptionFilter()!=NotificationManager.INTERRUPTION_FILTER_ALL)

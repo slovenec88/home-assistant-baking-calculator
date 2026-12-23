@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="288" android:viewportHeight="288">
+    <!-- The launcher masks the inner 72 dp. Center the loaf in that area. -->
+    <group android:translateX="48" android:translateY="48"
+        android:pivotX="96" android:pivotY="96" android:scaleX="0.9" android:scaleY="0.9">
+        <path android:fillColor="#FFF8E1"
+            android:pathData="M37,106 C37,75 63,50 96,50 C129,50 155,75 155,106 L153,122 Q150,142 131,142 H61 Q42,142 39,122 Z"/>
+        <path android:strokeColor="#6D4C41" android:strokeWidth="9" android:strokeLineCap="round"
+            android:pathData="M70,72 L84,106 M92,66 L106,104 M114,72 L128,106"/>
+        <path android:strokeColor="#FFECB3" android:strokeWidth="7" android:strokeLineCap="round"
+            android:pathData="M56,151.5 H136"/>
+    </group>
+</vector>

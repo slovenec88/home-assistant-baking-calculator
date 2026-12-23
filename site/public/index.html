@@ -280,6 +280,13 @@ main { padding-bottom:calc(72px + env(safe-area-inset-bottom))!important }
 #plan li:has(.run) :is(small,b,button.timer) { color:inherit }
 #timers { position:relative }
 #timers[data-count]::after { content:attr(data-count); position:absolute; top:-5px; right:-4px; background:var(--ink); color:var(--bg); border:2px solid var(--bg); border-radius:20px; font-size:11px; line-height:17px; min-width:17px; text-align:center }
+#timersheet .dough-context { margin:0 4px; font-size:14px; color:var(--crust); font-weight:600 }
+#timersheet .phases:has(> :last-child:nth-child(4)) { grid-template-columns:repeat(2,1fr) }
+#timersheet .phases:has(> :last-child:nth-child(5)) { grid-template-columns:repeat(6,1fr) }
+#timersheet .phases:has(> :last-child:nth-child(5)) button { grid-column:span 2 }
+#timersheet .phases:has(> :last-child:nth-child(5)) button:nth-child(n+4) { grid-column:span 3 }
+#timersheet .phases .more-steps { border:1px dashed var(--mid); color:var(--crust); background:transparent }
+#timersheet .phases .more-steps[aria-expanded=true] { grid-column:1/-1; min-height:36px }
 #timersheet .batch { width:100%; min-width:0; border:0; border-radius:12px; background:var(--panel); padding:12px; font:inherit; font-size:16px; color:inherit; margin-top:12px }
 #timersheet .recent { display:flex; gap:6px; overflow:auto; margin:6px 0 }
 #timersheet .recent button { white-space:nowrap; min-height:36px; font-size:14px; max-width:80%; text-overflow:ellipsis; overflow:hidden; flex:none }
@@ -691,13 +698,37 @@ Dough.recipes = (() => {
   const write = a => { mem = a.slice(); if (!persistent) return; try { localStorage.setItem(KEY, JSON.stringify(a)); } catch { persistent = false; } };
   const listeners = new Set();
   const notify = () => listeners.forEach(fn => fn(read()));
+  const selectedKey = KEY + ":selected";
+  let preferred;
+  try { preferred = localStorage.getItem(selectedKey); } catch {}
+  function prefer(id) {
+    preferred = id;
+    try { localStorage.setItem(selectedKey,id); } catch {}
+  }
+  // Saved snapshots also include the other tabs. Compare only ingredients
+  // and choices used in the active calculation.
+  function matches(s, current) {
+    if (s?.mode !== current.mode) return false;
+    const a=s[current.mode], b=current[current.mode];
+    if (!a || a.hydration!==b.hydration) return false;
+    if (current.mode!=="pizza") return a.flour===b.flour &&
+      (current.mode!=="sourdough" || a.starterPct===b.starterPct);
+    return a.balls===b.balls && a.proof===b.proof && a.yeastType===b.yeastType &&
+      (b.yeastType!=="instant" || a.instantYeastPct?.[b.proof]===b.instantYeastPct[b.proof]);
+  }
+  function matchingNames() {
+    const current=Dough.snapshot();
+    const recipes=read().filter(r=>r?.name && matches(r.snap,current));
+    recipes.sort((a,b)=>Number(b.id===preferred)-Number(a.id===preferred));
+    return [...new Set(recipes.map(r=>r.name))];
+  }
   return {
-    list: read,
+    list: read, matchingNames,
     persistent: () => persistent,
     subscribe(fn) { listeners.add(fn); fn(read()); },
-    save(name, snap = Dough.snapshot()) { const a = read(); const r = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: (name || "").trim().slice(0, 40) || "Recipe", at: Date.now(), snap }; a.unshift(r); write(a); notify(); return r; },
+    save(name, snap) { const current = !snap; snap ||= Dough.snapshot(); const a = read(); const r = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: (name || "").trim().slice(0, 40) || "Recipe", at: Date.now(), snap }; a.unshift(r); write(a); if (current) prefer(r.id); notify(); return r; },
     remove(id) { write(read().filter(r => r.id !== id)); notify(); },
-    load(id) { const r = read().find(r => r.id === id); return r ? Dough.restore(r.snap) : false; },
+    load(id) { const r = read().find(r => r.id === id); if (!r || !Dough.restore(r.snap)) return false; prefer(id); return true; },
     summary(snap) {
       if (snap.mode === "pizza") { const p = snap.pizza; return `Pizza, ${p.balls} balls, ${p.hydration}%, ${p.yeastType === "sourdough" ? "sourdough" : "yeast"}, ${p.proof === "nextDay" ? "next day" : "same day"}`; }
       const c = snap[snap.mode]; return `${snap.mode === "sourdough" ? "Sourdough" : "Instant yeast"}, ${c.flour} g, ${c.hydration}%` + (snap.mode === "sourdough" ? `, ${snap.sourdough.starterPct}% starter` : "");
@@ -709,7 +740,7 @@ Dough.recipes = (() => {
 <script>
 /* Bake: language, theme and version. Settings live in this browser only. */
 window.BK = (() => {
-  const VERSION = "1.11.1";
+  const VERSION = "1.12.0";
   const SL = {
     "Bread": "Kruh", "Pizza": "Pica", "Recipes": "Recepti", "Flour": "Moka", "Hydration": "Hidracija", "Starter": "Droži", "Dough balls": "Hlebčki",
     "Yeast": "Kvas", "Instant yeast": "Kvas", "Leavening": "Vzhajalno sredstvo", "Proofing": "Čas priprave", "Sourdough": "Droži",
@@ -1099,7 +1130,7 @@ window.BK = (() => {
     bigs.forEach(b => b.style.setProperty("font-size", fs + "px", "important"));
     while (fs > 30 && bigs.some(b => b.scrollWidth > b.clientWidth)) { fs -= 1; bigs.forEach(b => b.style.setProperty("font-size", fs + "px", "important")); }
     $("#plan").dataset.n = String(model.timeline.length);
-    const timerId = s => ({Mix:"step:Autolyse", Rest:"step:Rest", Chill:"step:Chill", Double:"step:Proof", Basket:"step:Proof", Bake:"step:Bake"})[s.label];
+    const timerId = s => ({Mix:model.mode==="sourdough"?"step:Autolyse":null, Rest:"step:Rest", Chill:"step:Chill", Double:"step:Proof", Basket:"step:Proof", Bake:"step:Bake"})[s.label];
     const caption = s => (s.label==="Bake" && s.text?"45 min":s.text) || ({Mix:BK.lang==="sl"?"Avtoliza":"Autolyse",Basket:"60 min",Double:"60 min",Bake:"10 min"})[s.label];
     $("#plan").replaceChildren(...model.timeline.map((s, i) => H("li", { class: s.fridge ? "cold" : "", "data-step": s.label, "data-timer":timerId(s), "data-hours": s.hours || "", "data-fold": s.fold ? "1" : "", "aria-label": s.text ? BK.tr(s.label) + ", " + s.text : BK.tr(s.label) }, H("small", { text: String(i + 1) }), H("b", { text: BK.tr(s.label) }), timerId(s) ? H("button", { type: "button", class: "timer", text: caption(s), "data-text": caption(s), "aria-label": BK.tr("Timer") + ": " + BK.tr(s.label) + " " + caption(s) }) : H("span", { text: s.text }))));
   }
@@ -1278,7 +1309,23 @@ window.BK = (() => {
   const title = id => phases[phase(id)]?.[sl()?0:1] || tr("Timer");
   const phaseLabel = t => title(t.id)+(t.count>1?" "+t.round+"/"+t.count:"");
   const name = t => (t.batch?t.batch+" · ":"")+phaseLabel(t);
-  let draft="", expanded=null;
+  let draft="", expanded=null, matching=[], allSteps=false;
+  function suggestedSteps() {
+    const model=Dough.model(), ids=[];
+    if (model.mode==="sourdough") ids.push("step:Autolyse");
+    for (const step of model.timeline) {
+      if (step.fold) ids.push("fold:Rest");
+      if (step.label==="Rest" || step.label==="Chill") ids.push("step:"+step.label);
+    }
+    return [...ids,"step:Proof","step:Bake"];
+  }
+  function begin(id) {
+    matching=Dough.recipes.matchingNames();
+    draft=matching[0]||"";
+    allSteps=false;
+    const steps=suggestedSteps();
+    select(id || (steps[0]==="step:Chill"?"step:Chill":"step:Rest"));
+  }
   function create(id,total,count) {
     let key=id, n=1;
     while (find(key)) key=id+"@"+(++n);
@@ -1286,7 +1333,7 @@ window.BK = (() => {
     const matches=list.filter(t=>phase(t.id)===id);
     const base=batch||title(id);
     let suffix=2;
-    while (matches.some(t=>(t.batch||title(id))===(batch||title(id)))) batch=base.slice(0,22)+" "+suffix++;
+    while (matches.some(t=>(t.batch||title(id))===(batch||title(id)))) batch=base.slice(0,34)+" "+suffix++;
     start(key,total,count,1,batch);
   }
   const formatTime = n => new Date(n).toLocaleTimeString(sl()?"sl-SI":undefined,{hour:"2-digit",minute:"2-digit"});
@@ -1329,6 +1376,9 @@ window.BK = (() => {
   function editor(id) {
     const card = H("div",{class:"edit"});
     const picks = H("div",{class:"picks"});
+    const dough=Dough.snapshot();
+    const presets=id==="step:Rest" && dough.mode==="instant" ? [30,60,90,120] :
+      id==="step:Bake" && dough.mode==="pizza" ? [5,8,10,15] : phases[id][2];
     const field = (label,max) => H("input",{type:"text",inputmode:"numeric",maxlength:2,"aria-label":label,
       onfocus:e=>e.target.select(),oninput:e=>{
         const f=e.target;
@@ -1347,16 +1397,16 @@ window.BK = (() => {
       go.textContent=go.disabled?l("Izberi čas do 72 ur","Choose up to 72 hours"):
         l("Zaženi","Start")+"  ·  "+l("konec ob ","ends ")+finish(minutes);
       hint.textContent=fold && rounds>1 ? l("Po vsakem pregibu potrdi začetek naslednjega intervala.","Confirm each fold to start the next interval.") :
-        id==="step:Autolyse"?l("Zmešaj moko in vodo. Sol in droži dodaj po počitku.","Mix flour and water. Add salt and leaven after the rest.") :
+        id==="step:Autolyse"?l("Zmešaj moko in vodo ter pusti testo počivati.","Mix the flour and water, then let the dough rest.") :
         id==="step:Bake" && Dough.snapshot().mode!=="pizza" ? l("Kruh peci pri 235 °C.","Bake the bread at 235 °C.") :
         id==="step:Chill"?l("Za testo, ki vzhaja v hladilniku.","For dough proofing in the fridge."):"";
       hint.hidden=!hint.textContent;
-      [...picks.children].forEach((b,i)=>b.setAttribute("aria-pressed",String(phases[id][2][i]===minutes)));
+      [...picks.children].forEach((b,i)=>b.setAttribute("aria-pressed",String(presets[i]===minutes)));
     }
     function fill() {
       hours.value=p2(Math.floor(minutes/60)); mins.value=p2(minutes%60); refresh();
     }
-    for (const n of phases[id][2]) picks.append(btn(n%60?n+" min":n/60+" h",()=>{minutes=n;fill()}));
+    for (const n of presets) picks.append(btn(n%60?n+" min":n/60+" h",()=>{minutes=n;fill()}));
     card.append(picks,H("div",{class:"digits"},hours,"h",mins,"min"));
     if (fold) {
       const qty=H("b");
@@ -1418,18 +1468,36 @@ window.BK = (() => {
         heading.before(back);
       }
       const placeholder=l("Ime testa (neobvezno)","Batch name (optional)");
-      const input=H("input",{class:"batch",maxlength:28,placeholder,"aria-label":placeholder,value:draft,oninput:e=>draft=e.target.value});
-      sheet.append(input);
+      const input=H("input",{class:"batch",maxlength:40,placeholder,"aria-label":placeholder,value:draft,oninput:e=>draft=e.target.value});
+      const model=Dough.model();
+      const context=model.mode==="pizza" ? [
+        l("Pica","Pizza"),tr(model.pizza.yeastType==="instant"?"Instant yeast":"Sourdough"),
+        tr(model.pizza.proof==="sameDay"?"Same day":"Next day")
+      ].join(" · ") : tr(model.title);
+      sheet.append(H("div",{class:"dough-context",text:context}),input);
       const recent=H("div",{class:"recent"});
-      for (const batch of new Set(ordered().map(t=>t.batch).filter(Boolean))) {
+      const names=new Set([...matching,...ordered().map(t=>t.batch).filter(Boolean)]);
+      if (names.size>1 || !matching.length) for (const batch of names) {
         recent.append(btn(batch,()=>{input.value=draft=batch}));
       }
       if (recent.children.length) sheet.append(recent);
       const choices=H("div",{class:"phases"});
-      for (const id of Object.keys(phases)) choices.append(btn(title(id),()=>select(id),{"aria-pressed":String(id===selected)}));
+      const suggested=suggestedSteps();
+      const extra=Object.keys(phases).filter(id=>!suggested.includes(id));
+      function drawChoices() {
+        choices.replaceChildren();
+        const ids=allSteps?[...suggested,...extra]:suggested;
+        for (const id of ids) choices.append(btn(title(id),()=>select(id),{"data-phase":id,"aria-pressed":String(id===selected)}));
+        if (extra.length) choices.append(btn(allSteps?l("Predlagani","Suggested"):l("Vsi koraki","All steps"),()=>{
+          allSteps=!allSteps;
+          if (!allSteps && extra.includes(selected)) select("step:Rest");
+          else drawChoices();
+        },{class:"more-steps","aria-expanded":String(allSteps)}));
+      }
+      drawChoices();
       sheet.append(choices,editor(selected));
     } else {
-      sheet.append(...ordered().map(active),btn("+ "+l("Dodaj časovnik","Add timer"),()=>{draft="";select("step:Rest")},{class:"primary add"}));
+      sheet.append(...ordered().map(active),btn("+ "+l("Dodaj časovnik","Add timer"),()=>begin(),{class:"primary add"}));
     }
     if (phone) {
       const opts=H("div",{class:"options"},btn(l("Alarmi in preizkus","Alarms & test"),()=>phone.settings(sl())));
@@ -1490,8 +1558,8 @@ window.BK = (() => {
     previewTimer=setInterval(()=>sheet.querySelector(".edit")?.updateFinish(),15000);
     if (!sheet.open) sheet.showModal();
     draft=""; expanded=null;
-    if (id && !list.some(t=>phase(t.id)===id)) select(id);
-    else if (!list.length) select("step:Rest");
+    if (id && !list.some(t=>phase(t.id)===id)) begin(id);
+    else if (!list.length) begin();
     else { selected=null; render(); }
     sheet.scrollTop=0;
   }

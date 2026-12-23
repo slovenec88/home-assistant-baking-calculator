@@ -182,7 +182,7 @@
   #out[data-hero="3"] .cell[data-id="flour"] { grid-row: span 2; align-content: center; }
   #out[data-hero="3"] .cell.hero.sm, #out[data-hero="3"] .cell.total { grid-column: 4 / span 3; }
   #inputs.fresh .ruler { transition: none !important; }   /* wheels that are built fresh appear in place, they do not slide in */
-  #tabs button, .pre button, #choices button, #sb, .seg button, #dlist button, #dgo { touch-action: none; }   /* a slightly sliding tap must not turn into a page scroll that cancels it */
+  #tabs button, .pre button, #choices button, #sb, .seg button { touch-action: none; }   /* a slightly sliding tap must not turn into a page scroll that cancels it */
   .dough-sr:not(:focus-within) { top: 0; left: 0; }   /* the hidden screen-reader controls sat 1px below the page and made it scroll */
   #tabs button[aria-selected="true"]::before { display: none; }   /* no dot: the filled tab already says which one is active */
   #tabs button { text-align: center; }
@@ -746,7 +746,7 @@ Dough.recipes = (() => {
 <script>
 /* Bake: language, theme and version. Settings live in this browser only. */
 window.BK = (() => {
-  const VERSION = "1.12.1";
+  const VERSION = "1.12.2";
   const SL = {
     "Bread": "Kruh", "Pizza": "Pica", "Recipes": "Recepti", "Flour": "Moka", "Hydration": "Hidracija", "Starter": "Droži", "Dough balls": "Hlebčki",
     "Yeast": "Kvas", "Instant yeast": "Kvas", "Leavening": "Vzhajalno sredstvo", "Proofing": "Čas priprave", "Sourdough": "Droži",
@@ -1255,7 +1255,7 @@ window.BK = (() => {
 <script>
 // A finger that slides a little still taps. The browser would call that a drag and drop the click, which felt like the button not responding.
 (() => {
-  const SEL = "#tabs button, .pre button, #choices button, #sb, .seg button, #dlist button, #dgo, #plan button, #tdone button";
+  const SEL = "#tabs button, .pre button, #choices button, #sb, .seg button, #plan button, #tdone button";
   let down = null, handled = null;
   document.addEventListener("pointerdown", e => { handled = null; const b = e.target.closest && e.target.closest(SEL); down = b && !b.disabled ? { b, id: e.pointerId, t: performance.now(), x: e.clientX } : null; }, true);
   document.addEventListener("pointerup", e => {

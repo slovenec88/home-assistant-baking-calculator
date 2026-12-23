@@ -1,0 +1,132 @@
+package io.github.slovenec88.bake;
+
+import android.app.*;
+import android.content.*;
+import android.media.*;
+import android.net.Uri;
+import android.os.*;
+import java.util.ArrayList;
+
+public final class RingService extends Service {
+    private static final int NOTICE = 81;
+    private static final AudioAttributes AUDIO = new AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
+    private final Handler loop = new Handler(Looper.getMainLooper());
+    private PowerManager.WakeLock wake;
+    private Vibrator vibrator;
+    private MediaPlayer player;
+    private ToneGenerator tone;
+    private AudioFocusRequest focus;
+    private AlarmStore store;
+    private String current;
+
+    @Override public IBinder onBind(Intent intent) { return null; }
+    @Override public void onCreate() {
+        super.onCreate();
+        store = new AlarmStore(this);
+        vibrator = getSystemService(Vibrator.class);
+        wake = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"Bake:alarm");
+        wake.setReferenceCounted(false);
+    }
+    static Intent action(Context ctx, AlarmStore store, String id, int minutes) {
+        return new Intent(ctx,RingService.class).setAction("timer."+id+"."+minutes)
+            .putExtra("id",id).putExtra("end",store.end(id)).putExtra("minutes",minutes);
+    }
+    private Notification.Action button(String id, int minutes, String title) {
+        return new Notification.Action.Builder((android.graphics.drawable.Icon)null,title,
+            PendingIntent.getService(this,minutes,action(this,store,id,minutes),AlarmStore.FLAGS)).build();
+    }
+    private Notification notification(String id, int count) {
+        Intent screen = new Intent(this,RingActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent open = PendingIntent.getActivity(this,1,screen,AlarmStore.FLAGS);
+        return new Notification.Builder(this,AlarmStore.CHANNEL)
+            .setSmallIcon(R.drawable.timer).setContentTitle(store.label(id))
+            .setContentText(count>1 ? "Bake · "+count+store.tr(" alarma"," alarms") : "Bake")
+            .setCategory(Notification.CATEGORY_ALARM).setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setOngoing(true).setContentIntent(open).setFullScreenIntent(open,true)
+            .addAction(button(id,5,store.tr("Dremež 5 min","Snooze 5 min")))
+            .addAction(button(id,0,store.tr("Ustavi","Stop"))).build();
+    }
+    @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        synchronized (AlarmStore.class) {
+            if (intent != null && intent.hasExtra("minutes")) {
+                String id = intent.getStringExtra("id");
+                if (store.ringing(id) && store.end(id)==intent.getLongExtra("end",0)) {
+                    int mins = intent.getIntExtra("minutes",0);
+                    if (mins==0) store.cancel(id);
+                    else {
+                        store.prefs.edit().putBoolean(id+".ring",false).commit();
+                        if (!store.start(id,mins*60000L)) {
+                            store.prefs.edit().putBoolean(id+".ring",true).commit();
+                            android.widget.Toast.makeText(this,store.tr("Dremež ni nastavljen","Snooze failed"),1).show();
+                        }
+                    }
+                }
+            }
+            ArrayList<String> active = new ArrayList<>();
+            for (String id: AlarmStore.IDS) {
+                if (store.due(id) || store.ringing(id)) {
+                    active.add(id);
+                    store.prefs.edit().putBoolean(id+".ring",true).commit();
+                }
+            }
+            if (active.isEmpty()) {
+                stopForeground(STOP_FOREGROUND_REMOVE);
+                stopSelf();
+                return START_NOT_STICKY;
+            }
+            current = active.get(0);
+            startForeground(NOTICE,notification(current,active.size()));
+            if (!wake.isHeld()) {
+                wake.acquire();
+                vibrator.vibrate(VibrationEffect.createWaveform(new long[]{0,600,350,600,1050},0),AUDIO);
+                play();
+            }
+            return START_STICKY;
+        }
+    }
+
+    private void play() {
+        focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+            .setAudioAttributes(AUDIO).build();
+        getSystemService(AudioManager.class).requestAudioFocus(focus);
+        for (Uri uri: new Uri[]{android.provider.Settings.System.DEFAULT_ALARM_ALERT_URI,android.provider.Settings.System.DEFAULT_RINGTONE_URI}) {
+            MediaPlayer next = new MediaPlayer();
+            try {
+                next.setAudioAttributes(AUDIO);
+                next.setDataSource(this,uri);
+                next.setLooping(true);
+                next.setVolume(.30f,.30f);
+                next.setOnErrorListener((mp,what,extra)->{ fallback(); return true; });
+                next.prepare();
+                next.start();
+                player = next;
+                for (int i=1;i<=7;i++) {
+                    final float volume = .30f+.10f*i;
+                    loop.postDelayed(()->{ if (player!=null) player.setVolume(volume,volume); },i*1500);
+                }
+                return;
+            } catch (Exception e) { next.release(); }
+        }
+        fallback();
+    }
+    private void fallback() {
+        if (tone != null) return;
+        tone = new ToneGenerator(AudioManager.STREAM_ALARM,100);
+        loop.post(new Runnable() {
+            @Override public void run() {
+                tone.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD,900);
+                loop.postDelayed(this,1400);
+            }
+        });
+    }
+    @Override public void onDestroy() {
+        loop.removeCallbacksAndMessages(null);
+        if (player!=null) player.release();
+        if (tone!=null) tone.release();
+        if (focus!=null) getSystemService(AudioManager.class).abandonAudioFocusRequest(focus);
+        vibrator.cancel();
+        if (wake.isHeld()) wake.release();
+        super.onDestroy();
+    }
+}

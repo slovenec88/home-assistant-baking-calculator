@@ -1,0 +1,179 @@
+package io.github.slovenec88.bake;
+
+import android.app.*;
+import android.content.*;
+import android.content.pm.PackageManager;
+import android.media.AudioManager;
+import android.net.Uri;
+import android.os.*;
+import android.provider.AlarmClock;
+import android.provider.Settings;
+import android.webkit.*;
+import android.widget.*;
+import java.io.*;
+import java.util.*;
+
+public final class MainActivity extends Activity {
+    private WebView web;
+    private AlarmStore store;
+    private final Uri pkg = Uri.parse("package:io.github.slovenec88.bake");
+    private static final String ORIGIN = "https://appassets.androidplatform.net";
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        store = new AlarmStore(this);
+        setVolumeControlStream(AudioManager.STREAM_ALARM);
+        FrameLayout root = new FrameLayout(this);
+        if (Build.VERSION.SDK_INT >= 35) {
+            root.setOnApplyWindowInsetsListener((v, insets)->{
+                android.graphics.Insets edges = insets.getInsets(android.view.WindowInsets.Type.systemBars()
+                    | android.view.WindowInsets.Type.displayCutout() | android.view.WindowInsets.Type.ime());
+                v.setPadding(edges.left,edges.top,edges.right,edges.bottom);
+                return android.view.WindowInsets.CONSUMED;
+            });
+        }
+        web = new WebView(this);
+        root.addView(web);
+        setContentView(root);
+        WebSettings settings = web.getSettings();
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        settings.setBlockNetworkLoads(true);
+        settings.setDomStorageEnabled(true);
+        settings.setJavaScriptEnabled(true);
+        web.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r) { return true; }
+            @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest req) {
+                Uri u = req.getUrl();
+                String path = u.getPath();
+                if (u.toString().startsWith(ORIGIN+"/") && path!=null &&
+                    (path.equals("/index.html") || path.equals("/qr.js") || path.equals("/recipes.js") || path.matches("/(fonts|icons)/[A-Za-z0-9._-]+\\.(woff2|png)"))) {
+                    String mime = path.endsWith(".js") ? "application/javascript" : path.endsWith("png") ? "image/png" : path.endsWith("woff2") ? "font/woff2" : "text/html";
+                    try {
+                        return new WebResourceResponse(mime,"UTF-8",200,"OK",Collections.singletonMap(
+                            "Content-Security-Policy","default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; frame-src 'none'"),
+                            getAssets().open(path.substring(1)));
+                    } catch(IOException ignored) {}
+                }
+                return new WebResourceResponse("text/plain","UTF-8",404,"Not found",null,null);
+            }
+        });
+        web.addJavascriptInterface(new Timers(),"BakeAndroid");
+        web.loadUrl(ORIGIN+"/index.html");
+    }
+    @Override public void onResume() {
+        super.onResume();
+        if (store!=null) {
+            for (String id: AlarmStore.IDS) if (store.ringing(id)) {
+                startActivity(new Intent(this,RingActivity.class));
+                break;
+            }
+        }
+    }
+    @Override public void onDestroy() { web.destroy(); super.onDestroy(); }
+
+    private String tr(String sl,String en) { return store.tr(sl,en); }
+    private void toast(String message) { runOnUiThread(()->Toast.makeText(this,message,Toast.LENGTH_LONG).show()); }
+    private void launch(Intent i) {
+        try { startActivity(i); }
+        catch (RuntimeException e) { toast(tr("Odpri nastavitve telefona.","Open your phone settings.")); }
+    }
+    private void notifyPermission() {
+        if (Build.VERSION.SDK_INT>=33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED
+            && (!store.prefs.getBoolean("asked",false) || shouldShowRequestPermissionRationale(android.Manifest.permission.POST_NOTIFICATIONS))) {
+            store.prefs.edit().putBoolean("asked",true).apply();
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},1);
+        } else if (!store.notices.areNotificationsEnabled()) {
+            launch(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()));
+        } else {
+            launch(new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()).putExtra(Settings.EXTRA_CHANNEL_ID,AlarmStore.CHANNEL));
+        }
+    }
+    private boolean ready() {
+        if (store.exact() && store.enabled() && store.volume()>0) return true;
+        runOnUiThread(()->{
+            toast(tr("Alarm ni nastavljen. Preveri dovoljenja in glasnost, nato ga zaženi znova.",
+                "Alarm not set. Check permissions and volume, then start it again."));
+            options();
+        });
+        return false;
+    }
+    private void options() {
+        AudioManager audio = getSystemService(AudioManager.class);
+        int filter = store.notices.getCurrentInterruptionFilter();
+        boolean testing = store.end("test")>0;
+        ArrayList<String> items = new ArrayList<>();
+        ArrayList<Runnable> actions = new ArrayList<>();
+        String ok = "✓  ", missing = "!  ";
+        if (Build.VERSION.SDK_INT>=31) {
+            items.add((store.exact()?ok:missing)+tr("Alarmi in opomniki","Alarms & reminders"));
+            actions.add(()->launch(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,pkg)));
+        }
+        items.add((store.enabled()?ok:missing)+tr("Obvestila o alarmih","Alarm notifications"));
+        actions.add(this::notifyPermission);
+        if (Build.VERSION.SDK_INT>=34) {
+            items.add((store.full()?ok:missing)+tr("Celozaslonski alarm","Full-screen alarm"));
+            actions.add(()->launch(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,pkg)));
+        }
+        items.add(tr("Glasnost alarma  ","Alarm volume  ")+store.volume()+"/"+audio.getStreamMaxVolume(AudioManager.STREAM_ALARM));
+        actions.add(()->launch(new Intent(Settings.ACTION_SOUND_SETTINGS)));
+        items.add((filter==NotificationManager.INTERRUPTION_FILTER_ALL?"":"!  ")+tr("Ne moti · dovoli alarme","Do Not Disturb · allow alarms"));
+        actions.add(()->launch(new Intent("android.settings.ZEN_MODE_SETTINGS")));
+        items.add(testing ? tr("Prekliči preizkus","Cancel test") : tr("Preizkusi alarm čez 30 s","Test alarm in 30 s"));
+        actions.add(()->{
+            if (testing) new Timers().stop("test");
+            else if (ready() && store.start("test",30000))
+                toast(tr("Zakleni zaslon. Alarm čez 30 sekund.","Lock the screen. Alarm in 30 seconds."));
+            else if (store.exact() && store.enabled() && store.volume()>0) toast(tr("Preizkus ni nastavljen.","Test not scheduled."));
+        });
+        for (String id:AlarmStore.IDS) if (!id.equals("test") && store.end(id)>0) {
+            items.add(tr("Prekliči · ","Cancel · ")+store.label(id)+" · "+
+                android.text.format.DateFormat.getTimeFormat(this).format(new Date(store.end(id))));
+            actions.add(()->new Timers().stop(id));
+        }
+        new AlertDialog.Builder(this).setTitle(tr("Alarmi Bake","Bake alarms"))
+            .setItems(items.toArray(new String[0]),(dialog,index)->actions.get(index).run())
+            .setNegativeButton(android.R.string.cancel,null).show();
+    }
+
+    public final class Timers {
+        @JavascriptInterface public void share(String url) {
+            if (url == null || url.length()>800 || !url.startsWith("https://bake.juringari.com/#r1=")) return;
+            runOnUiThread(()->launch(Intent.createChooser(new Intent(Intent.ACTION_SEND)
+                .setType("text/plain").putExtra(Intent.EXTRA_TEXT,url),"Bake")));
+        }
+        @JavascriptInterface public void showAlarm() {
+            runOnUiThread(()->launch(new Intent(MainActivity.this,RingActivity.class)));
+        }
+
+        @JavascriptInterface public void settings(boolean sl) {
+            store.prefs.edit().putBoolean("sl",sl).apply();
+            runOnUiThread(MainActivity.this::options);
+        }
+        @JavascriptInterface public String list() { return store.timers(); }
+        @JavascriptInterface public boolean start(String id,long duration,boolean sl) {
+            store.prefs.edit().putBoolean("sl",sl).apply();
+            if (!Arrays.asList(AlarmStore.IDS).contains(id) || !ready()) return false;
+            if (store.start(id,duration)) {
+                if (store.notices.getCurrentInterruptionFilter()!=NotificationManager.INTERRUPTION_FILTER_ALL)
+                    toast(tr("Preveri, ali način Ne moti dovoljuje alarme.","Check that Do Not Disturb allows alarms."));
+                return true;
+            }
+            toast(tr("Alarma ni bilo mogoče nastaviti.","Could not set alarm."));
+            return false;
+        }
+        @JavascriptInterface public void stop(String id) {
+            if (!Arrays.asList(AlarmStore.IDS).contains(id)) return;
+            if (store.ringing(id)) runOnUiThread(()->startService(RingService.action(MainActivity.this,store,id,0)));
+            else store.cancel(id);
+        }
+        @JavascriptInterface public void clock(String id, long duration) {
+            if (duration<1000 || duration>86400000) return;
+            runOnUiThread(()->launch(new Intent(AlarmClock.ACTION_SET_TIMER)
+                .putExtra(AlarmClock.EXTRA_MESSAGE,"Bake · "+store.label(id))
+                .putExtra(AlarmClock.EXTRA_LENGTH,(int)((duration+999)/1000))
+                .putExtra(AlarmClock.EXTRA_SKIP_UI,false)));
+        }
+    }
+}

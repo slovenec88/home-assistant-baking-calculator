@@ -218,6 +218,20 @@
   .num { cursor: default; }
 
 </style>
+<style>
+#recipe-actions, #recipe-dialog footer { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 }
+.bake-action { padding:9px 13px; min-height:44px; border:1px solid var(--line); border-radius:12px; background:var(--bg); color:var(--ink); font:inherit; cursor:pointer }
+#recipe-dialog { background:var(--panel); color:var(--ink); border:none; width:min(360px,92vw); border-radius:20px; padding:20px; overflow-wrap:anywhere; box-sizing:border-box }
+#recipe-dialog::backdrop { background:#1118 }
+#recipe-dialog h2 { margin:0; font-size:1.2rem }
+#recipe-dialog canvas { width:min(100%,32vh); display:block; margin:12px auto; border-radius:10px; image-rendering:pixelated }
+#recipe-dialog input { width:100%; box-sizing:border-box; font:inherit; padding:10px; border-radius:10px; background:var(--bg); color:inherit; border:1px solid var(--line) }
+#recipe-dialog footer button:first-child { background:var(--accent); color:var(--on-accent) }
+#dlist li:not(.empty) { grid-template-columns:repeat(3,1fr) }
+#dlist li>div { grid-column:1/-1 }
+#dlist li button { padding:0 6px }
+#tpop { max-height:calc(100dvh - 90px); overflow:auto }
+</style>
 </head>
 <body>
 <main>
@@ -246,6 +260,7 @@
   <button id="dh" type="button" aria-expanded="false" aria-controls="dbody"><span class="grip" aria-hidden="true"></span><span id="dl">Recipes</span></button>
   <div id="dbody" inert>
     <form id="dsave"><input id="dname" type="text" maxlength="40" aria-label="Recipe name" placeholder="Name this recipe" autocomplete="off"><button id="dgo" type="submit">Save</button></form>
+    <div id="recipe-actions"></div>
     <p id="dnote" hidden>Your browser blocks storage in this view, so recipes only last until you close the page. Open this file in a normal browser tab to keep them.</p>
     <ul id="dlist"></ul>
   </div>
@@ -610,7 +625,7 @@ Dough.recipes = (() => {
     list: read,
     persistent: () => persistent,
     subscribe(fn) { listeners.add(fn); fn(read()); },
-    save(name) { const a = read(); const r = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: (name || "").trim().slice(0, 40) || "Recipe", at: Date.now(), snap: Dough.snapshot() }; a.unshift(r); write(a); notify(); return r; },
+    save(name, snap = Dough.snapshot()) { const a = read(); const r = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: (name || "").trim().slice(0, 40) || "Recipe", at: Date.now(), snap }; a.unshift(r); write(a); notify(); return r; },
     remove(id) { write(read().filter(r => r.id !== id)); notify(); },
     load(id) { const r = read().find(r => r.id === id); return r ? Dough.restore(r.snap) : false; },
     summary(snap) {
@@ -624,7 +639,7 @@ Dough.recipes = (() => {
 <script>
 /* Bake: language, theme and version. Settings live in this browser only. */
 window.BK = (() => {
-  const VERSION = "1.9.0";
+  const VERSION = "1.10.0";
   const SL = {
     "Bread": "Kruh", "Pizza": "Pica", "Recipes": "Recepti", "Flour": "Moka", "Hydration": "Hidracija", "Starter": "Droži", "Dough balls": "Hlebčki",
     "Yeast": "Kvas", "Instant yeast": "Kvas", "Leavening": "Vzhajalno sredstvo", "Proofing": "Čas priprave", "Sourdough": "Droži",
@@ -746,7 +761,7 @@ window.BK = (() => {
     };
   }
   function installRow() {
-    const canOffer = !embedded && !displayMode.matches && !navigator.standalone && window.isSecureContext && /^https?:$/.test(location.protocol);
+    const canOffer = !window.BakeAndroid && !embedded && !displayMode.matches && !navigator.standalone && window.isSecureContext && /^https?:$/.test(location.protocol);
     banner.hidden = !canOffer || installed || !!prefs.hideInstall;
     if (!canOffer) return null;
     $("#install-label").textContent = tr("Install Bake");
@@ -787,6 +802,13 @@ window.BK = (() => {
       seg(tr("Theme"), [["system", tr("System")], ["light", tr("Light")], ["dark", tr("Dark")]], prefs.theme, v => setTheme(v)),
       seg(tr("Sound"), [["1", tr("On")], ["0", tr("Off")]], prefs.sound ? "1" : "0", v => { prefs.sound = v === "1"; save(); drawSettings(); if (prefs.sound) tick("flour", 100); }),
       seg(tr("Haptics"), [["1", tr("On")], ["0", tr("Off")]], prefs.haptics ? "1" : "0", v => { prefs.haptics = v === "1"; save(); drawSettings(); if (prefs.haptics) tick("flour", 100); }));
+    if (window.BakeAndroid) {
+      const alarms = document.createElement("button");
+      alarms.className = "bake-action";
+      alarms.textContent = lang === "sl" ? "Alarmi in preizkus" : "Alarms & test";
+      alarms.onclick = () => BakeAndroid.settings(lang === "sl");
+      el.append(alarms);
+    }
     const inst = installRow(); if (inst) el.append(inst);
     const ver = document.createElement("p"); ver.className = "ver"; ver.textContent = `${tr("Version")} ${VERSION}`; el.append(ver);
   }
@@ -859,7 +881,7 @@ window.BK = (() => {
   setTimeout(() => { if (prefs.sound) ensure(); }, 150);   // made a moment after load, so the first touch only has to wake it
 
   document.querySelectorAll('meta[name="theme-color"]').forEach(m => { if (m.media) m.dataset.media = m.media; });
-  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && location.pathname === "/" && !embedded) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+  if (!window.BakeAndroid && "serviceWorker" in navigator && /^https?:$/.test(location.protocol) && location.pathname === "/" && !embedded) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
   applyTheme(); applyStatic(); drawSettings();
   $("#sb").addEventListener("click", () => open($("#settings").hidden));
   document.addEventListener("pointerdown", e => { if (!$("#settings").hidden && !e.target.closest("#settings, #sb")) open(false); });
@@ -1042,6 +1064,7 @@ window.BK = (() => {
   const $ = s => document.querySelector(s), dh = $("#dh"), body = $("#dbody"), vib = p => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
   let flash = 0, confirmId = null, confirmT = 0;
   const drawer = $("#drawer");
+  drawer.addEventListener("recipe-applied", () => setOpen(false));
   let changed = 0;   // when the sheet last opened or closed
   function setOpen(o) {
     changed = performance.now();
@@ -1106,7 +1129,10 @@ window.BK = (() => {
       load.onclick = () => { Dough.recipes.load(r.id); setOpen(false); vib(10); };
       const del = document.createElement("button"); del.type = "button"; del.textContent = BK.tr(confirmId === r.id ? "Sure?" : "Delete"); del.setAttribute("aria-label", BK.tr("Delete") + " " + r.name);
       del.onclick = () => { if (confirmId === r.id) { confirmId = null; Dough.recipes.remove(r.id); } else { confirmId = r.id; clearTimeout(confirmT); confirmT = setTimeout(() => { confirmId = null; draw(Dough.recipes.list()); }, 2500); draw(Dough.recipes.list()); } };
-      li.append(t, load, del); ul.append(li);
+      const share = document.createElement("button");
+      share.textContent = BK.lang === "sl" ? "Deli" : "Share";
+      share.onclick = () => BakeRecipes.share(r.snap,r.name);
+      li.append(t, share, load, del); ul.append(li);
     });
   }
   Dough.recipes.subscribe(draw);
@@ -1118,7 +1144,7 @@ window.BK = (() => {
 (() => {
   const SEL = "#tabs button, .pre button, #choices button, #sb, .seg button, #dlist button, #dgo, #plan button, #tpop button, #tdone button";
   let down = null, handled = null;
-  document.addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest(SEL); down = b && !b.disabled ? { b, id: e.pointerId, t: performance.now(), x: e.clientX } : null; }, true);
+  document.addEventListener("pointerdown", e => { handled = null; const b = e.target.closest && e.target.closest(SEL); down = b && !b.disabled ? { b, id: e.pointerId, t: performance.now(), x: e.clientX } : null; }, true);
   document.addEventListener("pointerup", e => {
     if (!down || e.pointerId !== down.id) return;
     const d = down; down = null;
@@ -1143,7 +1169,9 @@ window.BK = (() => {
   const H = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const k in attrs) { if (k === "text") e.textContent = attrs[k]; else if (k.startsWith("on")) e.addEventListener(k.slice(2), attrs[k]); else if (attrs[k] != null && attrs[k] !== false) e.setAttribute(k, attrs[k]); } kids.forEach(c => e.append(c)); return e; };
   let mem = [];
   const read = () => { try { const a = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(a) ? a : []; } catch { return mem.slice(); } };
-  let list = read(), open = null, timer = 0, lockUntil = 0;
+  const phone = window.BakeAndroid;
+  const nativeTimers = () => JSON.parse(phone.list()).filter(t => t.id !== "test");
+  let list = phone ? nativeTimers() : read(), open = null, timer = 0, lockUntil = 0;
   // the panel is rebuilt when a timer starts or stops, so the button under the finger changes; the same tap must not also press its replacement
   const act = fn => () => { if (performance.now() < lockUntil) return; fn(); };
   const save = () => { mem = list.slice(); try { localStorage.setItem(KEY, JSON.stringify(list)); } catch {} };
@@ -1155,11 +1183,20 @@ window.BK = (() => {
   const name = t => t.kind === "fold" ? tr("Fold") : tr(t.step);
 
   function start(kind, step, ms) {
+    if (phone) {
+      if (phone.start(kind + ":" + step, ms, BK.lang === "sl")) {
+        lockUntil = performance.now() + 500;
+        tick();
+      }
+      return;
+    }
     list = list.filter(t => t.id !== kind + ":" + step);
     list.push({ id: kind + ":" + step, kind, step, end: Date.now() + ms, total: ms, done: false });
     lockUntil = performance.now() + 500; save(); tick(); panel();
   }
-  function stop(id) { list = list.filter(t => t.id !== id); lockUntil = performance.now() + 500; save(); tick(); panel(); }
+  function stop(id) {
+    if (phone) { phone.stop(id); lockUntil = performance.now() + 500; tick(); return; }
+    list = list.filter(t => t.id !== id); lockUntil = performance.now() + 500; save(); tick(); panel(); }
 
   function calendar(t) {
     const z = d => new Date(d).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""), title = "Bake: " + name(t) + " " + dur(t.total), begin = t.end - t.total, uid = t.kind + t.step.replace(/\W/g, "") + t.end;
@@ -1189,14 +1226,22 @@ window.BK = (() => {
     const id = kind + ":" + open.step, t = find(id), now = Date.now();
     const left = H("span", { class: "left", "data-left": id, text: t ? (t.done ? tr("Done") : fmt(t.end - now)) : dur(ms) });
     const acts = H("div", { class: "acts" });
-    if (!t) acts.append(H("button", { type: "button", class: "go", text: tr("Start timer"), onclick: act(() => start(kind, open.step, ms)) }));
+    if (phone) {
+      if (t?.ringing) acts.append(H("button", {type:"button", class:"go", text:BK.lang==="sl"?"Odpri alarm":"Open alarm", onclick:()=>phone.showAlarm()}));
+      else {
+        acts.append(H("button", {type:"button", class:"go", text:tr(t?"Stop":"Start timer"), onclick:act(()=>t?stop(id):start(kind,open.step,ms))}),
+          H("button", {type:"button", text:BK.lang==="sl"?"Odpri v Uri":"Open in Clock", onclick:()=>phone.clock(id,t?t.end-Date.now():ms)}));
+      }
+    }
+    else if (!t) acts.append(H("button", { type: "button", class: "go", text: tr("Start timer"), onclick: act(() => start(kind, open.step, ms)) }));
     else if (t.done) acts.append(H("button", { type: "button", class: "go", text: tr("Restart"), onclick: act(() => start(kind, open.step, ms)) }));
     else acts.append(H("button", { type: "button", class: "go", text: tr("Add to calendar"), onclick: act(() => calendar(t)) }), H("button", { type: "button", text: tr("Stop"), onclick: act(() => stop(id)) }));
     return H("div", { class: "trow" }, H("div", { class: "tl" }, H("b", { text: title }), left), acts);
   }
   function panel() {
     const el = pop(); if (!open) { el.hidden = true; return; }
-    el.replaceChildren(row("step", tr(open.step), open.hours * 3600000), ...(open.fold ? [row("fold", tr("Fold"), FOLD)] : []), H("p", { class: "tnote", text: tr("A reminder follows your phone's sound settings. For something that must wake you, use the alarm in the Clock app.") }));
+    el.replaceChildren(row("step", tr(open.step), open.hours * 3600000), ...(open.fold ? [row("fold", tr("Fold"), FOLD)] : []), H("p", { class: "tnote", text: phone ? (BK.lang==="sl"?"Bake uporablja glasnost alarma. Časovnik v Uri ustaviš posebej.":"Bake uses alarm volume. Stop any Clock timer separately.") : tr("A reminder follows your phone's sound settings. For something that must wake you, use the alarm in the Clock app.") }));
+    if (phone) el.append(H("button",{type:"button",text:BK.lang==="sl"?"Alarmi in preizkus":"Alarms & test",onclick:()=>phone.settings(BK.lang==="sl")}));
     el.setAttribute("aria-label", tr("Timer") + ": " + tr(open.step)); el.hidden = false;
   }
   function openFor(li) {
@@ -1213,7 +1258,11 @@ window.BK = (() => {
   }
   function tick() {
     const now = Date.now(); let changed = false;
-    list.forEach(t => { if (!t.done && now >= t.end) { t.done = true; changed = true; save(); if (now - t.end < 8000) BK.ring(); } });
+    if (phone) {
+      const next = nativeTimers();
+      changed = JSON.stringify(list) !== JSON.stringify(next);
+      list = next;
+    } else list.forEach(t => { if (!t.done && now >= t.end) { t.done = true; changed = true; save(); if (now - t.end < 8000) BK.ring(); } });
     cells(); banner(); if (changed && open) panel();
     pop().querySelectorAll("[data-left]").forEach(s => { const t = find(s.dataset.left); if (t && !t.done) s.textContent = fmt(t.end - now); });
     if (!list.length) { clearInterval(timer); timer = 0; } else if (!timer) timer = setInterval(tick, 1000);
@@ -1230,5 +1279,7 @@ window.BK = (() => {
 })();
 
 </script>
+<script src="/qr.js"></script>
+<script src="/recipes.js"></script>
 </body>
 </html>

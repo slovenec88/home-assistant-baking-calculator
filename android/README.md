@@ -1,0 +1,14 @@
+# Bake on Android
+
+The APK packages the web calculator locally in a restricted Android WebView. It needs no network access. The website and APK have separate local storage. To transfer a recipe, copy its Bake link and use **Recipes → Import link**. Anyone with the link can read its contents. Importing shows a preview and never starts timers.
+
+## Build
+
+Use JDK 21, Android SDK Platform 36 and Build Tools 36.0.0. Set ANDROID_HOME and BAKE_KEYSTORE, then supply BAKE_PASSWORD through the environment and run `bash android/build.sh`. Output is in android/build/Bake.apk. Keep the signing key private and use the same key with an increased versionCode for updates.
+
+## Phone checks before relying on alarms
+
+- Android 8.1 or later with an up-to-date WebView. In **Settings → Alarms & test** allow alarms and reminders, notifications, and full-screen alerts where available. Turn up alarm volume. Allow alarms in Do Not Disturb.
+- Start the 30-second test. Lock the screen with Do Not Disturb on. Verify sound, vibration, the lock screen and each snooze action. Confirm Stop clears sound and the notification.
+- Start rest and fold together, close the app normally and check that cancelling one leaves the other scheduled. Reboot with a pending test, then check delivery before and after unlocking.
+- Test with airplane mode and battery saver. Force stopping Bake, revoking permissions, restrictive device settings or powering off can prevent alerts. For a critical deadline use **Open in Clock** and confirm the independent timer there. Cancel it separately.

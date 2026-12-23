@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Requires JDK 21, Android SDK Platform 36 and Build Tools 36.0.0.
+set -euo pipefail
+cd "$(dirname "$0")"
+sdk="${ANDROID_HOME:?Set ANDROID_HOME}"
+tools="$sdk/build-tools/36.0.0"
+api="$sdk/platforms/android-36/android.jar"
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
+mkdir -p "$out"/{generated,classes,dex,assets,res/drawable-nodpi} build
+web=../site/public
+cp "$web/index.html" "$web/qr.js" "$web/qr-license.txt" "$web/recipes.js" "$out/assets/"
+cp -r "$web/fonts" "$web/icons" "$out/assets/"
+cp "$web/icons/icon-192.png" "$out/res/drawable-nodpi/bake.png"
+cp -r res/drawable "$out/res/"
+"$tools/aapt2" compile --dir "$out/res" -o "$out/resources.zip"
+"$tools/aapt2" link -I "$api" --manifest AndroidManifest.xml --java "$out/generated" -A "$out/assets" -o "$out/app.apk" "$out/resources.zip"
+javac -encoding UTF-8 --release 8 -classpath "$api" -d "$out/classes" $(find src "$out/generated" -name '*.java')
+jar cf "$out/code.jar" -C "$out/classes" .
+"$tools/d8" --min-api 27 --lib "$api" --output "$out/dex" "$out/code.jar"
+jar uf "$out/app.apk" -C "$out/dex" classes.dex
+"$tools/zipalign" -f -p 4 "$out/app.apk" "$out/aligned.apk"
+"$tools/apksigner" sign --ks "${BAKE_KEYSTORE:?Set BAKE_KEYSTORE}" --ks-pass env:BAKE_PASSWORD --out build/Bake.apk "$out/aligned.apk"
+"$tools/apksigner" verify --verbose --print-certs build/Bake.apk

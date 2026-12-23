@@ -108,12 +108,18 @@ final class AlarmStore {
 
     boolean start(String id,long ms) { return schedule(id,ms,1,1,ms); }
     boolean schedule(String id,long ms,int round,int count,long interval) {
+        return schedule(id,ms,round,count,interval,null,null);
+    }
+    boolean schedule(String id,long ms,int round,int count,long interval,String batch,String recipe) {
         synchronized (AlarmStore.class) {
             if (!exact() || ms < 30000 || ms > 259200000 || round<1 || count<round || count>6 || (count>1 && !"fold:Rest".equals(phase(id)))) return false;
             long deadline = System.currentTimeMillis()+ms;
             try {
                 arm(id,deadline);
-                if (prefs.edit().putLong(id,deadline).putLong(id+".boot",boot())
+                // Only a new timer supplies a snapshot. Preserve it across snoozes and folds.
+                SharedPreferences.Editor edit = prefs.edit();
+                if (recipe!=null) edit.putString(id+".batch",batch).putString(id+".recipe",recipe);
+                if (edit.putLong(id,deadline).putLong(id+".boot",boot())
                     .putLong(id+".elapsed",SystemClock.elapsedRealtime()+ms).putLong(id+".length",ms)
                     .putInt(id+".round",round).putInt(id+".count",count).putLong(id+".interval",interval)
                     .putBoolean(id+".ring",false).commit()) {
@@ -129,7 +135,7 @@ final class AlarmStore {
     void cancel(String id) {
         synchronized (AlarmStore.class) {
             manager.cancel(alarm(id));
-            prefs.edit().remove(id).remove(id+".batch").remove(id+".elapsed").remove(id+".boot")
+            prefs.edit().remove(id).remove(id+".batch").remove(id+".recipe").remove(id+".elapsed").remove(id+".boot")
                 .remove(id+".round").remove(id+".count").remove(id+".interval")
                 .remove(id+".length").remove(id+".ring").commit();
             Countdown.update(this);
@@ -168,7 +174,7 @@ final class AlarmStore {
             for (String id: ids()) if (end(id)>0) {
                 JSONObject t = new JSONObject();
                 try {
-                    t.put("id",id).put("batch",batch(id)).put("kind",id.startsWith("fold:")?"fold":"step")
+                    t.put("id",id).put("batch",batch(id)).put("recipe",prefs.getString(id+".recipe","")).put("kind",id.startsWith("fold:")?"fold":"step")
                         .put("step",id.equals("test")?"test":phase(id).substring(5))
                         .put("end",end(id)).put("total",prefs.getLong(id+".length",0))
                         .put("round",round(id)).put("count",count(id)).put("interval",interval(id)).put("ringing",ringing(id));

@@ -15,16 +15,6 @@
 <meta name="apple-mobile-web-app-title" content="Bake">
 <style>
   * { -webkit-tap-highlight-color: transparent; }
-  /* ---- recipe drawer (structure only; each style supplies colours and shape through its variables) ---- */
-  main { padding-bottom: 48px; }
-  #drawer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; width: min(560px, 100%); margin: 0 auto; background: var(--bg); color: var(--ink); border-top: 2px solid var(--line); transform: translateY(var(--ty, calc(100% - var(--hh, 60px)))); transition: transform 240ms cubic-bezier(0.2, 0.9, 0.25, 1); will-change: transform; }
-  #drawer.open { --ty: 0px; } #drawer.dragging { transition: none; }
-  #drawer:not(.open):not(.dragging) #dbody { visibility: hidden; transition: visibility 0s 240ms; }
-  @media (prefers-reduced-motion: reduce) { #drawer { transition-duration: 1ms; } }
-  #dh { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 44px; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; touch-action: none; }
-  #dh .grip { width: 36px; height: 4px; border-radius: 2px; background: var(--mid, var(--muted, currentColor)); opacity: 0.6; }
-  #dl { font-size: 0.875rem; font-weight: 600; }
-  #dbody { display: grid; gap: 10px; padding: 4px 16px 16px; max-height: 56dvh; overflow: auto; }
   #dsave { display: flex; gap: 8px; }
   #dname { flex: 1; min-width: 0; height: 48px; padding: 0 12px; border: 2px solid var(--line); background: transparent; color: inherit; font: inherit; border-radius: inherit; }
   #dgo { height: 48px; padding: 0 18px; border: 0; background: var(--accent); color: var(--on-accent, #000); font: inherit; font-weight: 700; cursor: pointer; border-radius: inherit; }
@@ -34,7 +24,7 @@
   #dlist span { display: block; color: var(--mid, var(--muted, inherit)); font-size: 0.8125rem; }
   #plan[data-n="4"] li span { white-space: nowrap; font-size: 0.6875rem; letter-spacing: -0.01em; }
   @media (max-width: 340px) { #plan[data-n="4"] li span { font-size: 0.625rem; letter-spacing: -0.02em; } }
-  #plan button.timer { all: unset; box-sizing: border-box; color: var(--mid); font-size: 0.75rem; min-height: 1em; white-space: nowrap; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; touch-action: none; }
+  #plan button.timer { all: unset; box-sizing: border-box; color: var(--mid); font-size: 0.75rem; min-height: 1em; white-space: nowrap; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; touch-action: manipulation; }
   #plan li.cold button.timer { color: var(--crust); font-weight: 600; }
   #plan button.timer.run { color: var(--ink); font-weight: 700; text-decoration: none; font-size: 0.6875rem; }
   #plan button.timer.fin { color: var(--crust); font-weight: 700; text-decoration: none; }
@@ -88,7 +78,6 @@
   #out .total { grid-column: 1 / -1; background: var(--accent); color: var(--on-accent); padding: 10px 16px; }
   #out .total small { color: var(--on-accent); opacity: 0.8; } #out .total b { font-size: 52px; }
   #plan { margin: 0; padding: 0 4px; color: var(--mid); font-size: 0.8125rem; line-height: 1.35; }
-  #drawer { border-top: 0; background: var(--panel); box-shadow: 0 -1px 0 var(--line); border-radius: 20px 20px 0 0; }
   #dname, #dgo, #dlist li, #dlist button { border-radius: 12px; }
 
   #tabs { grid-template-columns: repeat(2, 1fr); }
@@ -116,21 +105,12 @@
 
   main { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px) !important; }
   #toprow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: stretch; }
-  #sb { width: 44px; border: 0; border-radius: 10px; background: var(--panel); color: var(--ink); display: grid; place-items: center; padding: 0; touch-action: manipulation; }
-  #sb[aria-expanded="true"] { background: var(--ink); color: var(--bg); }
   main { position: relative; }
-  #settings { position: absolute; right: 12px; top: 58px; z-index: 50; width: min(300px, calc(100% - 24px)); display: grid; gap: 14px; padding: 14px; border-radius: 16px; background: var(--panel); box-shadow: 0 0 0 1px var(--line), 0 10px 30px rgba(0, 0, 0, 0.2); }
-  #settings[hidden] { display: none; }
   #settings .lab { font-size: 0.8125rem; color: var(--mid); font-weight: 500; margin-bottom: 6px; }
   .seg { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 12px; background: var(--bg); }
   .seg button { height: 40px; border: 0; border-radius: 9px; background: none; color: var(--mid); font-size: 0.875rem; font-weight: 600; }
   .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
   #settings .ver { margin: 0; font-size: 0.75rem; color: var(--mid); font-variant-numeric: tabular-nums; }
-  /* recipes: a bottom drawer again, with the handle lifted clear of the system back gesture */
-  #dh { height: auto !important; flex-direction: column; justify-content: flex-start !important; gap: 6px !important; padding: 10px 0 calc(env(safe-area-inset-bottom, 0px) + 22px) !important; }
-  #dh .grip { width: 40px !important; height: 5px !important; border-radius: 3px !important; }
-  body.sheet-open #drawer { box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.16) !important; }
-  #drawer { border-top: 0 !important; }
   main { padding-bottom: 62px !important; }
   #choices, #out { margin-top: 8px !important; }   /* a little air between the wheels, the leavening choice and the summary */
   :root[data-theme="light"] { color-scheme: light; --bg: #e6e3db; --panel: #f3f1eb; --ink: #1d1d1b; --mid: #86827a; --line: #cdc9be; --dough: #ffe082; --on-dough: #3e2723; --crust: #6d4c41; --accent: #ffb300; --on-accent: #3e2723; }
@@ -138,7 +118,6 @@
   :root:not([data-theme]) { --dough: #ffe082; --on-dough: #3e2723; --crust: #6d4c41; --accent: #ffb300; --on-accent: #3e2723; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme]) { --dough: #ffd54f; --on-dough: #3e2723; --crust: #ffd54f; --accent: #ffd54f; --on-accent: #3e2723; } }
   :focus-visible { outline-color: var(--ink) !important; }
-  #dbody { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 40px) !important; padding-top: 2px !important; }
   .in > div:first-child { display: block !important; }
   .in .lab { margin-bottom: 4px; }
   .in .pre { gap: 8px !important; }
@@ -169,7 +148,7 @@
   #plan[data-n="6"] b { font-size: 0.6875rem; letter-spacing: -0.01em; }
   /* a slightly slanted swipe on a wheel must never pull the page down or refresh it */
   html, body { overscroll-behavior: none; }
-  .in, .in .num, .in .ruler, #dh { touch-action: none !important; }
+  .in, .in .num, .in .ruler { touch-action: none !important; }
   .in:not(.live) .ruler { transition: background-position 220ms cubic-bezier(0.2, 0.9, 0.25, 1); }
   @media (prefers-reduced-motion: reduce) { .in:not(.live) .ruler { transition: none; } }
   /* one typeface for the whole app: Atkinson Hyperlegible Next (OFL), served from /fonts */
@@ -182,13 +161,12 @@
   #out[data-hero="3"] .cell[data-id="flour"] { grid-row: span 2; align-content: center; }
   #out[data-hero="3"] .cell.hero.sm, #out[data-hero="3"] .cell.total { grid-column: 4 / span 3; }
   #inputs.fresh .ruler { transition: none !important; }   /* wheels that are built fresh appear in place, they do not slide in */
-  #tabs button, .pre button, #choices button, #sb, .seg button { touch-action: none; }   /* a slightly sliding tap must not turn into a page scroll that cancels it */
+  #tabs button, .pre button, #choices button { touch-action: none; }   /* a slightly sliding tap must not turn into a page scroll that cancels it */
   .dough-sr:not(:focus-within) { top: 0; left: 0; }   /* the hidden screen-reader controls sat 1px below the page and made it scroll */
   #tabs button[aria-selected="true"]::before { display: none; }   /* no dot: the filled tab already says which one is active */
   #tabs button { text-align: center; }
   .hint { margin-left: 10px; font-size: 0.75rem; font-weight: 400; color: var(--mid); opacity: 0; transition: opacity 500ms ease; }
   .hint.on { opacity: 0.85; }
-  #settings { max-height: calc(100dvh - 76px); overflow: auto; }
   #install-banner { border-radius: 12px; background: var(--dough); color: var(--on-dough); }
   #install-banner:not([hidden]) { display: grid; grid-template-columns: 1fr 44px; align-items: center; }
   #install-banner button { border: 0; background: none; border-radius: 12px; min-height: 44px; }
@@ -217,11 +195,6 @@
 #dlist li button { padding:0 6px }
 </style>
 <style>
-#toprow { grid-template-columns:minmax(0,1fr) auto auto }
-#timers { display:flex; align-items:center; justify-content:center; min-width:42px; gap:4px; background:var(--panel); color:var(--ink); font:inherit; font-size:13px; font-weight:700; border:0; border-radius:11px; cursor:pointer }
-#timers.running { background:var(--dough); color:var(--on-dough); padding:0 10px }
-#timers.running span { font-variant-numeric:tabular-nums!important }
-#timers span:empty { display:none }
 #plan li { position:relative }
 #plan button.timer:after { content:""; position:absolute; inset:0 }
 #timersheet { position:fixed; margin:auto auto 0; width:min(492px,100%); max-width:100%; max-height:94dvh; padding:16px 16px calc(18px + env(safe-area-inset-bottom)); border:0; border-radius:26px 26px 0 0; color:var(--ink); background:var(--bg); overscroll-behavior:contain }
@@ -251,13 +224,12 @@
 #timersheet .primary { width:100%; background:var(--accent); color:var(--on-accent); min-height:54px; font-size:17px }
 #timersheet .options { display:flex; justify-content:center; gap:6px; margin-top:10px }
 #timersheet .options button { font-size:13px; flex:1 }
-#timersheet .active { background:var(--panel); padding:12px 14px; border-radius:18px; margin:8px 0 }
-#timersheet .active button,#timersheet .quantity button { background:var(--bg); min-width:44px }
-#timersheet .active output { font-size:23px; letter-spacing:-.04em; font-variant-numeric:tabular-nums!important }
-#timersheet .active progress { appearance:none; width:100%; height:5px; border:none; display:block; margin-top:10px }
-#timersheet progress::-webkit-progress-bar { background:var(--line); border-radius:5px }
-#timersheet progress::-webkit-progress-value { background:var(--accent); border-radius:5px }
-main { padding-bottom:calc(72px + env(safe-area-inset-bottom))!important }
+#running .active { background:var(--panel); padding:12px 14px; border-radius:18px; margin:8px 0 }
+#running .active button,#timersheet .quantity button { background:var(--bg); min-width:44px }
+#running .active output { font-size:23px; letter-spacing:-.04em; font-variant-numeric:tabular-nums!important }
+#running .active progress { appearance:none; width:100%; height:5px; border:none; display:block; margin-top:10px }
+#running progress::-webkit-progress-bar { background:var(--line); border-radius:5px }
+#running progress::-webkit-progress-value { background:var(--accent); border-radius:5px }
 @media(max-height:810px) {
   body:has(#out[data-hero="3"]) #choices, body:has(#out[data-hero="3"]) #out { margin-top:0!important }
   body:has(#out[data-hero="3"]) .in .lab { margin-bottom:0 }
@@ -283,8 +255,6 @@ main { padding-bottom:calc(72px + env(safe-area-inset-bottom))!important }
 #plan[data-n="6"] button.timer { font-size:clamp(9px,2.8vw,12px) }
 #plan li:has(.run) { background:var(--dough); color:var(--on-dough) }
 #plan li:has(.run) :is(small,b,button.timer) { color:inherit }
-#timers { position:relative }
-#timers[data-count]::after { content:attr(data-count); position:absolute; top:-5px; right:-4px; background:var(--ink); color:var(--bg); border:2px solid var(--bg); border-radius:20px; font-size:11px; line-height:17px; min-width:17px; text-align:center }
 #timersheet .dough-context { margin:0 4px; font-size:14px; color:var(--crust); font-weight:600 }
 #timersheet .phases:has(> :last-child:nth-child(4)) { grid-template-columns:repeat(2,1fr) }
 #timersheet .phases:has(> :last-child:nth-child(5)) { grid-template-columns:repeat(6,1fr) }
@@ -295,33 +265,136 @@ main { padding-bottom:calc(72px + env(safe-area-inset-bottom))!important }
 #timersheet .batch { width:100%; min-width:0; border:0; border-radius:12px; background:var(--panel); padding:12px; font:inherit; font-size:16px; color:inherit; margin-top:12px }
 #timersheet .recent { display:flex; gap:6px; overflow:auto; margin:6px 0 }
 #timersheet .recent button { white-space:nowrap; min-height:36px; font-size:14px; max-width:80%; text-overflow:ellipsis; overflow:hidden; flex:none }
-#timersheet .active .label { min-width:0; overflow-wrap:anywhere; line-height:1.15 }
-#timersheet .active output { flex:none }
-#timersheet .active .actions { margin-top:10px; display:flex; gap:6px }
-#timersheet .active .actions button { flex:1; font-size:14px; padding:0 6px; min-height:40px }
-#timersheet .active progress::-webkit-progress-value { background:var(--mid) }
-#timersheet .active:nth-child(2) progress::-webkit-progress-value { background:var(--accent) }
-#timersheet .active:nth-child(2) output { color:var(--crust); font-weight:600 }
-#timersheet .active.expanded { outline:2px solid var(--accent) }
-#timersheet .active .details { text-align:left; background:none; padding:0; font-weight:400; width:100%; display:flex; justify-content:space-between; align-items:center; gap:10px }
-#timersheet .active .details::after { content:""; width:7px; height:7px; flex:none; margin:-4px 3px 0; border-right:2px solid; border-bottom:2px solid; transform:rotate(45deg); opacity:.65 }
-#timersheet .active.expanded .details::after { transform:rotate(225deg); margin-top:4px }
-#timersheet .active .details output { margin-left:auto }
+#running .active .label { min-width:0; overflow-wrap:anywhere; line-height:1.15 }
+#running .active output { flex:none }
+#running .active .actions { margin-top:10px; display:flex; gap:6px }
+#running .active .actions button { flex:1; font-size:14px; padding:0 6px; min-height:40px }
+#running .active progress::-webkit-progress-value { background:var(--mid) }
+
+
+#running .active.expanded { outline:2px solid var(--accent) }
+#running .active .details { text-align:left; background:none; padding:0; font-weight:400; width:100%; display:flex; justify-content:space-between; align-items:center; gap:10px }
+#running .active .details::after { content:""; width:7px; height:7px; flex:none; margin:-4px 3px 0; border-right:2px solid; border-bottom:2px solid; transform:rotate(45deg); opacity:.65 }
+#running .active.expanded .details::after { transform:rotate(225deg); margin-top:4px }
+#running .active .details output { margin-left:auto }
 #timersheet .add { margin-top:14px }
-#timersheet .active small { display:block; margin-top:2px; opacity:.72 }
+#running .active small { display:block; margin-top:2px; opacity:.72 }
 #timersheet .quantity { margin:12px 0 }
 #timersheet .quantity b { min-width:26px; text-align:center }
-@media(max-width:370px) { #timers.running svg { display:none } #timersheet .active button { padding:0 6px; font-size:14px } }
+</style>
+<style>
+:root { --rail:calc(70px + env(safe-area-inset-bottom,0px)); --subtle:color-mix(in srgb,var(--ink) 70%,var(--panel)) }
+.page { width:min(100%,480px); margin:auto; position:fixed; inset:0 0 var(--rail); overflow-y:auto; overscroll-behavior:contain; padding:16px 12px 24px; scrollbar-width:thin }
+.page[inert] { visibility:hidden; pointer-events:none }
+main.page > * {flex-shrink:0}
+@media (max-height:785px) {
+  main.page:has(#install-banner:not([hidden])) #inputs .num {font-size:35px!important; min-height:36px!important}
+  main.page:has(#install-banner:not([hidden])) #inputs .lab {margin-bottom:0}
+  main.page:has(#install-banner:not([hidden])) #inputs .ruler {height:13px!important}
+  main.page:has(#install-banner:not([hidden])) {gap:4px!important}
+}
+@media (max-width:350px) {
+  #running .active .actions button {padding:0 4px; font-size:13px}
+  #settings .seg button {padding:0 3px}
+}
+@media (max-height:770px) {
+  main.page #choices, main.page #out { margin-top:1px!important }
+  main.page #inputs .in { row-gap:2px }
+  main.page #inputs .ruler {height:19px!important}
+}
+@media (max-height:720px) {
+  main.page #inputs .in .lab {margin-bottom:0}
+  main.page #inputs .num {font-size:36px!important; min-height:35px!important}
+  main.page #inputs .ruler {height:13px!important}
+}
+main.page { min-height:0; padding-bottom:10px!important }
+.page h1 { font-size:28px; letter-spacing:-.04em; margin:4px 4px 16px; line-height:1.15 }
+#toprow { grid-template-columns:1fr }
+#rail { position:fixed; inset:auto 0 0; width:min(100%,480px); margin:auto; display:flex; background:var(--panel); height:var(--rail); padding:5px 4px calc(5px + env(safe-area-inset-bottom,0px)); border-top:1px solid var(--line); z-index:20 }
+#rail button { display:flex; flex:1; min-width:0; flex-direction:column; justify-content:center; align-items:center; gap:4px; background:none; padding:0; border:0; font-size:clamp(11px,3.55vw,14px); font-weight:600 }
+#rail i { font-style:normal; display:flex; position:relative; gap:4px; align-items:center; justify-content:center; border-radius:20px; min-width:54px; height:30px; padding:0 7px; transition:background .16s }
+#rail svg { width:21px;height:21px }
+#rail .running i { background:var(--dough); color:var(--on-dough); font-size:13px }
+#rail .running svg { width:16px;height:16px }
+#rail [aria-current] i { background:var(--ink); color:var(--bg) }
+#rail .running[aria-current] i { background:#312620;color:#ffe082 }
+#rail .long svg,#rail span:empty {display:none}
+#rail button:active i {transform:scale(.94)}
+#rail .running span { font-variant-numeric:tabular-nums!important }
+#rail b {font-weight:600}
+#dbody,#settings { display:grid; gap:10px }
+#settings .set,#dlist li,#current-recipe { border:0; background:var(--panel); border-radius:18px; padding:14px; min-width:0 }
+#settings .lab { color:var(--ink); font-size:16px; font-weight:600; margin-bottom:10px }
+#settings .seg button { height:43px; color:var(--subtle) }
+#settings .seg button[aria-pressed=true] { color:var(--bg) }
+#settings .bake-action { background:var(--accent); color:var(--on-accent); font-weight:600; min-height:50px }
+#settings .ver { text-align:center; color:var(--subtle); padding:10px }
+#current-recipe { background:var(--dough); color:var(--on-dough) }
+#current-recipe b,#dlist b,.context b { font-size:17px; overflow-wrap:anywhere; white-space:normal }
+#current-recipe small,.composition {display:block; font-size:13px; line-height:1.35; margin-top:4px}
+#dname { background:#ffffff75; border:0; color:#39291c; font-size:16px }
+#dname::placeholder {color:#624e35}
+#dsave { margin-top:12px }
+#dgo { background:#35271e; color:#fff6e3 }
+#recipe-actions { margin:8px 0 0; flex-wrap:nowrap }
+#recipe-actions button { padding:4px; flex:1; background:transparent; color:inherit; border-color:#67491d55; font-size:14px }
+#dl { font-size:17px; font-weight:600; margin:10px 4px 0 }
+#dlist li span {color:var(--subtle);margin:3px 0}
+#dlist .empty { color:var(--subtle);background:transparent }
+#dlist button { font-size:14px }
+#dlist .when {display:none}
+#running .active { background:var(--panel); padding:15px; border-radius:19px; margin:10px 0 }
+#running button {font:inherit; font-weight:600; padding:0 10px; min-height:44px; border:none; border-radius:13px; color:inherit}
+#running .active .details {flex-wrap:wrap;gap:4px 10px}
+#running .active .label { flex:1; min-width:115px; font-size:17px }
+#running .active .details output { font-size:clamp(20px,6.1vw,26px); font-weight:600 }
+#running .active .details small {font-size:13px; font-weight:400}
+#running .composition {color:var(--subtle)}
+#running .active.lead { background:var(--dough); color:var(--on-dough); padding:18px }
+#running .lead .label {flex-basis:100%}
+#running .lead .label b {font-size:20px}
+#running .lead .label small:not(.composition) {font-size:15px; font-weight:600}
+#running .lead .label small {opacity:1}
+#running .active .details .composition {font-size:13px;opacity:1}
+#running .active:not(.lead) .composition {width:100%;margin:1px 0 0;opacity:1}
+#running .active:not(.lead) .details::after {order:1}
+#running .active:not(.lead) .details>.composition {order:2}
+#running .active .actions button {min-height:44px}
+#running .active .actions button:active {transform:scale(.97)}
+#running .label b {display:block}
+#running .active .details {cursor:pointer}
+#running .lead .details {cursor:default}
+#running .active .details .label small {text-wrap:pretty}
+#running .lead .details::after {display:none}
+#running .lead .composition {color:inherit; opacity:.83}
+#running .lead .details output { font-size:clamp(40px,13vw,60px); margin:4px 0 0; line-height:1.1; font-weight:500; letter-spacing:-.045em }
+#running .lead progress::-webkit-progress-bar {background:#9e681f42}
+#running .lead progress::-webkit-progress-value {background:#694425}
+#running .lead .actions button {background:#ffffff80}
+#running .lead .actions button:first-child {background:#37261c; color:#fff8e9}
+#running .add { background:var(--accent); color:var(--on-accent); width:100%; min-height:52px; font-size:17px }
+#running .context {display:flex; align-items:center; justify-content:space-between; text-align:left; width:100%; padding:14px; margin-top:16px; border-radius:16px; background:var(--panel); gap:8px}
+#running .context small {display:block; font-size:13px; font-weight:400; margin:3px 0; color:var(--subtle)}
+#running .context::after {content:"›";font-size:24px}
+#running p {color:var(--subtle); font-size:14px; margin:14px 5px}
+#running .empty {background:var(--panel);padding:24px 12px;text-align:center;border-radius:20px;margin-bottom:12px}
+#running .empty svg {width:40px;height:40px;color:var(--crust)}
+#running .empty p {margin-bottom:0}
+#timersheet .scale { height:42px; margin:0 0 12px; position:relative; touch-action:none; cursor:ew-resize; user-select:none;
+ background:repeating-linear-gradient(90deg,var(--mid) 0 1px,transparent 1px 12px) center bottom / 120px 14px repeat-x,
+ repeating-linear-gradient(90deg,var(--mid) 0 1px,transparent 1px 60px) center bottom / 120px 26px repeat-x;
+ mask-image:linear-gradient(90deg,transparent,#000 15% 85%,transparent) }
+#timersheet .scale::after { content:""; position:absolute; bottom:0; left:50%; width:3px; height:34px; background:var(--accent);border-radius:3px }
+#timersheet .digits {margin:4px 0 0}
+#timersheet .dough-context {font-size:13px;line-height:1.35}
+@media(max-width:350px){#rail .running svg{display:none} #running .active {padding:12px}}
 </style>
 </head>
 <body>
-<main>
+<main id="dough" class="page">
   <div id="toprow">
     <nav id="tabs" role="tablist" aria-label="Dough type"></nav>
-    <button id="timers" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="14" r="8"/><path d="M10 2h4M12 14V9M18 7l2-2"/></svg><span></span></button>
-    <button id="sb" type="button" aria-expanded="false" aria-controls="settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   </div>
-  <div id="settings" hidden></div>
   <div id="install-banner" hidden>
     <button id="install-action" type="button">
       <img src="/icons/icon-192.png" width="32" height="32" alt="">
@@ -338,15 +411,27 @@ main { padding-bottom:calc(72px + env(safe-area-inset-bottom))!important }
 </main>
 <dialog id="timersheet" aria-label="Bake"></dialog>
 <div id="tdone" role="status" hidden></div>
-<aside id="drawer" aria-label="Saved recipes">
-  <button id="dh" type="button" aria-expanded="false" aria-controls="dbody"><span class="grip" aria-hidden="true"></span><span id="dl">Recipes</span></button>
-  <div id="dbody" inert>
+<section id="drawer" class="page" inert>
+  <h1></h1>
+  <div id="dbody">
+    <div id="current-recipe">
+      <b></b><small></small>
     <form id="dsave"><input id="dname" type="text" maxlength="40" aria-label="Recipe name" placeholder="Name this recipe" autocomplete="off"><button id="dgo" type="submit">Save</button></form>
     <div id="recipe-actions"></div>
+    </div>
+    <div id="dl" role="status"></div>
     <p id="dnote" hidden>Your browser blocks storage in this view, so recipes only last until you close the page. Open this file in a normal browser tab to keep them.</p>
     <ul id="dlist"></ul>
   </div>
-</aside>
+</section>
+<section class="page" id="timer-page" inert><h1></h1><div id="running"></div></section>
+<section class="page" id="preferences" inert><h1></h1><div id="settings"></div></section>
+<nav id="rail">
+  <button aria-controls="dough" aria-current="page"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 11Q3 4 12 4T21 11V16Q21 19 18 19H6Q3 19 3 16Z M8 9l2 4m2-5 2 4m2-3 1 3"/></svg></i><b></b></button>
+  <button aria-controls="drawer"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10 1V5q-5-2-10 1v15"/></svg></i><b></b></button>
+  <button aria-controls="timer-page" id="timers"><i><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="14" r="8"/><path d="M10 2h4M12 14V9M18 7l2-2"/></svg><span></span></i><b></b></button>
+  <button aria-controls="preferences" id="sb"><i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></i><b></b></button>
+</nav>
 
 <script>
 /* Shared core: the original calculator maths and saved state, behind a small API.
@@ -593,7 +678,7 @@ const Dough = (() => {
     emit(); return true;
   }
 
-  return { model, set, choose, step, snapshot, restore, spec: SPEC, modes: MODES, drag, fmtG, fmtNum, fmtVal, subscribe: fn => { subs.add(fn); fn(model()); },
+  return { PIZZA_BALL_WEIGHT, PIZZA_STARTER_PCT, model, set, choose, step, snapshot, restore, spec: SPEC, modes: MODES, drag, fmtG, fmtNum, fmtVal, subscribe: fn => { subs.add(fn); fn(model()); },
            api: { calculateSourdough, calculateInstant, calculatePizza } };
 })();
 window.DoughRatioAssistant = Dough.api;
@@ -728,7 +813,7 @@ Dough.recipes = (() => {
     return [...new Set(recipes.map(r=>r.name))];
   }
   return {
-    list: read, matchingNames,
+    list: read, matchingNames, matches,
     persistent: () => persistent,
     subscribe(fn) { listeners.add(fn); fn(read()); },
     save(name, snap) { const current = !snap; snap ||= Dough.snapshot(); const a = read(); const r = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: (name || "").trim().slice(0, 40) || "Recipe", at: Date.now(), snap }; a.unshift(r); write(a); if (current) prefer(r.id); notify(); return r; },
@@ -745,7 +830,7 @@ Dough.recipes = (() => {
 <script>
 /* Bake: language, theme and version. Settings live in this browser only. */
 window.BK = (() => {
-  const VERSION = "1.12.3";
+  const VERSION = "1.13.0";
   const SL = {
     "Bread": "Kruh", "Pizza": "Pica", "Recipes": "Recepti", "Flour": "Moka", "Hydration": "Hidracija", "Starter": "Droži", "Dough balls": "Hlebčki",
     "Yeast": "Kvas", "Instant yeast": "Kvas", "Leavening": "Vzhajalno sredstvo", "Proofing": "Čas priprave", "Sourdough": "Droži",
@@ -924,7 +1009,6 @@ window.BK = (() => {
   }
   function setLang(v) { lang = v; prefs.lang = v; save(); applyTheme(); applyStatic(); drawSettings(); subs.forEach(f => f()); }
   function setTheme(v) { prefs.theme = v; save(); applyTheme(); drawSettings(); }
-  function open(o) { $("#settings").hidden = !o; $("#sb").setAttribute("aria-expanded", String(o)); }
   /* ---- clicks: a short mechanical tick for every step of a wheel, a heavier one on the round numbers ---- */
   let ac = null, last = 0, iosSwitch = null;   // ac: null = not made yet, false = not available
   const MAJOR = { flour: 100, hydration: 5, pizzaHydration: 5, starterPct: 5, balls: 4, yeastPct: 0.5 };
@@ -993,9 +1077,6 @@ window.BK = (() => {
   document.querySelectorAll('meta[name="theme-color"]').forEach(m => { if (m.media) m.dataset.media = m.media; });
   if (!window.BakeAndroid && "serviceWorker" in navigator && /^https?:$/.test(location.protocol) && location.pathname === "/" && !embedded) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
   applyTheme(); applyStatic(); drawSettings();
-  $("#sb").addEventListener("click", () => open($("#settings").hidden));
-  document.addEventListener("pointerdown", e => { if (!$("#settings").hidden && !e.target.closest("#settings, #sb")) open(false); });
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#settings").hidden) { open(false); $("#sb").focus(); } });
   return { VERSION, ring, hint: { done: () => !!prefs.hinted, mark: () => { prefs.hinted = true; save(); } }, tick, tr, loc, g, n, unit, parse, summary, onChange: f => subs.push(f), get lang() { return lang; } };
 })();
 
@@ -1172,54 +1253,58 @@ window.BK = (() => {
 })();
 </script>
 <script>
-(() => {
-  const $ = s => document.querySelector(s), dh = $("#dh"), body = $("#dbody"), vib = p => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
-  let flash = 0, confirmId = null, confirmT = 0;
-  const drawer = $("#drawer");
-  drawer.addEventListener("recipe-applied", () => setOpen(false));
-  let changed = 0;   // when the sheet last opened or closed
-  function setOpen(o) {
-    changed = performance.now();
-    drawer.classList.toggle("open", o); body.inert = !o; dh.setAttribute("aria-expanded", String(o)); document.body.classList.toggle("sheet-open", o);
-    if (o) { const m = Dough.model(); const f = m.fields[0]; $("#dname").placeholder = BK.tr(m.title) + ", " + BK.loc(Dough.fmtVal(f)); }
+// The calculator stays mounted so returning to a page preserves edits and scroll.
+const BakePages = (() => {
+  const tabs=[...document.querySelectorAll("#rail button")];
+  const pages=tabs.map(t=>document.getElementById(t.getAttribute("aria-controls")));
+  function go(id) {
+    const next=pages.find(p=>p.id===id);
+    if (!next) return;
+    const change=next.inert;
+    const controls=document.querySelector(".dough-sr");
+    if (controls) controls.inert=id!=="dough";
+    pages.forEach((p,i)=>{
+      p.inert=p!==next;
+      if (p===next) tabs[i].setAttribute("aria-current","page");
+      else tabs[i].removeAttribute("aria-current");
+    });
+    if (change) next.animate([{opacity:.55,transform:"translateY(5px)"},{opacity:1,transform:"none"}],{duration:160,easing:"ease-out"});
+    next.dispatchEvent(new Event("page-open"));
   }
-  const measure = () => drawer.style.setProperty("--hh", dh.offsetHeight + "px");
-  measure(); addEventListener("resize", measure); if (window.ResizeObserver) new ResizeObserver(measure).observe(dh);
-  // the sheet follows the finger; where it lets go decides, a quick flick wins over position, and a tap toggles
-  let drag = null;
-  dh.addEventListener("pointerdown", e => {
-    if (e.button) return;
-    const closedPx = drawer.offsetHeight - dh.offsetHeight, open = drawer.classList.contains("open");
-    drag = { maxDy: 0, id: e.pointerId, y0: e.clientY, ty0: open ? 0 : closedPx, closedPx, ty: open ? 0 : closedPx, moved: false, t: performance.now(), tStart: performance.now(), y: e.clientY, v: 0 };
-    try { dh.setPointerCapture(e.pointerId); } catch {}
-  });
-  dh.addEventListener("pointermove", e => {
-    if (!drag || e.pointerId !== drag.id) return;
-    const dy = e.clientY - drag.y0; drag.maxDy = Math.max(drag.maxDy, Math.abs(dy));
-    if (!drag.moved) { if (Math.abs(dy) < 6) return; drag.moved = true; drawer.classList.add("dragging"); }
-    const now = performance.now(), dt = now - drag.t;
-    if (dt > 0) drag.v = 0.8 * drag.v + 0.2 * ((e.clientY - drag.y) / dt);   // px per ms, positive = down
-    drag.t = now; drag.y = e.clientY;
-    const over = drag.ty0 + dy;
-    drag.ty = over < 0 ? over * 0.25 : over > drag.closedPx ? drag.closedPx + (over - drag.closedPx) * 0.25 : over;   // a little give past the ends
-    drawer.style.setProperty("--ty", drag.ty + "px");
-  });
-  const release = e => {
-    if (!drag || e.pointerId !== drag.id) return;
-    const d = drag; drag = null;
-    if (!d.moved || (d.maxDy < 22 && performance.now() - d.tStart < 450)) {
-      drawer.classList.remove("dragging"); drawer.style.removeProperty("--ty");
-      // while the sheet is still sliding, the handle passes under the finger of someone already aiming for Save: that tap must not close it again
-      if (performance.now() - changed < 400) return;
-      setOpen(!drawer.classList.contains("open")); return;
-    }
-    const goOpen = Math.abs(d.v) > 0.35 ? d.v < 0 : d.ty < d.closedPx / 2;
-    drawer.classList.remove("dragging"); void drawer.offsetHeight;
-    drawer.style.removeProperty("--ty"); setOpen(goOpen); if (goOpen !== (d.ty0 === 0)) vib(8);
-  };
-  dh.addEventListener("pointerup", release); dh.addEventListener("pointercancel", release);
-  dh.addEventListener("keydown", e => { if (e.key === "ArrowUp") { e.preventDefault(); setOpen(true); } if (e.key === "ArrowDown") { e.preventDefault(); setOpen(false); } });
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && drawer.classList.contains("open")) setOpen(false); });
+  function labels() {
+    const sl=BK.lang==="sl";
+    const text=sl?["Testo","Recepti","Časovniki","Nastavitve"]:["Dough","Recipes","Timers","Settings"];
+    tabs.forEach((t,i)=>{
+      t.querySelector("b").textContent=text[i];
+      const h=pages[i].querySelector("h1");
+      if(h) h.textContent=text[i];
+    });
+    document.querySelector("#rail").setAttribute("aria-label",sl?"Glavni meni":"Main navigation");
+  }
+  tabs.forEach(t=>t.onclick=()=>go(t.getAttribute("aria-controls")));
+  const type=s=>s.mode==="pizza"?BK.tr("Pizza"):BK.tr(s.mode==="instant"?"Instant yeast bread":"Sourdough bread");
+  function describe(s) {
+    const sl=BK.lang==="sl", x=s[s.mode], pizza=s.mode==="pizza";
+    const yeast=pizza?x.yeastType==="instant":s.mode==="instant";
+    const amount=pizza?x.balls+" × "+Dough.PIZZA_BALL_WEIGHT+" g":BK.g(x.flour)+(sl?" moke":" flour");
+    const hydration=BK.loc(x.hydration)+(sl?" % vode":"% hydration");
+    const pct=pizza?(yeast?x.instantYeastPct[x.proof]:Dough.PIZZA_STARTER_PCT[x.proof]):x.starterPct;
+    const leaven=pct==null?BK.tr("Instant yeast"):BK.loc(pct)+(sl?(yeast?" % kvasa":" % droži"):(yeast?"% yeast":"% starter"));
+    return [amount,hydration,leaven,...(pizza?[BK.tr(x.proof==="sameDay"?"Same day":"Next day")]:[])].join(" · ");
+  }
+  function snapshot() {
+    const s=Dough.snapshot();
+    return {mode:s.mode,[s.mode]:s[s.mode]};
+  }
+  labels();BK.onChange(labels);
+  return {go,type,describe,snapshot};
+})();
+
+(() => {
+  const $ = s => document.querySelector(s), vib = p => { try { navigator.vibrate?.(p); } catch {} };
+  let flash=0, confirmId=null, confirmT=0;
+  $("#drawer").addEventListener("recipe-applied",()=>BakePages.go("dough"));
+  $("#drawer").addEventListener("page-open",()=>draw(Dough.recipes.list()));
   $("#dsave").addEventListener("submit", e => {
     e.preventDefault(); const m = Dough.model();
     const name = $("#dname").value.trim() || (BK.tr(m.title) + ", " + BK.loc(Dough.fmtVal(m.fields[0])));
@@ -1227,18 +1312,21 @@ window.BK = (() => {
     $("#dl").textContent = BK.tr(Dough.recipes.persistent() ? "Saved" : "Saved for this session"); clearTimeout(flash); flash = setTimeout(() => draw(Dough.recipes.list()), 1500);
   });
   function draw(list) {
-    $("#dl").textContent = list.length ? `${BK.tr("Recipes")} (${list.length})` : BK.tr("Recipes");
+    const snap=Dough.snapshot();
+    $("#current-recipe b").textContent=Dough.recipes.matchingNames()[0]||BakePages.type(snap);
+    $("#current-recipe small").textContent=BakePages.describe(snap);
+    $("#dl").textContent = (BK.lang==="sl"?"Shranjeni recepti":"Saved recipes")+(list.length?" · "+list.length:"");
     $("#dnote").hidden = Dough.recipes.persistent();
     const ul = $("#dlist"); ul.replaceChildren();
     if (!list.length) { const li = document.createElement("li"); li.className = "empty"; li.textContent = BK.tr("No saved recipes."); ul.append(li); return; }
     list.forEach(r => {
       const li = document.createElement("li");
-      const t = document.createElement("div"); const b = document.createElement("b"); b.textContent = r.name; const s = document.createElement("span"); s.textContent = BK.summary(r.snap);
+      const t = document.createElement("div"); const b = document.createElement("b"); b.textContent = r.name; const s = document.createElement("span"); s.textContent = BakePages.describe(r.snap);
       const when = r.at ? document.createElement("span") : null;
       if (when) { when.className = "when"; try { when.textContent = new Date(r.at).toLocaleDateString(BK.lang === "sl" ? "sl-SI" : undefined, { day: "numeric", month: "short", year: "numeric" }); } catch { when.textContent = new Date(r.at).toDateString(); } }
       t.append(b, s); if (when) t.append(when);
       const load = document.createElement("button"); load.type = "button"; load.className = "load"; load.textContent = BK.tr("Load"); load.setAttribute("aria-label", BK.tr("Load") + " " + r.name);
-      load.onclick = () => { Dough.recipes.load(r.id); setOpen(false); vib(10); };
+      load.onclick = () => { Dough.recipes.load(r.id); $("#dname").value=""; BakePages.go("dough"); vib(10); };
       const del = document.createElement("button"); del.type = "button"; del.textContent = BK.tr(confirmId === r.id ? "Sure?" : "Delete"); del.setAttribute("aria-label", BK.tr("Delete") + " " + r.name);
       del.onclick = () => { if (confirmId === r.id) { confirmId = null; Dough.recipes.remove(r.id); } else { confirmId = r.id; clearTimeout(confirmT); confirmT = setTimeout(() => { confirmId = null; draw(Dough.recipes.list()); }, 2500); draw(Dough.recipes.list()); } };
       const share = document.createElement("button");
@@ -1254,7 +1342,7 @@ window.BK = (() => {
 <script>
 // A finger that slides a little still taps. The browser would call that a drag and drop the click, which felt like the button not responding.
 (() => {
-  const SEL = "#tabs button, .pre button, #choices button, #sb, .seg button, #plan button, #tdone button";
+  const SEL = "#tabs button, .pre button, #choices button";
   let down = null, handled = null;
   document.addEventListener("pointerdown", e => { handled = null; const b = e.target.closest && e.target.closest(SEL); down = b && !b.disabled ? { b, id: e.pointerId, t: performance.now(), x: e.clientX } : null; }, true);
   document.addEventListener("pointerup", e => {
@@ -1299,7 +1387,7 @@ window.BK = (() => {
     a.href = url; a.download = "bake-" + t.kind + "-" + t.step.toLowerCase() + ".ics"; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
 
-  const sheet = $("#timersheet"), hub = $("#timers");
+  const sheet = $("#timersheet"), hub = $("#timers"), running=$("#running");
   const sl = () => BK.lang==="sl";
   const l = (a,b) => sl()?a:b;
   const phases = {
@@ -1325,6 +1413,12 @@ window.BK = (() => {
     return [...ids,"step:Proof","step:Bake"];
   }
   function begin(id) {
+    if (!sheet.open) {
+      sheet.showModal();
+      sheet.style.transform="translateY(100%)";
+      slide("translateY(0)",300);
+      previewTimer=setInterval(()=>sheet.querySelector(".edit")?.updateFinish(),15000);
+    }
     matching=Dough.recipes.matchingNames();
     draft=matching[0]||"";
     allSteps=false;
@@ -1335,11 +1429,11 @@ window.BK = (() => {
     let key=id, n=1;
     while (find(key)) key=id+"@"+(++n);
     let batch=draft.trim();
-    const matches=list.filter(t=>phase(t.id)===id);
-    const base=batch||title(id);
+    const matches=list.filter(t=>phase(t.id)===id && Dough.recipes.matches(recipeOf(t),Dough.snapshot()));
+    const base=batch||BakePages.type(Dough.snapshot());
     let suffix=2;
-    while (matches.some(t=>(t.batch||title(id))===(batch||title(id)))) batch=base.slice(0,34)+" "+suffix++;
-    start(key,total,count,1,batch);
+    while (matches.some(t=>(t.batch||base)===(batch||base))) batch=base.slice(0,34)+" "+suffix++;
+    start(key,total,count,1,batch,JSON.stringify(BakePages.snapshot()));
   }
   const formatTime = n => new Date(n).toLocaleTimeString(sl()?"sl-SI":undefined,{hour:"2-digit",minute:"2-digit"});
   const btn = (text,onclick,attrs={}) => H("button",{type:"button",text,onclick,...attrs});
@@ -1354,18 +1448,20 @@ window.BK = (() => {
     render();
     sheet.scrollTop=0;
   }
-  function start(id,total,count=1,round=1,batch="") {
+  function start(id,total,count=1,round=1,batch="",recipe="") {
     if (phone) {
-      if (!phone.schedule(id,total,sl(),count,batch)) return;
+      if (!phone.schedule(id,total,sl(),count,batch,recipe)) return;
     } else {
       const [kind,step] = phase(id).split(":");
       list = list.filter(t=>t.id!==id);
-      list.push({id,kind,step,total,end:Date.now()+total,count,round,batch,interval:total});
+      list.push({id,kind,step,total,end:Date.now()+total,count,round,batch,recipe,interval:total});
       save();
     }
     selected=null; expanded=null; draft="";
     tick();
-    render(); sheet.scrollTop=0;
+    if (sheet.open) dismiss();
+    BakePages.go("timer-page");
+    $("#timer-page").scrollTop=0;
   }
   function stop(t) {
     if (phone) phone.stop(t.id);
@@ -1373,8 +1469,8 @@ window.BK = (() => {
     tick();
     render();
   }
-  function finish(mins) {
-    const end = new Date(Date.now()+mins*60000);
+  function finish(ms) {
+    const end = new Date(ms);
     const day = end.toDateString()===new Date().toDateString()?"":end.toLocaleDateString(sl()?"sl-SI":undefined,{weekday:"short"})+" ";
     return day+formatTime(end);
   }
@@ -1398,9 +1494,12 @@ window.BK = (() => {
     const go=btn("",()=>create(id,minutes*60000,fold?rounds:1),{class:"primary"});
     card.updateFinish=()=>{ if (card.isConnected) refresh(); };
     function refresh() {
+      scale.style.backgroundPosition="calc(50% - "+(minutes/unit*12)+"px) bottom";
+      scale.setAttribute("aria-valuenow",minutes);
+      scale.setAttribute("aria-valuetext",dur(minutes));
       go.disabled=minutes<1 || minutes>4320;
       go.textContent=go.disabled?l("Izberi čas do 72 ur","Choose up to 72 hours"):
-        l("Zaženi","Start")+"  ·  "+l("konec ob ","ends ")+finish(minutes);
+        l("Zaženi","Start")+"  ·  "+l("konec ","ends ")+finish(Date.now()+minutes*60000);
       hint.textContent=fold && rounds>1 ? l("Po vsakem pregibu potrdi začetek naslednjega intervala.","Confirm each fold to start the next interval.") :
         id==="step:Autolyse"?l("Zmešaj moko in vodo ter pusti testo počivati.","Mix the flour and water, then let the dough rest.") :
         id==="step:Bake" && Dough.snapshot().mode!=="pizza" ? l("Kruh peci pri 235 °C.","Bake the bread at 235 °C.") :
@@ -1412,7 +1511,28 @@ window.BK = (() => {
       hours.value=p2(Math.floor(minutes/60)); mins.value=p2(minutes%60); refresh();
     }
     for (const n of presets) picks.append(btn(n%60?n+" min":n/60+" h",()=>{minutes=n;fill()}));
-    card.append(picks,H("div",{class:"digits"},hours,"h",mins,"min"));
+    const scale=H("div",{class:"scale",role:"slider",tabindex:0,"aria-label":l("Trajanje","Duration"),"aria-valuemin":1,"aria-valuemax":4320});
+    const unit=id==="step:Chill"?30:id==="step:Bake"?1:5;
+    let drag;
+    function adjust(value) {
+      const next=Math.max(1,Math.min(4320,value));
+      if (next!==minutes) { minutes=next; fill(); BK.tick("duration",minutes); }
+    }
+    scale.onpointerdown=e=>{
+      if (!e.isPrimary || e.button!==0) return;
+      scale.setPointerCapture(e.pointerId);
+      drag={x:e.clientX,initial:minutes};
+    };
+    scale.onpointermove=e=>{
+      if (!drag || !scale.hasPointerCapture(e.pointerId)) return;
+      adjust(drag.initial+Math.round((e.clientX-drag.x)/12)*unit);
+    };
+    scale.onlostpointercapture=()=>drag=null;
+    scale.onkeydown=e=>{
+      if (!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key)) return;
+      e.preventDefault();adjust(minutes+(["ArrowUp","ArrowRight"].includes(e.key)?unit:-unit));
+    };
+    card.append(picks,H("div",{class:"digits"},hours,"h",mins,"min"),scale);
     if (fold) {
       const qty=H("b");
       const change=by=>{rounds=Math.max(1,Math.min(6,rounds+by));qty.textContent=rounds;refresh()};
@@ -1423,7 +1543,10 @@ window.BK = (() => {
     card.append(hint,go);
     return card;
   }
-  function active(t) {
+  function recipeOf(t) {
+    try { return t.recipe?JSON.parse(t.recipe):null; } catch { return null; }
+  }
+  function active(t,index) {
     const card=H("div",{class:"active","data-id":t.id});
     const finished=t.done||t.ringing;
     const confirmStop = e => {
@@ -1434,13 +1557,18 @@ window.BK = (() => {
     };
     const action=t.ringing ? btn(l("Alarm","Alarm"),()=>phone.showAlarm()) :
       btn(t.done?"OK":tr("Stop"),confirmStop);
-    const sub=(t.batch?phaseLabel(t)+" · ":"")+finish((t.end-Date.now())/60000);
-    const open=expanded===t.id || finished;
-    const details=btn("",()=>{expanded=open?null:t.id;render()},{class:"details","aria-expanded":String(open)});
-    details.append(H("div",{class:"label"},H("b",{text:t.batch||phaseLabel(t)}),H("small",{text:sub})),H("output"));
+    const snap=recipeOf(t),lead=index===0;
+    const sub=(t.batch || snap?phaseLabel(t)+" · ":"")+finish(t.end);
+    const open=lead || expanded===t.id || finished;
+    const details=lead?H("div",{class:"details"}):
+      btn("",()=>{expanded=open?null:t.id;render()},{class:"details","aria-expanded":String(open)});
+    const label=H("div",{class:"label"},H("b",{text:t.batch||(snap?BakePages.type(snap):phaseLabel(t))}),H("small",{text:sub}));
+    if (lead) card.classList.add("lead");
+    if (snap) (lead?label:details).append(H("small",{class:"composition",text:BakePages.describe(snap)}));
+    details.append(label,H("output"));
     card.append(details,H("progress",{max:t.total,value:0}));
     if (open) {
-      card.classList.add("expanded");
+      if (!lead) card.classList.add("expanded");
       const actions=H("div",{class:"actions"});
       if (!finished) {
         const extend=btn("+5 min",()=>{
@@ -1452,7 +1580,7 @@ window.BK = (() => {
         actions.append(extend,phone?btn(l("V Uri","Clock"),()=>clock(t.id,t.end-Date.now())):
           btn(tr("Add to calendar"),()=>calendar(t)));
       }
-      if (t.done && t.round<t.count) actions.append(btn(l("Naslednji pregib","Next fold"),()=>start(t.id,t.interval||t.total,t.count,t.round+1,t.batch)));
+      if (t.done && t.round<t.count) actions.append(btn(l("Naslednji pregib","Next fold"),()=>start(t.id,t.interval||t.total,t.count,t.round+1,t.batch,t.recipe)));
       actions.append(action);
       card.append(actions);
     }
@@ -1462,49 +1590,50 @@ window.BK = (() => {
     if (ms>86400000) alert(l("V Uri nastavi čas ročno.","Set this duration manually in Clock."));
     else phone.clock(id,ms);
   }
+  function overview() {
+    const snap=Dough.snapshot();
+    const context=btn("",()=>BakePages.go("dough"),{class:"context"});
+    context.append(H("div",{},H("small",{text:l("Izbrano testo","Current dough")}),
+      H("b",{text:Dough.recipes.matchingNames()[0]||BakePages.type(snap)}),
+      H("small",{text:BakePages.describe(snap)})));
+    const cards=ordered().map(active);
+    if (!cards.length) cards.push(H("div",{class:"empty"},hub.querySelector("svg").cloneNode(true),
+      H("p",{text:l("Ni aktivnih časovnikov.","No active timers.")})));
+    running.replaceChildren(...cards,btn("+ "+l("Dodaj časovnik","Add timer"),()=>begin(),{class:"primary add"}),context);
+    if (!phone) running.append(H("p",{text:l("Za opomnike pusti stran odprto. Za bujenje uporabi alarm v telefonu.","Keep this page open for reminders. Use your phone alarm to wake up.")}));
+    paint();
+  }
   function render() {
-    if (!sheet.open) return;
-    const heading=H("h2",{text:selected && list.length?l("Nov časovnik","New timer"):l("Časovniki","Timers")+(list.length?" · "+list.length:"")});
+    if (!sheet.open || !selected) {overview();return}
+    const heading=H("h2",{text:l("Nov časovnik","New timer")});
     const header=line(heading);
     header.classList.add("sheet-head");
     sheet.replaceChildren(header);
-    if (selected) {
-      if (list.length) {
-        const back=btn("‹ "+l("Vsi","All")+" ("+list.length+")",()=>{selected=null;draft="";render()});
-        heading.before(back);
-      }
-      const placeholder=l("Ime testa (neobvezno)","Batch name (optional)");
-      const input=H("input",{class:"batch",maxlength:40,placeholder,"aria-label":placeholder,value:draft,oninput:e=>draft=e.target.value});
-      const model=Dough.model();
-      const context=model.mode==="pizza" ? [
-        l("Pica","Pizza"),tr(model.pizza.yeastType==="instant"?"Instant yeast":"Sourdough"),
-        tr(model.pizza.proof==="sameDay"?"Same day":"Next day")
-      ].join(" · ") : tr(model.title);
-      sheet.append(H("div",{class:"dough-context",text:context}),input);
-      const recent=H("div",{class:"recent"});
-      const names=new Set([...matching,...ordered().map(t=>t.batch).filter(Boolean)]);
-      if (names.size>1 || !matching.length) for (const batch of names) {
-        recent.append(btn(batch,()=>{input.value=draft=batch}));
-      }
-      if (recent.children.length) sheet.append(recent);
-      const choices=H("div",{class:"phases"});
-      const suggested=suggestedSteps();
-      const extra=Object.keys(phases).filter(id=>!suggested.includes(id));
-      function drawChoices() {
-        choices.replaceChildren();
-        const ids=allSteps?[...suggested,...extra]:suggested;
-        for (const id of ids) choices.append(btn(title(id),()=>select(id),{"data-phase":id,"aria-pressed":String(id===selected)}));
-        if (extra.length) choices.append(btn(allSteps?l("Predlagani","Suggested"):l("Vsi koraki","All steps"),()=>{
-          allSteps=!allSteps;
-          if (!allSteps && extra.includes(selected)) select("step:Rest");
-          else drawChoices();
-        },{class:"more-steps","aria-expanded":String(allSteps)}));
-      }
-      drawChoices();
-      sheet.append(choices,editor(selected));
-    } else {
-      sheet.append(...ordered().map(active),btn("+ "+l("Dodaj časovnik","Add timer"),()=>begin(),{class:"primary add"}));
+    const placeholder=l("Ime testa (neobvezno)","Batch name (optional)");
+    const input=H("input",{class:"batch",maxlength:40,placeholder,"aria-label":placeholder,value:draft,oninput:e=>draft=e.target.value});
+    const snap=Dough.snapshot();
+    sheet.append(H("div",{class:"dough-context",text:BakePages.type(snap)+" · "+BakePages.describe(snap)}),input);
+    const recent=H("div",{class:"recent"});
+    const names=new Set([...matching,...ordered().filter(t=>Dough.recipes.matches(recipeOf(t),snap)).map(t=>t.batch).filter(Boolean)]);
+    if (names.size>1 || !matching.length) for (const batch of names) {
+      recent.append(btn(batch,()=>{input.value=draft=batch}));
     }
+    if (recent.children.length) sheet.append(recent);
+    const choices=H("div",{class:"phases"});
+    const suggested=suggestedSteps();
+    const extra=Object.keys(phases).filter(id=>!suggested.includes(id));
+    function drawChoices() {
+      choices.replaceChildren();
+      const ids=allSteps?[...suggested,...extra]:suggested;
+      for (const id of ids) choices.append(btn(title(id),()=>select(id),{"data-phase":id,"aria-pressed":String(id===selected)}));
+      if (extra.length) choices.append(btn(allSteps?l("Predlagani","Suggested"):l("Vsi koraki","All steps"),()=>{
+        allSteps=!allSteps;
+        if (!allSteps && extra.includes(selected)) select("step:Rest");
+        else drawChoices();
+      },{class:"more-steps","aria-expanded":String(allSteps)}));
+    }
+    drawChoices();
+    sheet.append(choices,editor(selected));
     if (phone) {
       const opts=H("div",{class:"options"},btn(l("Alarmi in preizkus","Alarms & test"),()=>phone.settings(sl())));
       if (selected) opts.append(btn(l("Odpri v Uri","Open in Clock"),()=>clock(selected,minutes*60000)));
@@ -1516,17 +1645,20 @@ window.BK = (() => {
     const now=Date.now(), first=ordered()[0];
     const left=t=>t.done||t.ringing?tr("Done"):fmt(t.end-now);
     hub.classList.toggle("running",!!first);
-    if (list.length>1) hub.dataset.count=list.length; else delete hub.dataset.count;
+    hub.classList.toggle("long",!!first && left(first).length>5);
+    $("#timer-page h1").textContent=l("Časovniki","Timers")+(list.length?" · "+list.length:"");
     hub.querySelector("span").textContent=first?left(first):"";
     hub.setAttribute("aria-label",l("Časovniki","Timers")+(first?" · "+list.length+" · "+name(first)+" "+left(first):""));
+    const snap=Dough.snapshot();
+    const matchingTimers=ordered().filter(t=>Dough.recipes.matches(recipeOf(t),snap));
     for (const b of document.querySelectorAll("#plan button.timer")) {
       const id=b.closest("li").dataset.timer;
-      const t=ordered().find(x=>phase(x.id)===id || (id==="step:Rest" && x.kind==="fold"));
+      const t=matchingTimers.find(x=>phase(x.id)===id || (id==="step:Rest" && x.kind==="fold"));
       b.textContent=t && !t.done && !t.ringing && t.end-now>=3600000 ?
         Math.floor((t.end-now)/3600000)+"h "+p2(Math.floor((t.end-now)/60000)%60) : t?left(t):b.dataset.text;
       b.classList.toggle("run",!!t);
     }
-    for (const card of sheet.querySelectorAll(".active")) {
+    for (const card of running.querySelectorAll(".active")) {
       const t=find(card.dataset.id);
       if (!t) continue;
       card.querySelector("output").textContent=left(t);
@@ -1551,8 +1683,8 @@ window.BK = (() => {
       banner.dataset.timer=done.id;
       banner.replaceChildren(H("strong",{text:name(done)}),btn(l("Odpri časovnike","View timers"),()=>show()));
     }
-    banner.hidden=!done;
-    if (changed && !selected) render();
+    banner.hidden=!done || !$("#timer-page").inert;
+    if (changed) overview();
     paint();
     if (!list.length) { clearInterval(timer); timer=0; }
     else if (!timer) timer=setInterval(tick,1000);
@@ -1583,7 +1715,7 @@ window.BK = (() => {
   }
   function grab(e,point) {
     const header=e.target.closest(".sheet-head");
-    if (closing || e.target.closest("input") || (!header && sheet.scrollTop>0) ||
+    if (closing || e.target.closest("input,.scale") || (!header && sheet.scrollTop>0) ||
         point.clientY<sheet.getBoundingClientRect().top) return;
     drag={x:point.clientX,y:point.clientY,last:0,time:e.timeStamp,speed:0,active:false};
   }
@@ -1629,27 +1761,20 @@ window.BK = (() => {
   sheet.addEventListener("pointercancel",e=>{ if (e.pointerType!=="touch") release(e,true); });
   sheet.addEventListener("cancel",e=>{e.preventDefault();dismiss()});
   let previewTimer;
-  sheet.addEventListener("close",()=>clearInterval(previewTimer));
+  sheet.addEventListener("close",()=>{clearInterval(previewTimer);selected=null});
+  $("#timer-page").addEventListener("page-open",overview);
+  document.querySelectorAll(".page").forEach(page=>page.addEventListener("page-open",()=>{
+    $("#tdone").hidden=page.id==="timer-page" || !list.some(t=>t.done);
+  }));
   function show(id) {
-    if (closing) return;
-    const opening=!sheet.open;
-    clearInterval(previewTimer);
-    previewTimer=setInterval(()=>sheet.querySelector(".edit")?.updateFinish(),15000);
-    if (!sheet.open) sheet.showModal();
-    draft=""; expanded=null;
-    if (id && !list.some(t=>phase(t.id)===id)) begin(id);
-    else if (!list.length) begin();
-    else { selected=null; render(); }
-    sheet.scrollTop=0;
-    if (opening) {
-      sheet.style.transform="translateY(100%)";
-      slide("translateY(0)",300);
-    }
+    if (id && !sheet.open) begin(id);
+    else BakePages.go("timer-page");
   }
   sheet.addEventListener("click",e=>{
-    if (e.target===sheet && e.clientY<sheet.getBoundingClientRect().top) dismiss();
+    const rect=sheet.getBoundingClientRect();
+    if (e.target===sheet && (e.clientY<rect.top || e.clientX<rect.left || e.clientX>rect.right)) dismiss();
   });
-  hub.onclick=()=>show();
+
   $("#plan").addEventListener("click",e=>{
     const row=e.target.closest("li[data-timer]");
     if (row?.dataset.timer) show(row.dataset.timer);

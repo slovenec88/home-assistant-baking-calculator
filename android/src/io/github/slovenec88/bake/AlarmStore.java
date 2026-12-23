@@ -2,6 +2,7 @@ package io.github.slovenec88.bake;
 
 import android.app.*;
 import android.content.*;
+import android.content.res.Configuration;
 import android.media.AudioManager;
 import android.os.Build;
 import android.os.SystemClock;
@@ -12,7 +13,8 @@ import org.json.JSONObject;
 // The scheduler, receiver and service share one process. Serialize timer changes
 // with calls from the WebView bridge, which runs on its own thread.
 final class AlarmStore {
-    static final String[] IDS = {"step:Rest", "fold:Rest", "step:Chill", "test"};
+    // The index is also the PendingIntent request code. Append only.
+    static final String[] IDS = {"step:Rest", "fold:Rest", "step:Chill", "test", "step:Autolyse", "step:Proof", "step:Bake"};
     static final String CHANNEL = "bake.alarms.v1";
     static final int FLAGS = PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT;
     static final String FIRE = "io.github.slovenec88.bake.FIRE";
@@ -36,8 +38,29 @@ final class AlarmStore {
 
     boolean sl() { return prefs.getBoolean("sl", "sl".equals(java.util.Locale.getDefault().getLanguage())); }
     String tr(String sl, String en) { return sl() ? sl : en; }
+    boolean dark() {
+        String mode = prefs.getString("theme","system");
+        return "dark".equals(mode) || ("system".equals(mode) && (ctx.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES);
+    }
+    int round(String id) { return prefs.getInt(id+".round",1); }
+    int count(String id) { return prefs.getInt(id+".count",1); }
+    long interval(String id) { return prefs.getLong(id+".interval",1800000); }
+    String title(String id) {
+        switch(id) {
+            case "fold:Rest": return tr("Pregib","Fold")+" "+round(id)+"/"+count(id);
+            case "step:Rest": return tr("Počitek testa","Dough rest");
+            case "step:Chill": return tr("Hladno vzhajanje","Cold proof");
+            case "step:Autolyse": return tr("Avtoliza","Autolyse");
+            case "step:Proof": return tr("Končno vzhajanje","Final proof");
+            case "step:Bake": return tr("Peka","Baking");
+            default: return tr("Preizkus alarma","Test alarm");
+        }
+    }
     String label(String id) {
         switch(id) {
+            case "step:Autolyse": return tr("Avtoliza je končana","Autolyse finished");
+            case "step:Proof": return tr("Preveri testo","Check the dough");
+            case "step:Bake": return tr("Preveri pečico","Check the oven");
             case "fold:Rest": return tr("Prepogni testo", "Fold the dough");
             case "step:Rest": return tr("Konec počitka testa", "Dough rest finished");
             case "step:Chill": return tr("Vzemi testo iz hladilnika", "Take the dough out of the fridge");
@@ -68,15 +91,20 @@ final class AlarmStore {
     boolean ringing(String id) { return prefs.getBoolean(id+".ring",false); }
     long boot() { return Settings.Global.getInt(ctx.getContentResolver(),Settings.Global.BOOT_COUNT,-1); }
 
-    boolean start(String id, long ms) {
+    boolean start(String id,long ms) { return schedule(id,ms,1,1,ms); }
+    boolean schedule(String id,long ms,int round,int count,long interval) {
         synchronized (AlarmStore.class) {
-            if (!exact() || ms < 30000 || ms > 86400000 || ringing(id)) return false;
+            if (!exact() || ms < 30000 || ms > 259200000 || round<1 || count<round || count>6 || (count>1 && !"fold:Rest".equals(id))) return false;
             long deadline = System.currentTimeMillis()+ms;
             try {
                 arm(id,deadline);
                 if (prefs.edit().putLong(id,deadline).putLong(id+".boot",boot())
                     .putLong(id+".elapsed",SystemClock.elapsedRealtime()+ms).putLong(id+".length",ms)
-                    .putBoolean(id+".ring",false).commit()) return true;
+                    .putInt(id+".round",round).putInt(id+".count",count).putLong(id+".interval",interval)
+                    .putBoolean(id+".ring",false).commit()) {
+                    Countdown.update(this);
+                    return true;
+                }
                 cancel(id);
             } catch (RuntimeException e) { android.util.Log.e("Bake","Could not set alarm",e); }
             return false;
@@ -87,7 +115,9 @@ final class AlarmStore {
         synchronized (AlarmStore.class) {
             manager.cancel(alarm(id));
             prefs.edit().remove(id).remove(id+".elapsed").remove(id+".boot")
+                .remove(id+".round").remove(id+".count").remove(id+".interval")
                 .remove(id+".length").remove(id+".ring").commit();
+            Countdown.update(this);
         }
     }
 
@@ -106,13 +136,14 @@ final class AlarmStore {
                 long time = end(id);
                 if (time == 0) continue;
                 long currentBoot = boot();
-                if (currentBoot >= 0 && prefs.getLong(id+".boot",-1) == currentBoot) {
-                    time = now + prefs.getLong(id+".elapsed",0) - SystemClock.elapsedRealtime();
-                }
+                long elapsed = SystemClock.elapsedRealtime();
+                time = TimerPlan.restore(time,prefs.getLong(id+".elapsed",0),
+                    prefs.getLong(id+".boot",-1),currentBoot,now,elapsed);
                 prefs.edit().putLong(id,time).putLong(id+".boot",currentBoot)
-                    .putLong(id+".elapsed",SystemClock.elapsedRealtime()+time-now).commit();
-                arm(id,Math.max(time,now+1500));
+                    .putLong(id+".elapsed",elapsed+time-now).commit();
+                arm(id,TimerPlan.trigger(time,now));
             }
+            Countdown.update(this);
         }
     }
 
@@ -123,9 +154,9 @@ final class AlarmStore {
                 JSONObject t = new JSONObject();
                 try {
                     t.put("id",id).put("kind",id.startsWith("fold:")?"fold":"step")
-                        .put("step",id.equals("step:Chill")?"Chill":"Rest")
+                        .put("step",id.equals("test")?"test":id.substring(5))
                         .put("end",end(id)).put("total",prefs.getLong(id+".length",0))
-                        .put("ringing",ringing(id));
+                        .put("round",round(id)).put("count",count(id)).put("interval",interval(id)).put("ringing",ringing(id));
                     rows.put(t);
                 } catch (org.json.JSONException e) { throw new IllegalStateException(e); }
             }

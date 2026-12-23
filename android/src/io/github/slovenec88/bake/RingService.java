@@ -39,13 +39,15 @@ public final class RingService extends Service {
     private Notification notification(String id, int count) {
         Intent screen = new Intent(this,RingActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent open = PendingIntent.getActivity(this,1,screen,AlarmStore.FLAGS);
-        return new Notification.Builder(this,AlarmStore.CHANNEL)
+        Notification.Builder n = new Notification.Builder(this,AlarmStore.CHANNEL)
             .setSmallIcon(R.drawable.timer).setContentTitle(store.label(id))
-            .setContentText(count>1 ? "Bake · "+count+store.tr(" alarma"," alarms") : "Bake")
+            .setContentText(store.title(id)+(count>1 ? "   ·   +"+(count-1) : ""))
             .setCategory(Notification.CATEGORY_ALARM).setVisibility(Notification.VISIBILITY_PUBLIC)
             .setOngoing(true).setContentIntent(open).setFullScreenIntent(open,true)
-            .addAction(button(id,5,store.tr("Dremež 5 min","Snooze 5 min")))
-            .addAction(button(id,0,store.tr("Ustavi","Stop"))).build();
+            .addAction(button(id,5,store.tr("Dremež 5 min","Snooze 5 min")));
+        boolean more = store.round(id)<store.count(id);
+        if (more) n.addAction(button(id,-1,store.tr("Naslednji pregib","Next fold")));
+        return n.addAction(button(id,0,more?store.tr("Končaj pregibe","End folds"):store.tr("Ustavi","Stop"))).build();
     }
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         synchronized (AlarmStore.class) {
@@ -55,9 +57,8 @@ public final class RingService extends Service {
                     int mins = intent.getIntExtra("minutes",0);
                     if (mins==0) store.cancel(id);
                     else {
-                        store.prefs.edit().putBoolean(id+".ring",false).commit();
-                        if (!store.start(id,mins*60000L)) {
-                            store.prefs.edit().putBoolean(id+".ring",true).commit();
+                        TimerPlan plan = new TimerPlan(store.round(id),store.count(id),store.interval(id));
+                        if (!store.schedule(id,plan.delay(mins),plan.nextRound(mins),plan.count,plan.interval)) {
                             android.widget.Toast.makeText(this,store.tr("Dremež ni nastavljen","Snooze failed"),1).show();
                         }
                     }
@@ -70,6 +71,7 @@ public final class RingService extends Service {
                     store.prefs.edit().putBoolean(id+".ring",true).commit();
                 }
             }
+            Countdown.update(store);
             if (active.isEmpty()) {
                 stopForeground(STOP_FOREGROUND_REMOVE);
                 stopSelf();

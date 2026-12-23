@@ -39,18 +39,11 @@
   #plan button.timer.run { color: var(--ink); font-weight: 700; text-decoration: none; font-size: 0.6875rem; }
   #plan button.timer.fin { color: var(--crust); font-weight: 700; text-decoration: none; }
   #plan button.timer:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  #tpop, #tdone { position: fixed; z-index: 60; left: 50%; transform: translateX(-50%); width: min(340px, calc(100% - 24px)); box-sizing: border-box; padding: 14px; border-radius: 16px; background: var(--panel); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 10px 30px rgba(0, 0, 0, 0.2); }
-  #tpop { bottom: 76px; display: grid; gap: 12px; }
+  #tdone { position: fixed; z-index: 60; left: 50%; transform: translateX(-50%); width: min(340px, calc(100% - 24px)); box-sizing: border-box; padding: 14px; border-radius: 16px; background: var(--panel); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 10px 30px rgba(0, 0, 0, 0.2); }
   #tdone { top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 700; }
-  #tpop[hidden], #tdone[hidden] { display: none; }
-  #tpop .trow { display: grid; gap: 8px; }
-  #tpop .tl { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-  #tpop .tl b { font-weight: 600; }
-  #tpop .left { font-size: 1.5rem; font-weight: 700; }
-  #tpop .acts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
-  #tpop button, #tdone button { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: none; color: inherit; font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer; touch-action: none; }
-  #tpop button.go, #tdone button { background: var(--accent); color: var(--on-accent, #000); border-color: transparent; font-weight: 700; }
-  #tpop .tnote { margin: 0; font-size: 0.75rem; line-height: 1.35; color: var(--mid); }
+  #tdone[hidden] { display: none; }
+  #tdone button { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: none; color: inherit; font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer; touch-action: none; }
+  #tdone button { background: var(--accent); color: var(--on-accent, #000); border-color: transparent; font-weight: 700; }
   #dlist span.when { font-size: 0.75rem; opacity: 0.8; }
   #dlist button { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); background: none; color: inherit; font: inherit; cursor: pointer; border-radius: inherit; }
   #dlist button.load { background: var(--accent); color: var(--on-accent, #000); border-color: transparent; font-weight: 700; }
@@ -119,15 +112,7 @@
   #out .total b { font-size: 44px !important; }
   #out .cell[data-id="hyd"] { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; padding: 2px 6px !important; border: 0 !important; box-shadow: none !important; background: none !important; color: var(--mid) !important; }
   #out .cell[data-id="hyd"] small { color: var(--mid) !important; } #out .cell[data-id="hyd"] b { font-size: 18px !important; margin: 0 !important; color: var(--ink) !important; font-family: inherit !important; }
-  /* pizza has two choice rows (leavening, then proofing), so its inputs and outputs are a little tighter */
-  body[data-mode="pizza"] .num { min-height: 34px !important; font-size: 40px !important; }
-  body[data-mode="pizza"] .ruler { height: 8px !important; }
-  body[data-mode="pizza"] .in { padding-top: 4px !important; }
-  body[data-mode="pizza"] #out .cell { padding-top: 3px !important; padding-bottom: 3px !important; }
-  body[data-mode="pizza"] #out .cell b { font-size: 22px !important; }
-  body[data-mode="pizza"] #out .total b { font-size: 36px !important; }
-  body[data-mode="pizza"] #choices button { height: 40px !important; }
-  body[data-mode="pizza"] #plan { font-size: 0.75rem !important; }
+
 
   main { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px) !important; }
   #toprow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: stretch; }
@@ -230,13 +215,80 @@
 #dlist li:not(.empty) { grid-template-columns:repeat(3,1fr) }
 #dlist li>div { grid-column:1/-1 }
 #dlist li button { padding:0 6px }
-#tpop { max-height:calc(100dvh - 90px); overflow:auto }
+</style>
+<style>
+#toprow { grid-template-columns:minmax(0,1fr) auto auto }
+#timers { display:flex; align-items:center; justify-content:center; min-width:42px; gap:4px; background:var(--panel); color:var(--ink); font:inherit; font-size:13px; font-weight:700; border:0; border-radius:11px; cursor:pointer }
+#timers.running { background:var(--dough); color:var(--on-dough); padding:0 10px }
+#timers.running span { font-variant-numeric:tabular-nums!important }
+#timers span:empty { display:none }
+#plan li { position:relative }
+#plan button.timer:after { content:""; position:absolute; inset:0 }
+#timersheet { position:fixed; margin:auto auto 0; width:min(492px,100%); max-width:100%; max-height:94dvh; padding:16px 16px calc(18px + env(safe-area-inset-bottom)); border:0; border-radius:26px 26px 0 0; color:var(--ink); background:var(--bg); overscroll-behavior:contain }
+#timersheet::backdrop { background:#15141069; backdrop-filter:blur(3px) }
+#timersheet button { cursor:pointer; padding:0 10px; min-height:44px; border:0; border-radius:13px; font:inherit; color:inherit; background:var(--panel); font-weight:600 }
+#timersheet button:active { transform:scale(.97) }
+#timersheet button:disabled { opacity:.42 }
+#timersheet .line { display:flex; align-items:center; justify-content:space-between; gap:6px }
+#timersheet h2 { font-size:23px; margin:0 4px; letter-spacing:-.03em }
+#timersheet .dismiss { font-size:24px; width:44px; border-radius:50% }
+#timersheet .phases { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; margin:14px 0 10px }
+#timersheet .phases button { font-size:14px; padding:6px 3px; line-height:1.08; min-height:50px }
+#timersheet button[aria-pressed=true] { background:var(--ink); color:var(--bg) }
+#timersheet .edit { background:var(--panel); border-radius:19px; padding:14px }
+#timersheet .picks { display:flex; gap:6px }
+#timersheet .picks button { background:var(--bg); flex:1; padding:0 4px; font-size:14px; min-height:40px }
+#timersheet .picks button[aria-pressed=true] { background:var(--dough); color:var(--on-dough) }
+#timersheet .digits { display:flex; align-items:baseline; justify-content:center; gap:4px; margin:8px 0 16px }
+#timersheet input { width:2.05ch; min-width:0; font:inherit; font-size:clamp(42px,14vw,60px); letter-spacing:-.05em; text-align:center; color:inherit; border:none; border-bottom:2px solid var(--line); background:none; padding:0 }
+#timersheet input:focus { outline:none; border-color:var(--accent) }
+#timersheet p { font-size:14px; line-height:1.35; margin:10px 0; text-align:center }
+#timersheet .primary { width:100%; background:var(--accent); color:var(--on-accent); min-height:54px; font-size:17px }
+#timersheet .options { display:flex; justify-content:center; gap:6px; margin-top:10px }
+#timersheet .options button { font-size:13px; flex:1 }
+#timersheet .active { background:var(--panel); padding:12px 14px; border-radius:18px; margin:8px 0 }
+#timersheet .active button,#timersheet .quantity button { background:var(--bg); min-width:44px }
+#timersheet .active output { font-size:23px; letter-spacing:-.04em; font-variant-numeric:tabular-nums!important }
+#timersheet .active progress { appearance:none; width:100%; height:5px; border:none; display:block; margin-top:10px }
+#timersheet progress::-webkit-progress-bar { background:var(--line); border-radius:5px }
+#timersheet progress::-webkit-progress-value { background:var(--accent); border-radius:5px }
+main { padding-bottom:calc(72px + env(safe-area-inset-bottom))!important }
+@media(max-height:810px) {
+  body:has(#out[data-hero="3"]) #choices, body:has(#out[data-hero="3"]) #out { margin-top:0!important }
+  body:has(#out[data-hero="3"]) .in .lab { margin-bottom:0 }
+  body:has(#out[data-hero="3"]) .in { row-gap:1px }
+  body:has(#out[data-hero="3"]) .ruler { height:18px!important }
+  body:has(#out[data-hero="3"]):has(#install-banner:not([hidden])) .ruler { height:12px!important }
+  body:has(#out[data-hero="3"]):has(#install-banner:not([hidden])) .num { font-size:36px!important; min-height:34px!important }
+}
+@media(max-height:710px) {
+  body:has(#out[data-hero="3"]) #inputs .in { padding-top:3px!important }
+  body:has(#out[data-hero="3"]) #inputs .pre button { height:32px!important }
+  body:has(#out[data-hero="3"]) #inputs .ruler { height:12px!important }
+  body:has(#out[data-hero="3"]) #inputs .num { font-size:34px!important }
+  body:has(#out[data-hero="3"]) main { gap:4px!important }
+}
+@media(max-height:730px) {
+  .in .lab { margin-bottom:0 }
+  #choices, #out { margin-top:0!important }
+  #inputs .in { row-gap:1px }
+  #inputs .in .ruler { height:12px!important }
+}
+#plan[data-n="6"] li { padding-left:4px!important; padding-right:2px!important }
+#plan[data-n="6"] button.timer { font-size:clamp(9px,2.8vw,12px) }
+#plan li:has(.run) { background:var(--dough); color:var(--on-dough) }
+#plan li:has(.run) :is(small,b,button.timer) { color:inherit }
+#timersheet .active small { display:block; margin-top:2px; opacity:.72 }
+#timersheet .quantity { margin:12px 0 }
+#timersheet .quantity b { min-width:26px; text-align:center }
+@media(max-width:370px) { #timers.running svg { display:none } #timersheet .active button { padding:0 6px; font-size:14px } }
 </style>
 </head>
 <body>
 <main>
   <div id="toprow">
     <nav id="tabs" role="tablist" aria-label="Dough type"></nav>
+    <button id="timers" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="14" r="8"/><path d="M10 2h4M12 14V9M18 7l2-2"/></svg><span></span></button>
     <button id="sb" type="button" aria-expanded="false" aria-controls="settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   </div>
   <div id="settings" hidden></div>
@@ -254,7 +306,7 @@
   <section id="out" aria-live="polite"></section>
   <ol id="plan"></ol>
 </main>
-<div id="tpop" role="dialog" hidden></div>
+<dialog id="timersheet" aria-label="Bake"></dialog>
 <div id="tdone" role="status" hidden></div>
 <aside id="drawer" aria-label="Saved recipes">
   <button id="dh" type="button" aria-expanded="false" aria-controls="dbody"><span class="grip" aria-hidden="true"></span><span id="dl">Recipes</span></button>
@@ -398,7 +450,7 @@ const Dough = (() => {
     return breadValues()[key];
   }
 
-  /* ---- plan as a timeline. Only the rests named in the original text have hours; the rest are untimed steps ---- */
+  /* Baking plan */
   function timeline(mode, p) {
     const T = (label, hours, text, fridge, fold) => ({ label, hours: hours || null, text: text || (hours ? hours + " h" : ""), fridge: !!fridge, fold: !!fold });
     if (mode === "sourdough") return [T("Mix"), T("Rest", 4, "", false, true), T("Basket"), T("Bake", null, "235 °C, 45 min")];
@@ -639,7 +691,7 @@ Dough.recipes = (() => {
 <script>
 /* Bake: language, theme and version. Settings live in this browser only. */
 window.BK = (() => {
-  const VERSION = "1.10.0";
+  const VERSION = "1.11.0";
   const SL = {
     "Bread": "Kruh", "Pizza": "Pica", "Recipes": "Recepti", "Flour": "Moka", "Hydration": "Hidracija", "Starter": "Droži", "Dough balls": "Hlebčki",
     "Yeast": "Kvas", "Instant yeast": "Kvas", "Leavening": "Vzhajalno sredstvo", "Proofing": "Čas priprave", "Sourdough": "Droži",
@@ -682,9 +734,13 @@ window.BK = (() => {
   const root = document.documentElement;
   const barColors = { light: "#e6e3db", dark: "#141412" };
   function applyTheme() {
+    if (window.BakeAndroid?.theme) {
+      root.dataset.theme = BakeAndroid.theme(prefs.theme,lang==="sl") ? "dark" : "light";
+      return;
+    }
     if (prefs.theme === "light" || prefs.theme === "dark") root.dataset.theme = prefs.theme; else delete root.dataset.theme;
     document.querySelectorAll('meta[name="theme-color"]').forEach(m => {   // the browser bar follows the chosen theme
-      if (!m.dataset.auto) m.dataset.auto = m.content;
+      if (!m.dataset.auto) { m.dataset.auto = m.content; m.dataset.media = m.media; }
       m.content = prefs.theme === "light" || prefs.theme === "dark" ? barColors[prefs.theme] : m.dataset.auto;
       if (prefs.theme === "light" || prefs.theme === "dark") m.removeAttribute("media"); else if (m.dataset.media) m.setAttribute("media", m.dataset.media);
     });
@@ -812,7 +868,7 @@ window.BK = (() => {
     const inst = installRow(); if (inst) el.append(inst);
     const ver = document.createElement("p"); ver.className = "ver"; ver.textContent = `${tr("Version")} ${VERSION}`; el.append(ver);
   }
-  function setLang(v) { lang = v; prefs.lang = v; save(); applyStatic(); drawSettings(); subs.forEach(f => f()); }
+  function setLang(v) { lang = v; prefs.lang = v; save(); applyTheme(); applyStatic(); drawSettings(); subs.forEach(f => f()); }
   function setTheme(v) { prefs.theme = v; save(); applyTheme(); drawSettings(); }
   function open(o) { $("#settings").hidden = !o; $("#sb").setAttribute("aria-expanded", String(o)); }
   /* ---- clicks: a short mechanical tick for every step of a wheel, a heavier one on the round numbers ---- */
@@ -1021,11 +1077,13 @@ window.BK = (() => {
     rest.forEach(p => out.append(H("div", { class: p.id === "salt" ? "cell hero sm" : "cell", "data-id": p.id }, H("small", { text: BK.tr(p.label === "Yeast" ? "Instant yeast" : p.label) }), H("b", { text: BK.g(p.g) }))));
     out.append(H("div", { class: "cell total" }, H("small", { text: BK.tr("Total dough") }), H("b", { text: BK.g(model.total) })));
     // the big cards share one text size; if the widest amount does not fit, they all shrink together
-    const bigs = [...out.querySelectorAll(".cell.hero:not(.sm) b")]; let fs = 52;
+    const bigs = [...out.querySelectorAll(".cell.hero:not(.sm) b")]; let fs = model.mode==="pizza" && innerHeight<740 ? 40 : 52;
     bigs.forEach(b => b.style.setProperty("font-size", fs + "px", "important"));
     while (fs > 30 && bigs.some(b => b.scrollWidth > b.clientWidth)) { fs -= 1; bigs.forEach(b => b.style.setProperty("font-size", fs + "px", "important")); }
     $("#plan").dataset.n = String(model.timeline.length);
-    $("#plan").replaceChildren(...model.timeline.map((s, i) => H("li", { class: s.fridge ? "cold" : "", "data-step": s.label, "data-hours": s.hours || "", "data-fold": s.fold ? "1" : "", "aria-label": s.text ? BK.tr(s.label) + ", " + s.text : BK.tr(s.label) }, H("small", { text: String(i + 1) }), H("b", { text: BK.tr(s.label) }), s.hours ? H("button", { type: "button", class: "timer", text: s.text, "data-text": s.text, "aria-label": BK.tr("Timer") + ": " + BK.tr(s.label) + " " + s.text }) : H("span", { text: s.text }))));
+    const timerId = s => ({Mix:"step:Autolyse", Rest:"step:Rest", Chill:"step:Chill", Double:"step:Proof", Basket:"step:Proof", Bake:"step:Bake"})[s.label];
+    const caption = s => (s.label==="Bake" && s.text?"45 min":s.text) || ({Mix:BK.lang==="sl"?"Avtoliza":"Autolyse",Basket:"60 min",Double:"60 min",Bake:"10 min"})[s.label];
+    $("#plan").replaceChildren(...model.timeline.map((s, i) => H("li", { class: s.fridge ? "cold" : "", "data-step": s.label, "data-timer":timerId(s), "data-hours": s.hours || "", "data-fold": s.fold ? "1" : "", "aria-label": s.text ? BK.tr(s.label) + ", " + s.text : BK.tr(s.label) }, H("small", { text: String(i + 1) }), H("b", { text: BK.tr(s.label) }), timerId(s) ? H("button", { type: "button", class: "timer", text: caption(s), "data-text": caption(s), "aria-label": BK.tr("Timer") + ": " + BK.tr(s.label) + " " + caption(s) }) : H("span", { text: s.text }))));
   }
 
   // First visit only: a quiet hint that the cards are wheels. The ruler of the first wheel drifts a little each way and a small caption fades in; the first touch ends it.
@@ -1142,7 +1200,7 @@ window.BK = (() => {
 <script>
 // A finger that slides a little still taps. The browser would call that a drag and drop the click, which felt like the button not responding.
 (() => {
-  const SEL = "#tabs button, .pre button, #choices button, #sb, .seg button, #dlist button, #dgo, #plan button, #tpop button, #tdone button";
+  const SEL = "#tabs button, .pre button, #choices button, #sb, .seg button, #dlist button, #dgo, #plan button, #tdone button";
   let down = null, handled = null;
   document.addEventListener("pointerdown", e => { handled = null; const b = e.target.closest && e.target.closest(SEL); down = b && !b.disabled ? { b, id: e.pointerId, t: performance.now(), x: e.clientX } : null; }, true);
   document.addEventListener("pointerup", e => {
@@ -1161,43 +1219,20 @@ window.BK = (() => {
 })();
 </script>
 <script>
-/* Bake timers. A timer is stored as the moment it ends, never as a countdown, so it is right after the app was closed, reloaded or killed.
-   Tap a timed step of the plan: start its timer, or (for sourdough rests) a 30 minute timer for the folds. A running timer can also be put into the phone's calendar. */
+// The native alarm store owns Android deadlines. Browsers keep local reminders.
 (() => {
   const KEY = "dough-ratio-assistant:timers:v1", $ = s => document.querySelector(s), tr = s => BK.tr(s);
-  const FOLD = 30 * 60 * 1000;
+
   const H = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const k in attrs) { if (k === "text") e.textContent = attrs[k]; else if (k.startsWith("on")) e.addEventListener(k.slice(2), attrs[k]); else if (attrs[k] != null && attrs[k] !== false) e.setAttribute(k, attrs[k]); } kids.forEach(c => e.append(c)); return e; };
   let mem = [];
   const read = () => { try { const a = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(a) ? a : []; } catch { return mem.slice(); } };
   const phone = window.BakeAndroid;
   const nativeTimers = () => JSON.parse(phone.list()).filter(t => t.id !== "test");
-  let list = phone ? nativeTimers() : read(), open = null, timer = 0, lockUntil = 0;
-  // the panel is rebuilt when a timer starts or stops, so the button under the finger changes; the same tap must not also press its replacement
-  const act = fn => () => { if (performance.now() < lockUntil) return; fn(); };
+  let list = phone ? nativeTimers() : read(), timer=0;
   const save = () => { mem = list.slice(); try { localStorage.setItem(KEY, JSON.stringify(list)); } catch {} };
   const p2 = n => String(n).padStart(2, "0");
   const fmt = ms => { let s = Math.max(0, Math.ceil(ms / 1000)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); s %= 60; return h ? `${h}:${p2(m)}:${p2(s)}` : `${m}:${p2(s)}`; };
-  const num = x => BK.lang === "sl" ? String(x).replace(".", ",") : String(x);
-  const dur = ms => ms >= 3600000 ? num(ms / 3600000) + " h" : num(ms / 60000) + " min";
-  const find = id => list.find(t => t.id === id);
-  const name = t => t.kind === "fold" ? tr("Fold") : tr(t.step);
-
-  function start(kind, step, ms) {
-    if (phone) {
-      if (phone.start(kind + ":" + step, ms, BK.lang === "sl")) {
-        lockUntil = performance.now() + 500;
-        tick();
-      }
-      return;
-    }
-    list = list.filter(t => t.id !== kind + ":" + step);
-    list.push({ id: kind + ":" + step, kind, step, end: Date.now() + ms, total: ms, done: false });
-    lockUntil = performance.now() + 500; save(); tick(); panel();
-  }
-  function stop(id) {
-    if (phone) { phone.stop(id); lockUntil = performance.now() + 500; tick(); return; }
-    list = list.filter(t => t.id !== id); lockUntil = performance.now() + 500; save(); tick(); panel(); }
-
+  const find = id => list.find(t=>t.id===id);
   function calendar(t) {
     const z = d => new Date(d).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""), title = "Bake: " + name(t) + " " + dur(t.total), begin = t.end - t.total, uid = t.kind + t.step.replace(/\W/g, "") + t.end;
     // two events: the whole stretch of time, and a short one that starts exactly when the timer ends and carries the alert. Calendar apps agree on an alert "at the start" of an event, and differ on every other kind.
@@ -1209,73 +1244,210 @@ window.BK = (() => {
     a.href = url; a.download = "bake-" + t.kind + "-" + t.step.toLowerCase() + ".ics"; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
 
-  /* ---- the plan strip: a timed step is a button; while its timer runs it shows the time left ---- */
-  function cells() {
-    const now = Date.now();
-    document.querySelectorAll("#plan li[data-step] button.timer").forEach(b => {
-      const step = b.closest("li").dataset.step;
-      const t = [find("step:" + step), find("fold:" + step)].filter(Boolean).sort((x, y) => (x.done - y.done) || (x.end - y.end))[0];
-      b.textContent = !t ? b.dataset.text : t.done ? tr("Done") : fmt(t.end - now);
-      b.classList.toggle("run", !!t && !t.done); b.classList.toggle("fin", !!t && t.done);
-    });
+  const sheet = $("#timersheet"), hub = $("#timers");
+  const sl = () => BK.lang==="sl";
+  const l = (a,b) => sl()?a:b;
+  const phases = {
+    "step:Autolyse":["Avtoliza","Autolyse",[20,30,45,60],30],
+    "fold:Rest":["Pregibi","Folds",[15,20,30,45],30],
+    "step:Rest":["Počitek","Rest",[30,60,120,240],240],
+    "step:Chill":["Na hladnem","Cold proof",[480,720,1440,2880],1440],
+    "step:Proof":["Vzhajanje","Final proof",[30,45,60,90],60],
+    "step:Bake":["Peka","Bake",[10,20,35,45],45]
+  };
+  const title = id => phases[id]?.[sl()?0:1] || tr("Timer");
+  const name = t => title(t.id)+(t.count>1?" "+t.round+"/"+t.count:"");
+  const formatTime = n => new Date(n).toLocaleTimeString(sl()?"sl-SI":undefined,{hour:"2-digit",minute:"2-digit"});
+  const btn = (text,onclick,attrs={}) => H("button",{type:"button",text,onclick,...attrs});
+  const line = (...nodes) => H("div",{class:"line"},...nodes);
+  const ordered = () => list.slice().sort((a,b)=>a.end-b.end);
+  let selected = null, minutes = 0, rounds = 3;
+  function select(id) {
+    selected = id;
+    const step = document.querySelector('#plan li[data-step="Rest"]');
+    minutes = id==="step:Rest" && step ? +step.dataset.hours*60 :
+      id==="step:Bake" && Dough.snapshot().mode==="pizza" ? 10 : phases[id][3];
+    render();
+    sheet.scrollTop=sheet.scrollHeight;
   }
-
-  /* ---- the panel that opens from a step ---- */
-  const pop = () => $("#tpop");
-  function row(kind, title, ms) {
-    const id = kind + ":" + open.step, t = find(id), now = Date.now();
-    const left = H("span", { class: "left", "data-left": id, text: t ? (t.done ? tr("Done") : fmt(t.end - now)) : dur(ms) });
-    const acts = H("div", { class: "acts" });
+  function start(id,total,count=1,round=1) {
     if (phone) {
-      if (t?.ringing) acts.append(H("button", {type:"button", class:"go", text:BK.lang==="sl"?"Odpri alarm":"Open alarm", onclick:()=>phone.showAlarm()}));
-      else {
-        acts.append(H("button", {type:"button", class:"go", text:tr(t?"Stop":"Start timer"), onclick:act(()=>t?stop(id):start(kind,open.step,ms))}),
-          H("button", {type:"button", text:BK.lang==="sl"?"Odpri v Uri":"Open in Clock", onclick:()=>phone.clock(id,t?t.end-Date.now():ms)}));
-      }
+      if (!phone.schedule(id,total,sl(),count)) return;
+    } else {
+      const [kind,step] = id.split(":");
+      list = list.filter(t=>t.id!==id);
+      list.push({id,kind,step,total,end:Date.now()+total,count,round});
+      save();
     }
-    else if (!t) acts.append(H("button", { type: "button", class: "go", text: tr("Start timer"), onclick: act(() => start(kind, open.step, ms)) }));
-    else if (t.done) acts.append(H("button", { type: "button", class: "go", text: tr("Restart"), onclick: act(() => start(kind, open.step, ms)) }));
-    else acts.append(H("button", { type: "button", class: "go", text: tr("Add to calendar"), onclick: act(() => calendar(t)) }), H("button", { type: "button", text: tr("Stop"), onclick: act(() => stop(id)) }));
-    return H("div", { class: "trow" }, H("div", { class: "tl" }, H("b", { text: title }), left), acts);
+    selected = null;
+    tick();
+    render();
   }
-  function panel() {
-    const el = pop(); if (!open) { el.hidden = true; return; }
-    el.replaceChildren(row("step", tr(open.step), open.hours * 3600000), ...(open.fold ? [row("fold", tr("Fold"), FOLD)] : []), H("p", { class: "tnote", text: phone ? (BK.lang==="sl"?"Bake uporablja glasnost alarma. Časovnik v Uri ustaviš posebej.":"Bake uses alarm volume. Stop any Clock timer separately.") : tr("A reminder follows your phone's sound settings. For something that must wake you, use the alarm in the Clock app.") }));
-    if (phone) el.append(H("button",{type:"button",text:BK.lang==="sl"?"Alarmi in preizkus":"Alarms & test",onclick:()=>phone.settings(BK.lang==="sl")}));
-    el.setAttribute("aria-label", tr("Timer") + ": " + tr(open.step)); el.hidden = false;
+  function stop(t) {
+    if (phone) phone.stop(t.id);
+    else { list=list.filter(x=>x!==t); save(); }
+    tick();
+    render();
   }
-  function openFor(li) {
-    const same = open && open.step === li.dataset.step && !pop().hidden;
-    open = same ? null : { step: li.dataset.step, hours: +li.dataset.hours, fold: li.dataset.fold === "1" }; panel();
+  function finish(mins) {
+    const end = new Date(Date.now()+mins*60000);
+    const day = end.toDateString()===new Date().toDateString()?"":end.toLocaleDateString(sl()?"sl-SI":undefined,{weekday:"short"})+" ";
+    return day+formatTime(end);
   }
-
-  /* ---- the clock: the time left, and the moment a timer runs out ---- */
-  function banner() {
-    const el = $("#tdone"), t = list.find(x => x.done);
-    if (!t) { el.hidden = true; return; }
-    el.replaceChildren(H("span", { text: name(t) + ": " + tr("Done") }), H("button", { type: "button", text: tr("OK"), onclick: () => { list = list.filter(x => !x.done); save(); tick(); } }));
-    el.hidden = false;
+  function editor(id) {
+    const card = H("div",{class:"edit"});
+    const picks = H("div",{class:"picks"});
+    const field = (label,max) => H("input",{type:"text",inputmode:"numeric",maxlength:2,"aria-label":label,
+      onfocus:e=>e.target.select(),oninput:e=>{
+        const f=e.target;
+        f.value=f.value.replace(/\D/g,"").slice(0,2);
+        if (+f.value>max) f.value=max;
+        minutes=+hours.value*60 + +mins.value;
+        refresh();
+      },onblur:()=>fill()});
+    const hours=field(l("Ure","Hours"),72), mins=field(l("Minute","Minutes"),59);
+    const fold=id==="fold:Rest";
+    const hint=H("p");
+    const go=btn("",()=>start(id,minutes*60000,fold?rounds:1),{class:"primary"});
+    card.updateFinish=()=>{ if (card.isConnected) refresh(); };
+    function refresh() {
+      go.disabled=minutes<1 || minutes>4320;
+      go.textContent=go.disabled?l("Izberi čas do 72 ur","Choose up to 72 hours"):
+        l("Zaženi","Start")+"  ·  "+l("konec ob ","ends ")+finish(minutes);
+      hint.textContent=fold && rounds>1 ? l("Po vsakem pregibu potrdi začetek naslednjega intervala.","Confirm each fold to start the next interval.") :
+        id==="step:Autolyse"?l("Zmešaj moko in vodo. Sol in droži dodaj po počitku.","Mix flour and water. Add salt and leaven after the rest.") :
+        id==="step:Bake" && Dough.snapshot().mode!=="pizza" ? l("Kruh peci pri 235 °C.","Bake the bread at 235 °C.") :
+        id==="step:Chill"?l("Za testo, ki vzhaja v hladilniku.","For dough proofing in the fridge."):"";
+      hint.hidden=!hint.textContent;
+      [...picks.children].forEach((b,i)=>b.setAttribute("aria-pressed",String(phases[id][2][i]===minutes)));
+    }
+    function fill() {
+      hours.value=p2(Math.floor(minutes/60)); mins.value=p2(minutes%60); refresh();
+    }
+    for (const n of phases[id][2]) picks.append(btn(n%60?n+" min":n/60+" h",()=>{minutes=n;fill()}));
+    card.append(picks,H("div",{class:"digits"},hours,"h",mins,"min"));
+    if (fold) {
+      const qty=H("b");
+      const change=by=>{rounds=Math.max(1,Math.min(6,rounds+by));qty.textContent=rounds;refresh()};
+      const control=line(l("Število pregibov","Number of folds"),line(btn("−",()=>change(-1)),qty,btn("+",()=>change(1))));
+      control.classList.add("quantity"); card.append(control); change(0);
+    }
+    fill();
+    card.append(hint,go);
+    return card;
+  }
+  function active(t) {
+    const card=H("div",{class:"active","data-id":t.id});
+    const finished=t.done||t.ringing;
+    const confirmStop = e => {
+      const b=e.currentTarget;
+      if (b.dataset.confirm || t.done) return stop(t);
+      b.dataset.confirm="1"; b.textContent=l("Res?","Sure?");
+      setTimeout(()=>{delete b.dataset.confirm;b.textContent=tr("Stop")},3000);
+    };
+    const action=t.ringing ? btn(l("Alarm","Alarm"),()=>phone.showAlarm()) :
+      btn(t.done?"OK":tr("Stop"),confirmStop);
+    card.append(line(H("div",{},H("b",{text:name(t)}),H("small",{text:finish((t.end-Date.now())/60000)})),H("output"),action),
+      H("progress",{max:t.total,value:0}));
+    if (t.done && t.round<t.count) card.append(btn(l("Naslednji pregib","Next fold"),()=>start(t.id,t.total,t.count,t.round+1)));
+    if (!phone && !finished) card.append(btn(tr("Add to calendar"),()=>calendar(t)));
+    return card;
+  }
+  function render() {
+    if (!sheet.open) return;
+    const close=btn("×",()=>sheet.close(),{class:"dismiss","aria-label":l("Zapri","Close")});
+    const choices=H("div",{class:"phases"});
+    for (const id of Object.keys(phases)) {
+      const current=find(id);
+      choices.append(btn(title(id),()=>select(id),{"aria-pressed":String(id===selected),disabled:current?"disabled":null}));
+    }
+    sheet.replaceChildren(line(H("h2",{text:l("Časovniki","Timers")}),close),...ordered().map(active),choices);
+    if (selected && !find(selected)) sheet.append(editor(selected));
+    if (phone) {
+      const opts=H("div",{class:"options"},btn(l("Alarmi in preizkus","Alarms & test"),()=>phone.settings(sl())));
+      const t=ordered().find(x=>!x.ringing);
+      const id=selected||t?.id;
+      if (id) opts.append(btn(l("Odpri v Uri","Open in Clock"),()=>{
+        const ms=selected?minutes*60000:t.end-Date.now();
+        if (ms>86400000) alert(l("V Uri nastavi čas ročno.","Set this duration manually in Clock."));
+        else phone.clock(id,ms);
+      }));
+      sheet.append(opts);
+    } else sheet.append(H("p",{text:l("Pusti stran odprto. Za bujenje uporabi alarm v telefonu.","Keep this page open. Use your phone alarm to wake up.")}));
+    paint();
+  }
+  function paint() {
+    const now=Date.now(), first=ordered()[0];
+    const left=t=>t.done||t.ringing?tr("Done"):fmt(t.end-now);
+    hub.classList.toggle("running",!!first);
+    hub.querySelector("span").textContent=first?left(first):"";
+    hub.setAttribute("aria-label",first?name(first)+" "+left(first):l("Časovniki","Timers"));
+    for (const b of document.querySelectorAll("#plan button.timer")) {
+      const id=b.closest("li").dataset.timer;
+      const t=ordered().find(x=>x.id===id || (id==="step:Rest" && x.kind==="fold"));
+      b.textContent=t && !t.done && !t.ringing && t.end-now>=3600000 ?
+        Math.floor((t.end-now)/3600000)+"h "+p2(Math.floor((t.end-now)/60000)%60) : t?left(t):b.dataset.text;
+      b.classList.toggle("run",!!t);
+    }
+    for (const card of sheet.querySelectorAll(".active")) {
+      const t=find(card.dataset.id);
+      if (!t) continue;
+      card.querySelector("output").textContent=left(t);
+      card.querySelector("progress").value=Math.max(0,t.total-(t.end-now));
+    }
   }
   function tick() {
-    const now = Date.now(); let changed = false;
+    let changed=false;
     if (phone) {
-      const next = nativeTimers();
-      changed = JSON.stringify(list) !== JSON.stringify(next);
-      list = next;
-    } else list.forEach(t => { if (!t.done && now >= t.end) { t.done = true; changed = true; save(); if (now - t.end < 8000) BK.ring(); } });
-    cells(); banner(); if (changed && open) panel();
-    pop().querySelectorAll("[data-left]").forEach(s => { const t = find(s.dataset.left); if (t && !t.done) s.textContent = fmt(t.end - now); });
-    if (!list.length) { clearInterval(timer); timer = 0; } else if (!timer) timer = setInterval(tick, 1000);
+      const next=nativeTimers();
+      changed=JSON.stringify(next)!==JSON.stringify(list);
+      list=next;
+    } else {
+      for (const t of list) if (!t.done && Date.now()>=t.end) {
+        t.done=true; changed=true; save();
+        if (Date.now()-t.end<8000) BK.ring();
+      }
+    }
+    const done=list.find(x=>x.done);
+    const banner=$("#tdone");
+    if (done && banner.dataset.timer!==done.id) {
+      banner.dataset.timer=done.id;
+      banner.replaceChildren(H("strong",{text:name(done)}),btn(l("Odpri časovnike","View timers"),()=>show()));
+    }
+    banner.hidden=!done;
+    if (changed) render();
+    paint();
+    if (!list.length) { clearInterval(timer); timer=0; }
+    else if (!timer) timer=setInterval(tick,1000);
   }
-
-  $("#plan").addEventListener("click", e => { const b = e.target.closest("button.timer"); if (b) openFor(b.closest("li")); });
-  document.addEventListener("pointerdown", e => { if (!pop().hidden && !e.target.closest("#tpop, #plan button.timer")) { open = null; panel(); } });
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && !pop().hidden) { open = null; panel(); } });
-  new MutationObserver(() => { cells(); if (open) panel(); }).observe($("#plan"), { childList: true });
-  BK.onChange(() => { cells(); banner(); if (open) panel(); });
-  addEventListener("storage", e => { if (e.key === KEY) { list = read(); tick(); if (open) panel(); } });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
-  tick();
+  let previewTimer;
+  sheet.addEventListener("close",()=>clearInterval(previewTimer));
+  function show(id) {
+    clearInterval(previewTimer);
+    previewTimer=setInterval(()=>sheet.querySelector(".edit")?.updateFinish(),15000);
+    if (!sheet.open) sheet.showModal();
+    if (id && !find(id)) select(id);
+    else if (!list.length) select("step:Rest");
+    else { selected=null; render(); }
+    sheet.scrollTop=selected?sheet.scrollHeight:0;
+  }
+  sheet.addEventListener("click",e=>{
+    if (e.target===sheet && e.clientY<sheet.getBoundingClientRect().top) sheet.close();
+  });
+  hub.onclick=()=>show();
+  $("#plan").addEventListener("click",e=>{
+    const row=e.target.closest("li[data-timer]");
+    if (row?.dataset.timer) show(row.dataset.timer);
+  });
+  new MutationObserver(paint).observe($("#plan"),{childList:true});
+  BK.onChange(()=>{render();paint()});
+  addEventListener("storage",e=>{if (!phone && e.key===KEY) {list=read();tick();render()}});
+  document.addEventListener("visibilitychange",()=>{if (!document.hidden) tick()});
+  function incoming() {
+    if (location.hash==="#timers") {history.replaceState(null,"",location.pathname);show()}
+  }
+  addEventListener("hashchange",incoming);
+  tick(); incoming();
 })();
 
 </script>

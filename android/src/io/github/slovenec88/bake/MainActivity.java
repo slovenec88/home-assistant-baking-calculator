@@ -20,8 +20,9 @@ public final class MainActivity extends Activity {
     private static final String ORIGIN = "https://appassets.androidplatform.net";
 
     @Override public void onCreate(Bundle state) {
-        super.onCreate(state);
         store = new AlarmStore(this);
+        if (store.dark()) setTheme(android.R.style.Theme_Material_NoActionBar);
+        super.onCreate(state);
         setVolumeControlStream(AudioManager.STREAM_ALARM);
         FrameLayout root = new FrameLayout(this);
         if (Build.VERSION.SDK_INT >= 35) {
@@ -59,11 +60,16 @@ public final class MainActivity extends Activity {
             }
         });
         web.addJavascriptInterface(new Timers(),"BakeAndroid");
-        web.loadUrl(ORIGIN+"/index.html");
+        web.loadUrl(ORIGIN+"/index.html"+(Countdown.OPEN.equals(getIntent().getAction())?"#timers":""));
+    }
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (Countdown.OPEN.equals(intent.getAction())) web.evaluateJavascript("location.hash='timers'",null);
     }
     @Override public void onResume() {
         super.onResume();
         if (store!=null) {
+            Countdown.update(store);
             for (String id: AlarmStore.IDS) if (store.ringing(id)) {
                 startActivity(new Intent(this,RingActivity.class));
                 break;
@@ -120,6 +126,10 @@ public final class MainActivity extends Activity {
         actions.add(()->launch(new Intent(Settings.ACTION_SOUND_SETTINGS)));
         items.add((filter==NotificationManager.INTERRUPTION_FILTER_ALL?"":"!  ")+tr("Ne moti · dovoli alarme","Do Not Disturb · allow alarms"));
         actions.add(()->launch(new Intent("android.settings.ZEN_MODE_SETTINGS")));
+        if (Build.VERSION.SDK_INT>=36) {
+            items.add((store.notices.canPostPromotedNotifications()?ok:missing)+tr("Obvestila v živo","Live Updates"));
+            actions.add(()->launch(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName())));
+        }
         items.add(testing ? tr("Prekliči preizkus","Cancel test") : tr("Preizkusi alarm čez 30 s","Test alarm in 30 s"));
         actions.add(()->{
             if (testing) new Timers().stop("test");
@@ -152,13 +162,28 @@ public final class MainActivity extends Activity {
             runOnUiThread(MainActivity.this::options);
         }
         @JavascriptInterface public String list() { return store.timers(); }
-        @JavascriptInterface public boolean start(String id,long duration,boolean sl) {
+        @JavascriptInterface public boolean theme(String mode,boolean sl) {
+            store.prefs.edit().putString("theme",mode).putBoolean("sl",sl).apply();
+            boolean dark = store.dark();
+            runOnUiThread(()->{
+                setTheme(dark?android.R.style.Theme_Material_NoActionBar:android.R.style.Theme_Material_Light_NoActionBar);
+                getWindow().getDecorView().setSystemUiVisibility(dark?0:8208);
+                getWindow().setStatusBarColor(dark?0xff141412:0xffe6e3db);
+                getWindow().setNavigationBarColor(dark?0xff141412:0xffe6e3db);
+                Countdown.update(store);
+            });
+            return dark;
+        }
+        @JavascriptInterface public boolean schedule(String id,long duration,boolean sl,int count) {
             store.prefs.edit().putBoolean("sl",sl).apply();
             if (!Arrays.asList(AlarmStore.IDS).contains(id) || !ready()) return false;
-            if (store.start(id,duration)) {
+            synchronized (AlarmStore.class) {
+            if (store.end(id)>0) return false;
+            if (store.schedule(id,duration,1,count,duration)) {
                 if (store.notices.getCurrentInterruptionFilter()!=NotificationManager.INTERRUPTION_FILTER_ALL)
                     toast(tr("Preveri, ali način Ne moti dovoljuje alarme.","Check that Do Not Disturb allows alarms."));
                 return true;
+            }
             }
             toast(tr("Alarma ni bilo mogoče nastaviti.","Could not set alarm."));
             return false;

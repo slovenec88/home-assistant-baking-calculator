@@ -8,6 +8,7 @@ import android.net.Uri;
 import android.os.*;
 import android.provider.AlarmClock;
 import android.provider.Settings;
+import android.view.HapticFeedbackConstants;
 import android.webkit.*;
 import android.widget.*;
 import java.io.*;
@@ -34,6 +35,7 @@ public final class MainActivity extends Activity {
             });
         }
         web = new WebView(this);
+        web.setHapticFeedbackEnabled(true);
         root.addView(web);
         setContentView(root);
         WebSettings settings = web.getSettings();
@@ -149,6 +151,20 @@ public final class MainActivity extends Activity {
     }
 
     public final class Timers {
+        @JavascriptInterface public void sliderTick(boolean major) {
+            // The JS bridge runs off the UI thread. Drop stale taps after a busy frame.
+            long requested = SystemClock.uptimeMillis();
+            web.post(()->{
+                if (!web.hasWindowFocus() || SystemClock.uptimeMillis()-requested>50) return;
+                int effect = major ? HapticFeedbackConstants.VIRTUAL_KEY
+                    : Build.VERSION.SDK_INT >= 34 ? HapticFeedbackConstants.SEGMENT_TICK
+                    : HapticFeedbackConstants.CLOCK_TICK;
+                if (!web.performHapticFeedback(effect) && effect!=HapticFeedbackConstants.CLOCK_TICK) {
+                    web.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                }
+            });
+        }
+
         @JavascriptInterface public void share(String url) {
             if (url == null || url.length()>800 || !url.startsWith("https://bake.juringari.com/#r1=")) return;
             runOnUiThread(()->launch(Intent.createChooser(new Intent(Intent.ACTION_SEND)

@@ -1,0 +1,23 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="180dp" android:height="180dp"
+    android:viewportWidth="180" android:viewportHeight="180">
+    <path android:fillColor="#286D4C41" android:pathData="M25,141 a65,7 0,1 0,130 0 a65,7 0,1 0,-130 0"/>
+    <path android:strokeColor="#FFBF32" android:strokeWidth="5" android:strokeLineCap="round"
+        android:pathData="M126,38 l7,-14 M139,49 l15,-9 M146,63 l14,-1"/>
+    <!-- Soft base, with the three scores from the Bake icon. -->
+    <path android:fillColor="#FFCF61" android:strokeColor="#73442B" android:strokeWidth="3"
+        android:pathData="M23,112 C23,70 50,37 87,37 C127,37 145,65 155,103 Q166,141 131,141 H51 Q23,141 23,112 Z"/>
+    <path android:fillColor="#FFF3CC"
+        android:pathData="M25,109 C27,70 52,39 87,39 C124,39 143,64 153,104 Q156,128 125,130 L53,132 Q25,132 25,109 Z"/>
+    <group android:rotation="-7" android:pivotX="90" android:pivotY="94">
+        <path android:strokeColor="#9A5E38" android:strokeWidth="6" android:strokeLineCap="round"
+            android:pathData="M67,52 l6,11 M84,48 l7,13 M102,51 l6,11"/>
+        <path android:fillColor="#FFBD92" android:pathData="M46,104 a9,5 0,1 0,18 0 a9,5 0,1 0,-18 0 M114,104 a9,5 0,1 0,18 0 a9,5 0,1 0,-18 0"/>
+        <path android:strokeColor="#794932" android:strokeWidth="3.5" android:strokeLineCap="round"
+            android:pathData="M55,80 Q62,80 66,75 M110,75 Q114,80 121,80"/>
+        <path android:fillColor="#472C25" android:pathData="M56,93 a7,8 0,1 0,14 0 a7,8 0,1 0,-14 0 M106,93 a7,8 0,1 0,14 0 a7,8 0,1 0,-14 0 M84,103 a4,5 0,1 0,8 0 a4,5 0,1 0,-8 0"/>
+        <path android:fillColor="#FFFFFF" android:pathData="M59,90 a2.5,2.5 0,1 0,5 0 a2.5,2.5 0,1 0,-5 0 M109,90 a2.5,2.5 0,1 0,5 0 a2.5,2.5 0,1 0,-5 0"/>
+    </group>
+    <path android:fillColor="#FFF3CC" android:strokeColor="#965D37" android:strokeWidth="3" android:strokeLineCap="round"
+        android:pathData="M59,133 C54,117 76,113 81,126 C87,143 64,147 59,133 Z M119,133 C124,117 102,113 97,126 C91,143 114,147 119,133 Z"/>
+</vector>

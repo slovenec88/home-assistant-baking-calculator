@@ -67,36 +67,6 @@ public final class RingActivity extends Activity {
         return b;
     }
 
-    private View alarmMark(int accent) {
-        return new View(this) {
-            final Paint pen = new Paint(Paint.ANTI_ALIAS_FLAG);
-            @Override protected void onDraw(Canvas c) {
-                c.translate(getWidth()/2f,getHeight()/2f);
-                float scale = Math.min(getWidth(),getHeight())/180f;
-                c.scale(scale,scale);
-                pen.setColor(accent);
-                for (int r=88;r>=48;r-=20) {
-                    pen.setStyle(Paint.Style.FILL);
-                    pen.setAlpha(10);
-                    c.drawCircle(0,0,r,pen);
-                    pen.setStyle(Paint.Style.STROKE);
-                    pen.setStrokeWidth(1);
-                    pen.setAlpha(110-r);
-                    c.drawCircle(0,0,r,pen);
-                }
-                pen.setAlpha(255);
-                pen.setStrokeWidth(3.5f);
-                pen.setStrokeCap(Paint.Cap.ROUND);
-                c.drawCircle(0,2,27,pen);
-                c.drawLine(-17,24,-21,29,pen);
-                c.drawLine(17,24,21,29,pen);
-                c.drawArc(-36,-34,-10,-8,191,94,false,pen);
-                c.drawArc(10,-34,36,-8,255,94,false,pen);
-                c.drawLine(0,-13,0,2,pen);
-                c.drawLine(0,2,10,8,pen);
-            }
-        };
-    }
 
     private LinearLayout.LayoutParams row(int top) {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1,-2);
@@ -163,7 +133,9 @@ public final class RingActivity extends Activity {
         // Weighted gaps use spare space on tall screens and collapse before scrolling.
         box.addView(new Space(this),new LinearLayout.LayoutParams(1,dp(12),1));
         int mark = dp(compact?92:more?150:180);
-        box.addView(alarmMark(accent),mark,mark);
+        ImageView dough = new ImageView(this);
+        dough.setImageResource(R.drawable.waiting_dough);
+        box.addView(dough,mark,mark);
         TextClock clock = new TextClock(this);
         clock.setGravity(Gravity.CENTER);
         clock.setTypeface(Typeface.create("sans-serif-light",Typeface.NORMAL));

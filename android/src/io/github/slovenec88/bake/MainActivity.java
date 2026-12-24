@@ -71,7 +71,7 @@ public final class MainActivity extends Activity {
         super.onResume();
         if (store!=null) {
             Countdown.update(store);
-            for (String id: store.ids()) if (store.ringing(id)) {
+            for (String id: store.ids()) if (store.ringing(id) && !store.muted(id)) {
                 startActivity(new Intent(this,RingActivity.class));
                 break;
             }

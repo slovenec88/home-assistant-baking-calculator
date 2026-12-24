@@ -108,6 +108,7 @@ final class AlarmStore {
     }
 
     long end(String id) { return prefs.getLong(id,0); }
+    boolean muted(String id) { return prefs.getBoolean(id+".muted",false); }
     boolean ringing(String id) { return prefs.getBoolean(id+".ring",false); }
     long boot() { return Settings.Global.getInt(ctx.getContentResolver(),Settings.Global.BOOT_COUNT,-1); }
 
@@ -127,7 +128,7 @@ final class AlarmStore {
                 if (edit.putLong(id,deadline).putLong(id+".boot",boot())
                     .putLong(id+".elapsed",SystemClock.elapsedRealtime()+ms).putLong(id+".length",ms)
                     .putInt(id+".round",round).putInt(id+".count",count).putLong(id+".interval",interval)
-                    .putBoolean(id+".ring",false).commit()) {
+                    .remove(id+".muted").putBoolean(id+".ring",false).commit()) {
                     Countdown.update(this);
                     return true;
                 }
@@ -142,7 +143,7 @@ final class AlarmStore {
             manager.cancel(alarm(id));
             prefs.edit().remove(id).remove(id+".batch").remove(id+".recipe").remove(id+".elapsed").remove(id+".boot")
                 .remove(id+".round").remove(id+".count").remove(id+".interval")
-                .remove(id+".length").remove(id+".ring").commit();
+                .remove(id+".length").remove(id+".ring").remove(id+".muted").commit();
             Countdown.update(this);
         }
     }

@@ -11,11 +11,19 @@ public final class RingActivity extends Activity {
     private AlarmStore store;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private String displayed = "";
+    private Button quiet;
     private int dp(int size) { return Math.round(size*getResources().getDisplayMetrics().density); }
     private final Runnable refresh = new Runnable() {
         public void run() {
-            for (String id: store.ids()) if (store.ringing(id)) {
+            java.util.List<String> active = store.ids();
+            active.removeIf(id -> !store.ringing(id));
+            String id = TimerPlan.foreground(active,store::muted);
+            if (id!=null) {
                 if (!displayed.equals(id)) show(id);
+                if (quiet.isEnabled() && store.muted(id)) {
+                    quiet.setText(store.tr("Utišano","Silenced"));
+                    quiet.setEnabled(false);
+                }
                 handler.postDelayed(this,350);
                 return;
             }
@@ -183,21 +191,19 @@ public final class RingActivity extends Activity {
 
         LinearLayout options = new LinearLayout(this);
         options.setGravity(Gravity.CENTER_VERTICAL);
-        TextView snoozeLabel = line(store.tr("Dremež","Snooze"),15,secondary,false);
+        TextView snoozeLabel = line(store.tr("Ponovno me opomni čez","Remind me in"),15,secondary,false);
         snoozeLabel.setGravity(Gravity.START);
         options.addView(snoozeLabel,new LinearLayout.LayoutParams(0,-2,1));
-        if (!step.instruction.isEmpty()) {
-            Button quiet = new Button(this);
-            quiet.setAllCaps(false);
-            quiet.setText(store.tr("Utišaj za 1 min","Silence for 1 min"));
-            quiet.setTextColor(accent);
-            quiet.setTextSize(15);
-            quiet.setBackgroundResource(android.R.drawable.list_selector_background);
-            quiet.setMinHeight(dp(48));
-            Intent mute = RingService.quiet(this,store,id);
-            quiet.setOnClickListener(v->startService(mute));
-            options.addView(quiet,-2,-2);
-        } else snoozeLabel.setGravity(Gravity.CENTER);
+        quiet = new Button(this);
+        quiet.setAllCaps(false);
+        quiet.setText(store.tr("Utišaj","Silence"));
+        quiet.setTextColor(accent);
+        quiet.setTextSize(15);
+        quiet.setBackgroundResource(android.R.drawable.list_selector_background);
+        quiet.setMinHeight(dp(48));
+        Intent mute = RingService.quiet(this,store,id);
+        quiet.setOnClickListener(v->startService(mute));
+        options.addView(quiet,-2,-2);
         controls.addView(options,row(0));
         LinearLayout snooze = new LinearLayout(this);
         snooze.setGravity(Gravity.CENTER_VERTICAL);
@@ -206,7 +212,7 @@ public final class RingActivity extends Activity {
             if (mins>5) lp.setMarginStart(dp(8));
             snooze.addView(action(id,mins,mins+" min",panel,ink),lp);
         }
-        controls.addView(snooze,row(step.instruction.isEmpty()?10:0));
+        controls.addView(snooze,row(0));
         if (more) {
             String title = store.tr("Naslednji pregib čez ","Next fold in ")+store.interval(id)/60000+" min";
             controls.addView(action(id,-1,title,gold,0xff3e2723),row(16));

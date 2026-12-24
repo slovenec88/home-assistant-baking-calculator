@@ -18,9 +18,7 @@ public final class RingService extends Service {
     private ToneGenerator tone;
     private AudioFocusRequest focus;
     private AlarmStore store;
-    private String current;
     private static final String QUIET = "bake.quiet";
-    private final Runnable resumeSound = this::sound;
 
     static Intent quiet(Context ctx, AlarmStore store, String id) {
         return new Intent(ctx,RingService.class).setAction(QUIET)
@@ -50,31 +48,22 @@ public final class RingService extends Service {
             .setSmallIcon(R.drawable.timer).setContentTitle(store.title(id))
             .setContentText(store.label(id)+(count>1 ? "   ·   +"+(count-1) : ""))
             .setCategory(Notification.CATEGORY_ALARM).setVisibility(Notification.VISIBILITY_PUBLIC)
-            .setOngoing(true).setContentIntent(open).setFullScreenIntent(open,true)
-            .addAction(button(id,5,store.tr("Dremež 5 min","Snooze 5 min")));
+            .setOngoing(true).setContentIntent(open)
+            .addAction(button(id,5,store.tr("Opomni čez 5 min","Remind in 5 min")));
+        if (store.muted(id)) n.setOnlyAlertOnce(true).setSubText(store.tr("Utišano","Silenced"));
+        else n.setFullScreenIntent(open,true);
         boolean more = store.round(id)<store.count(id);
         if (more) n.addAction(button(id,-1,store.tr("Naslednji pregib","Next fold")));
         return n.addAction(button(id,0,more?store.tr("Končaj pregibe","End folds"):store.tr("Ustavi","Stop"))).build();
     }
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         synchronized (AlarmStore.class) {
-            // Quiet only the displayed occurrence. A second alarm must stay audible.
-            if (intent!=null && QUIET.equals(intent.getAction()) && current!=null
-                    && current.equals(intent.getStringExtra("id")) && store.ringing(current)
-                    && store.end(current)==intent.getLongExtra("end",0)) {
-                boolean alone = true;
-                for (String id:store.ids()) {
-                    if (!current.equals(id) && (store.ringing(id) || store.due(id))) alone=false;
+            if (intent!=null && QUIET.equals(intent.getAction())) {
+                String id = intent.getStringExtra("id");
+                if (store.ringing(id) && store.end(id)==intent.getLongExtra("end",0)) {
+                    store.prefs.edit().putBoolean(id+".muted",true).commit();
                 }
-                if (alone) {
-                    silence();
-                    loop.postDelayed(resumeSound,60000);
-                    android.widget.Toast.makeText(this,store.tr("Utišano za eno minuto","Quiet for one minute"),0).show();
-                    return START_STICKY;
-                }
-                android.widget.Toast.makeText(this,store.tr("Zvonita vsaj dva časovnika","Multiple timers are ringing"),0).show();
-            }
-            if (intent != null && intent.hasExtra("minutes")) {
+            } else if (intent != null && intent.hasExtra("minutes")) {
                 String id = intent.getStringExtra("id");
                 if (store.ringing(id) && store.end(id)==intent.getLongExtra("end",0)) {
                     int mins = intent.getIntExtra("minutes",0);
@@ -82,7 +71,7 @@ public final class RingService extends Service {
                     else {
                         TimerPlan plan = new TimerPlan(store.round(id),store.count(id),store.interval(id));
                         if (!store.schedule(id,plan.delay(mins),plan.nextRound(mins),plan.count,plan.interval)) {
-                            android.widget.Toast.makeText(this,store.tr("Dremež ni nastavljen","Snooze failed"),1).show();
+                            android.widget.Toast.makeText(this,store.tr("Opomnika ni bilo mogoče nastaviti.","Could not set reminder."),1).show();
                         }
                     }
                 }
@@ -100,14 +89,15 @@ public final class RingService extends Service {
                 stopSelf();
                 return START_NOT_STICKY;
             }
-            boolean changed = !active.get(0).equals(current) || active.size()>1;
-            current = active.get(0);
+            String current = TimerPlan.foreground(active,store::muted);
             startForeground(NOTICE,notification(current,active.size()));
-            if (!wake.isHeld()) {
+            if (store.muted(current)) {
+                if (wake.isHeld()) {
+                    silence();
+                    wake.release();
+                }
+            } else if (!wake.isHeld()) {
                 wake.acquire();
-                sound();
-            } else if (changed && player==null && tone==null) {
-                loop.removeCallbacks(resumeSound);
                 sound();
             }
             return START_STICKY;

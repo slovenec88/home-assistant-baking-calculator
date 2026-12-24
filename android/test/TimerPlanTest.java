@@ -2,6 +2,17 @@ package io.github.slovenec88.bake;
 
 public class TimerPlanTest {
     public static void main(String[] args) {
+        java.util.List<String> active = new java.util.ArrayList<>();
+        java.util.Set<String> muted = new java.util.HashSet<>();
+        assert TimerPlan.foreground(active,muted::contains)==null;
+        active.add("fold:Rest");
+        muted.add("fold:Rest");
+        assert TimerPlan.foreground(active,muted::contains).equals("fold:Rest");
+        active.add("fold:Rest@2");
+        assert TimerPlan.foreground(active,muted::contains).equals("fold:Rest@2");
+        active.remove("fold:Rest@2");
+        assert TimerPlan.foreground(active,muted::contains).equals("fold:Rest");
+
         long now=1700000000000L, end=now+1800000;
         // New boot or unavailable boot counter retains the original wall deadline.
         assert TimerPlan.restore(end,2000000,8,9,now,9000)==end;

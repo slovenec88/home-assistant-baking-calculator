@@ -76,7 +76,6 @@
   #choices { grid-template-columns: 1fr !important; gap: 6px !important; }
   #choices .grp { grid-column: 1 / -1; }
   .in > div:first-child { display: flex; flex-wrap: wrap; align-items: center; align-self: start; gap: 2px 10px; }
-  .in .pre { margin-top: 0; }
   .num { min-height: 44px; }
   /* one-screen fit: Bread and Pizza share the phone height with the choice row and the recipe handle */
   main { gap: 6px !important; padding-top: 8px !important; }
@@ -111,7 +110,6 @@
   @media (prefers-color-scheme: dark) { :root:not([data-theme]) { --dough: #ffd54f; --on-dough: #3e2723; --crust: #ffd54f; --accent: #ffd54f; --on-accent: #3e2723; } }
   :focus-visible { outline-color: var(--ink) !important; }
   .in > div:first-child { display: block !important; }
-  .in .lab { margin-bottom: 4px; }
   .in .pre { gap: 8px !important; }
   .pre button { height: 38px !important; min-width: 64px; padding: 0 16px !important; font-size: 0.9375rem !important; }
   .ruler { height: 24px !important; margin-top: 2px !important; cursor: ew-resize; opacity: 0.7 !important; }
@@ -213,7 +211,6 @@
 #running progress::-webkit-progress-value { background:var(--accent); border-radius:5px }
 @media(max-height:810px) {
   body:has(#out[data-hero="3"]) #choices, body:has(#out[data-hero="3"]) #out { margin-top:0!important }
-  body:has(#out[data-hero="3"]) .in .lab { margin-bottom:0 }
   body:has(#out[data-hero="3"]) .in { row-gap:1px }
   body:has(#out[data-hero="3"]) .ruler { height:18px!important }
   body:has(#out[data-hero="3"]):has(#install-banner:not([hidden])) .ruler { height:12px!important }
@@ -227,7 +224,6 @@
   body:has(#out[data-hero="3"]) main { gap:4px!important }
 }
 @media(max-height:730px) {
-  .in .lab { margin-bottom:0 }
   #choices, #out { margin-top:0!important }
   #inputs .in { row-gap:1px }
   #inputs .in .ruler { height:12px!important }
@@ -266,7 +262,6 @@
 main.page > * {flex-shrink:0}
 @media (max-height:785px) {
   main.page:has(#install-banner:not([hidden])) #inputs .num {font-size:35px!important; min-height:36px!important}
-  main.page:has(#install-banner:not([hidden])) #inputs .lab {margin-bottom:0}
   main.page:has(#install-banner:not([hidden])) #inputs .ruler {height:13px!important}
   main.page:has(#install-banner:not([hidden])) {gap:4px!important}
 }
@@ -280,7 +275,6 @@ main.page > * {flex-shrink:0}
   main.page #inputs .ruler {height:19px!important}
 }
 @media (max-height:720px) {
-  main.page #inputs .in .lab {margin-bottom:0}
   main.page #inputs .num {font-size:36px!important; min-height:35px!important}
   main.page #inputs .ruler {height:13px!important}
 }
@@ -419,7 +413,6 @@ main.page {padding-top:2px!important}
 @media(max-height:840px) {
  main.page #choices,main.page #out {margin-top:0!important}
  main.page #inputs .in {row-gap:1px;padding-top:4px!important}
- main.page #inputs .lab {margin-bottom:0}
  main.page #inputs .ruler {height:16px!important}
 }
 @media(max-height:780px) {
@@ -547,7 +540,8 @@ main.page {padding-top:2px!important}
  #calculator #choices:has(.grp:nth-child(2)) {gap:4px!important}
 }
 @media(max-height:610px){
- #calculator {gap:5px}
+ #calculator,#amounts {gap:4px}
+ .in .pre {margin-top:3px}
  #calculator #inputs,#calculator #out {gap:6px!important}
  #calculator #out .cell {padding:4px 8px!important}
  #calculator #out .cell b,#calculator #out[data-hero="3"] .sm b {font-size:21px!important}
@@ -1030,7 +1024,7 @@ Dough.recipes = (() => {
 <script>
 /* Bake: language, theme and version. Settings live in this browser only. */
 window.BK = (() => {
-  const VERSION = "1.18.2";
+  const VERSION = "1.19.2";
   const SL = {
     "Bread": "Kruh", "Pizza": "Pica", "Recipes": "Recepti", "Flour": "Moka", "Hydration": "Hidracija", "Starter": "Droži", "Dough balls": "Hlebčki",
     "Yeast": "Kvas", "Instant yeast": "Kvas", "Leavening": "Vzhajalno sredstvo", "Proofing": "Čas priprave", "Sourdough": "Droži",

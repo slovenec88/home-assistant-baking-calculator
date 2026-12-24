@@ -76,6 +76,7 @@ public final class RingActivity extends Activity {
 
     private void show(String id) {
         displayed = id;
+        RingStep step = store.step(id);
         boolean dark = store.dark();
         boolean more = store.round(id)<store.count(id);
         boolean compact = getResources().getConfiguration().screenHeightDp < (more?770:680);
@@ -88,7 +89,10 @@ public final class RingActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.setBackgroundColor(bg);
-        scroll.setOnApplyWindowInsetsListener((v,insets)->{
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(bg);
+        root.setOnApplyWindowInsetsListener((v,insets)->{
             int side = dp(20);
             int extra = dp(Math.max(0,(getResources().getConfiguration().screenWidthDp-500)/2));
             v.setPadding(insets.getSystemWindowInsetLeft()+side+extra,
@@ -101,6 +105,14 @@ public final class RingActivity extends Activity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
         scroll.addView(box);
+        LinearLayout controls = new LinearLayout(this);
+        controls.setOrientation(LinearLayout.VERTICAL);
+        controls.setPadding(0,dp(8),0,0);
+        // Keep dismiss within reach. In very short windows let the entire page scroll.
+        boolean pin = getResources().getConfiguration().screenHeightDp >=
+            470 * Math.max(1f,getResources().getConfiguration().fontScale);
+        root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        if (pin) root.addView(controls,row(0));
 
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
@@ -132,26 +144,61 @@ public final class RingActivity extends Activity {
 
         // Weighted gaps use spare space on tall screens and collapse before scrolling.
         box.addView(new Space(this),new LinearLayout.LayoutParams(1,dp(12),1));
-        int mark = dp(compact?92:more?150:180);
+        boolean demo = step.clip!=null;
+        int mark = dp(demo ? 68 : compact ? 96 : 146);
         ImageView dough = new ImageView(this);
         dough.setImageResource(R.drawable.waiting_dough);
-        box.addView(dough,mark,mark);
-        TextClock clock = new TextClock(this);
-        clock.setGravity(Gravity.CENTER);
-        clock.setTypeface(Typeface.create("sans-serif-light",Typeface.NORMAL));
-        clock.setTextColor(ink);
-        clock.setIncludeFontPadding(false);
-        clock.setLetterSpacing(-.05f);
-        clock.setSingleLine();
-        clock.setHorizontallyScrolling(false);
-        int size = compact?72:96;
-        clock.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,size);
-        clock.setAutoSizeTextTypeUniformWithConfiguration(30,size,1,android.util.TypedValue.COMPLEX_UNIT_DIP);
-        box.addView(clock,row(compact?2:12));
-        box.addView(line(store.label(id),compact?24:28,ink,true),row(6));
-        box.addView(new Space(this),new LinearLayout.LayoutParams(1,dp(24),1.25f));
+        LinearLayout heading = new LinearLayout(this);
+        heading.setGravity(Gravity.CENTER);
+        heading.setOrientation(demo ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        heading.addView(dough,mark,mark);
+        heading.addView(line(step.title,compact?26:30,ink,true),-2,-2);
+        box.addView(heading,row(0));
+        if (demo) {
+            MethodVideo video = new MethodVideo(this,step.clip);
+            int width = dp(Math.min(compact?288:380,
+                Math.max(1,getResources().getConfiguration().screenWidthDp-40)));
+            LinearLayout.LayoutParams videoParams = row(10);
+            videoParams.width = width;
+            videoParams.height = Math.round(width*240f/576);
+            video.setOutlineProvider(new ViewOutlineProvider() {
+                @Override public void getOutline(View view, Outline outline) {
+                    outline.setRoundRect(0,0,view.getWidth(),view.getHeight(),dp(18));
+                }
+            });
+            video.setClipToOutline(true);
+            box.addView(video,videoParams);
+        }
+        if (!step.instruction.isEmpty()) {
+            TextView detail = line(step.instruction,17,ink,false);
+            detail.setLineSpacing(dp(2),1);
+            box.addView(detail,row(12));
+        }
+        if (!step.next.isEmpty()) {
+            box.addView(line(store.tr("Sledi","Next"),15,accent,true),row(compact?14:22));
+            box.addView(line(step.next,16,secondary,false),row(4));
+        }
+        box.addView(new Space(this),new LinearLayout.LayoutParams(1,dp(10),1));
+        if (!pin) box.addView(controls,row(0));
 
-        box.addView(line(store.tr("Dremež","Snooze"),15,secondary,false),row(0));
+        LinearLayout options = new LinearLayout(this);
+        options.setGravity(Gravity.CENTER_VERTICAL);
+        TextView snoozeLabel = line(store.tr("Dremež","Snooze"),15,secondary,false);
+        snoozeLabel.setGravity(Gravity.START);
+        options.addView(snoozeLabel,new LinearLayout.LayoutParams(0,-2,1));
+        if (!step.instruction.isEmpty()) {
+            Button quiet = new Button(this);
+            quiet.setAllCaps(false);
+            quiet.setText(store.tr("Utišaj za 1 min","Silence for 1 min"));
+            quiet.setTextColor(accent);
+            quiet.setTextSize(15);
+            quiet.setBackgroundResource(android.R.drawable.list_selector_background);
+            quiet.setMinHeight(dp(48));
+            Intent mute = RingService.quiet(this,store,id);
+            quiet.setOnClickListener(v->startService(mute));
+            options.addView(quiet,-2,-2);
+        } else snoozeLabel.setGravity(Gravity.CENTER);
+        controls.addView(options,row(0));
         LinearLayout snooze = new LinearLayout(this);
         snooze.setGravity(Gravity.CENTER_VERTICAL);
         for (int mins:new int[]{5,10,15}) {
@@ -159,13 +206,13 @@ public final class RingActivity extends Activity {
             if (mins>5) lp.setMarginStart(dp(8));
             snooze.addView(action(id,mins,mins+" min",panel,ink),lp);
         }
-        box.addView(snooze,row(10));
+        controls.addView(snooze,row(step.instruction.isEmpty()?10:0));
         if (more) {
             String title = store.tr("Naslednji pregib čez ","Next fold in ")+store.interval(id)/60000+" min";
-            box.addView(action(id,-1,title,gold,0xff3e2723),row(16));
+            controls.addView(action(id,-1,title,gold,0xff3e2723),row(16));
         }
-        box.addView(action(id,0,more?store.tr("Končaj pregibe","End folds"):store.tr("Ustavi alarm","Stop alarm"),
+        controls.addView(action(id,0,more?store.tr("Končaj pregibe","End folds"):store.tr("V redu","OK"),
             more?bg:gold,more?ink:0xff3e2723),row(more?4:16));
-        setContentView(scroll);
+        setContentView(root);
     }
 }

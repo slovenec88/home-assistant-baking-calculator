@@ -70,17 +70,22 @@ final class AlarmStore {
             default: return tr("Preizkus alarma","Test alarm");
         }
     }
-    String label(String id) {
-        switch(phase(id)) {
-            case "step:Autolyse": return tr("Avtoliza je končana","Autolyse finished");
-            case "step:Proof": return tr("Preveri testo","Check the dough");
-            case "step:Bake": return tr("Preveri pečico","Check the oven");
-            case "fold:Rest": return tr("Prepogni testo", "Fold the dough");
-            case "step:Rest": return tr("Konec počitka testa", "Dough rest finished");
-            case "step:Chill": return tr("Vzemi testo iz hladilnika", "Take the dough out of the fridge");
-            default: return tr("Preizkus alarma", "Test alarm");
+    RingStep step(String id) {
+        String mode = "";
+        JSONObject pizza = null;
+        String snapshot = prefs.getString(id+".recipe","");
+        if (!snapshot.isEmpty()) {
+            try {
+                JSONObject recipe = new JSONObject(snapshot);
+                mode = recipe.optString("mode");
+                pizza = recipe.optJSONObject("pizza");
+            } catch (org.json.JSONException ignored) { /* Use generic copy for legacy timers. */ }
         }
+        return RingStep.forTimer(phase(id),sl(),mode,
+            pizza!=null && "sourdough".equals(pizza.optString("yeastType")),
+            pizza!=null && "nextDay".equals(pizza.optString("proof")),round(id)<count(id));
     }
+    String label(String id) { return step(id).title; }
     boolean exact() { return Build.VERSION.SDK_INT < 31 || manager.canScheduleExactAlarms(); }
     boolean enabled() {
         return notices.areNotificationsEnabled() && notices.getNotificationChannel(CHANNEL).getImportance() >= NotificationManager.IMPORTANCE_HIGH;

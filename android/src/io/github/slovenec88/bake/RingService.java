@@ -19,6 +19,13 @@ public final class RingService extends Service {
     private AudioFocusRequest focus;
     private AlarmStore store;
     private String current;
+    private static final String QUIET = "bake.quiet";
+    private final Runnable resumeSound = this::sound;
+
+    static Intent quiet(Context ctx, AlarmStore store, String id) {
+        return new Intent(ctx,RingService.class).setAction(QUIET)
+            .putExtra("id",id).putExtra("end",store.end(id));
+    }
 
     @Override public IBinder onBind(Intent intent) { return null; }
     @Override public void onCreate() {
@@ -51,6 +58,22 @@ public final class RingService extends Service {
     }
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         synchronized (AlarmStore.class) {
+            // Quiet only the displayed occurrence. A second alarm must stay audible.
+            if (intent!=null && QUIET.equals(intent.getAction()) && current!=null
+                    && current.equals(intent.getStringExtra("id")) && store.ringing(current)
+                    && store.end(current)==intent.getLongExtra("end",0)) {
+                boolean alone = true;
+                for (String id:store.ids()) {
+                    if (!current.equals(id) && (store.ringing(id) || store.due(id))) alone=false;
+                }
+                if (alone) {
+                    silence();
+                    loop.postDelayed(resumeSound,60000);
+                    android.widget.Toast.makeText(this,store.tr("Utišano za eno minuto","Quiet for one minute"),0).show();
+                    return START_STICKY;
+                }
+                android.widget.Toast.makeText(this,store.tr("Zvonita vsaj dva časovnika","Multiple timers are ringing"),0).show();
+            }
             if (intent != null && intent.hasExtra("minutes")) {
                 String id = intent.getStringExtra("id");
                 if (store.ringing(id) && store.end(id)==intent.getLongExtra("end",0)) {
@@ -77,15 +100,23 @@ public final class RingService extends Service {
                 stopSelf();
                 return START_NOT_STICKY;
             }
+            boolean changed = !active.get(0).equals(current) || active.size()>1;
             current = active.get(0);
             startForeground(NOTICE,notification(current,active.size()));
             if (!wake.isHeld()) {
                 wake.acquire();
-                vibrator.vibrate(VibrationEffect.createWaveform(new long[]{0,600,350,600,1050},0),AUDIO);
-                play();
+                sound();
+            } else if (changed && player==null && tone==null) {
+                loop.removeCallbacks(resumeSound);
+                sound();
             }
             return START_STICKY;
         }
+    }
+
+    private void sound() {
+        vibrator.vibrate(VibrationEffect.createWaveform(new long[]{0,600,350,600,1050},0),AUDIO);
+        play();
     }
 
     private void play() {
@@ -122,12 +153,19 @@ public final class RingService extends Service {
             }
         });
     }
-    @Override public void onDestroy() {
+    private void silence() {
         loop.removeCallbacksAndMessages(null);
         if (player!=null) player.release();
         if (tone!=null) tone.release();
         if (focus!=null) getSystemService(AudioManager.class).abandonAudioFocusRequest(focus);
         vibrator.cancel();
+        player=null;
+        tone=null;
+        focus=null;
+    }
+
+    @Override public void onDestroy() {
+        silence();
         if (wake.isHeld()) wake.release();
         super.onDestroy();
     }

@@ -444,14 +444,6 @@ main.page {padding-top:2px!important}
 #guided:after,#running .resume:after {content:"";width:7px;height:7px;border-top:2px solid;border-right:2px solid;transform:rotate(45deg);margin-right:3px}
 #plan [aria-current=step] svg {background:var(--accent);color:var(--on-accent)}
 #plan [aria-current=step] b {text-decoration:underline;text-underline-offset:3px}
-@media(min-height:781px) and (max-height:910px){
- main#dough.page {gap:6px!important}
- main#dough.page #choices, main#dough.page #out {margin-top:0!important}
- main#dough.page #inputs .in {padding-top:5px!important;row-gap:2px!important}
- main#dough.page #inputs .ruler {height:18px!important}
- main#dough.page #inputs .num {font-size:44px!important;min-height:44px!important}
- main#dough.page #inputs .pre button {height:33px!important}
-}
 #timersheet.walk {min-height:min(640px,76dvh)}
 #timersheet.walk[open] {display:flex;flex-direction:column}
 #timersheet.walk > * {flex:none}
@@ -496,41 +488,8 @@ main.page {padding-top:2px!important}
 #timersheet .walk-nav .walk-status {color:var(--ink);font-size:16px}
 #timersheet .walk-body .discard {background:transparent;color:var(--subtle);font-size:14px;display:block;margin:10px auto}
 #ingredients-title small {color:var(--subtle);font-size:13px;font-weight:500;letter-spacing:0}
-@media(min-height:911px) {
- main#dough.page {gap:6px!important}
-}
 @media(max-height:820px) {
- main#dough.page {gap:4px!important}
- main#dough.page #inputs .in {padding-top:4px!important;row-gap:1px!important}
- main#dough.page #inputs .ruler {height:15px!important}
- main#dough.page #inputs .num {font-size:38px!important; min-height:36px!important}
- main#dough.page #out .cell {padding-block:5px!important}
- #plan button {gap:1px}
  #timersheet .walk-body p {font-size:16px}
-}
-@media(max-height:780px) {
- main#dough.page #inputs .ruler {height:12px!important}
- main#dough.page #inputs .num {min-height:34px!important;font-size:36px!important}
- main#dough.page #out .cell {padding-block:4px!important}
- #plan svg {width:31px;height:31px}
- #plan li:not(:last-child)::after {top:15px}
-}
-@media(max-height:900px) {
- main#dough.page:has(#install-banner:not([hidden])) {gap:4px!important}
- main#dough.page:has(#install-banner:not([hidden])) #inputs .num {min-height:35px!important;font-size:36px!important}
- main#dough.page:has(#install-banner:not([hidden])) #inputs .ruler {height:13px!important}
- main#dough.page:has(#install-banner:not([hidden])) #inputs .in {padding-top:4px!important;row-gap:1px!important}
- main#dough.page:has(#install-banner:not([hidden])) #out .cell {padding-block:5px!important}
-}
-@media(max-height:870px){
- main#dough.page:has(#out[data-hero="3"]) {gap:4px!important}
- main#dough.page #out[data-hero="3"] .cell {padding-block:4px!important}
- main#dough.page:has(#out[data-hero="3"]) #inputs .num {min-height:36px!important;font-size:38px!important}
- main#dough.page:has(#out[data-hero="3"]) #inputs .ruler {height:13px!important}
-}
-@media(min-height:901px){
- main#dough.page:has(#install-banner:not([hidden])) #inputs .num {min-height:42px!important;font-size:42px!important}
- main#dough.page:has(#install-banner:not([hidden])) #inputs .ruler {height:18px!important}
 }
 #timersheet .saved-bake {padding:16px;margin:12px 0;background:var(--panel);border-radius:18px}
 #timersheet .new-bake {padding:10px 5px 0}
@@ -1005,7 +964,7 @@ Dough.recipes = (() => {
 <script>
 /* Bake: language, theme and version. Settings live in this browser only. */
 window.BK = (() => {
-  const VERSION = "1.18.0";
+  const VERSION = "1.18.1";
   const SL = {
     "Bread": "Kruh", "Pizza": "Pica", "Recipes": "Recepti", "Flour": "Moka", "Hydration": "Hidracija", "Starter": "Droži", "Dough balls": "Hlebčki",
     "Yeast": "Kvas", "Instant yeast": "Kvas", "Leavening": "Vzhajalno sredstvo", "Proofing": "Čas priprave", "Sourdough": "Droži",

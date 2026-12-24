@@ -13,13 +13,21 @@ function methodClip(scene,l) {
   button.prepend(video);
   button.onclick=()=>{
     if(!video.src)return;
+    visible.disconnect();
     video.currentTime=0;
     video.play().catch(()=>{});
   };
   const sheet=document.getElementById("timersheet");
   let url;
+  // A recipe can contain several clips well below the visible ingredients.
+  const visible=new IntersectionObserver(([entry])=>{
+    if(entry.intersectionRatio<0.4 || !sheet.open || !button.isConnected)return;
+    visible.disconnect();
+    video.play().catch(()=>{});
+  },{root:sheet,threshold:0.4});
   function release(){
     observer.disconnect();
+    visible.disconnect();
     sheet.removeEventListener("close",release);
     video.pause();
     if(url)URL.revokeObjectURL(url);
@@ -34,7 +42,7 @@ function methodClip(scene,l) {
   }).then(blob=>{
     if(!button.isConnected||!sheet.open)return;
     video.src=url=URL.createObjectURL(blob);
-    video.play().catch(()=>{});
+    visible.observe(button);
   }).catch(()=>{button.hidden=true;release()});
   return button;
 }

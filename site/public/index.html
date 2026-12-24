@@ -322,7 +322,7 @@ main.page { min-height:0; padding-bottom:10px!important }
 #running .active { background:var(--panel); padding:15px; border-radius:19px; margin:10px 0 }
 #running button {font:inherit; font-weight:600; padding:0 10px; min-height:44px; border:none; border-radius:13px; color:inherit}
 #running .active .details {flex-wrap:wrap;gap:4px 10px}
-#running .active .label { flex:1; min-width:115px; font-size:17px }
+#running .active .label { flex:1; min-width:0; overflow-wrap:anywhere; font-size:17px }
 #running .active .details output { font-size:clamp(20px,6.1vw,26px); font-weight:600 }
 #running .active .details small {font-size:13px; font-weight:400}
 #running .composition {color:var(--subtle)}
@@ -346,6 +346,7 @@ main.page { min-height:0; padding-bottom:10px!important }
  mask-image:linear-gradient(90deg,transparent,#000 15% 85%,transparent) }
 #timersheet .scale::after { content:""; position:absolute; bottom:0; left:50%; width:3px; height:34px; background:var(--accent);border-radius:3px }
 #timersheet .digits {margin:4px 0 0}
+#timersheet .dough-context b {display:block;font-size:18px;color:var(--ink);overflow-wrap:anywhere;margin-bottom:4px}
 #timersheet .dough-context {font-size:13px;line-height:1.35}
 @media(max-width:350px){#rail .running svg{display:none} #running .active {padding:12px}}
 </style>
@@ -1066,7 +1067,7 @@ Dough.recipes = (() => {
 <script>
 /* Bake: language, theme and version. Settings live in this browser only. */
 window.BK = (() => {
-  const VERSION = "1.22.0";
+  const VERSION = "1.22.1";
   const SL = {
     "View recipe":"Prikaži recept","Recipe":"Recept","Started":"Začetek","Other timers":"Drugi časovniki",
     "Display":"Prikaz","Baking":"Peka","Weight":"Teža","Temperature":"Temperatura","Sliders":"Drsniki",
@@ -1682,10 +1683,11 @@ const BakePages = (() => {
   }
   const link=document.querySelector("#recipe-link");
   function identity() {
-    link.disabled=!document.querySelector("#timer-page").inert;
+    const page=pages.findIndex(p=>!p.inert);
+    link.disabled=page>=2;
     if(link.disabled){
       link.className="saved";
-      link.querySelector("b").textContent=tabs[2].querySelector("b").textContent;
+      link.querySelector("b").textContent=tabs[page].querySelector("b").textContent;
       link.querySelector("small").textContent="";
       link.removeAttribute("aria-label");link.title="";return;
     }
@@ -1908,11 +1910,14 @@ function removable(row,name,guided,remove) {
   // and fermentation stages. Timer deadlines stay in the regular alarm store.
   const walkKey="bake:guided:v1";
   let walks=[],walk=null,canSave=true;
-  try {
-    const saved=JSON.parse(localStorage.getItem(walkKey)||"[]");
-    walks=saved.filter(w=>w?.snap?.[w.snap.mode] && Array.isArray(w.checked) &&
+  function readWalks(){
+    try {
+      const saved=JSON.parse(localStorage.getItem(walkKey)||"[]");
+      return saved.filter(w=>w?.snap?.[w.snap.mode] && Array.isArray(w.checked) &&
       Array.isArray(w.model?.parts) && Array.isArray(w.model.timeline) && Number.isInteger(w.index));
-  } catch {}
+    } catch {return []}
+  }
+  walks=readWalks();
   const workingModel=()=>walk?walk.model:Dough.model();
   const workingSnap=()=>walk?walk.snap:BakePages.snapshot();
   const walkName=w=>w.name||BakePages.type(w.snap);
@@ -1946,12 +1951,12 @@ function removable(row,name,guided,remove) {
     keepWalk();
     dismiss();
   }
-  function walkStep(index){
+  function walkStep(index,persist=true){
     selected=null;
     const steps=planSteps(walk.model);
     index=Math.max(0,Math.min(index,steps.length));
     walk.index=index;
-    keepWalk();
+    if(persist)keepWalk();
     const step=steps[index-1],last=index===steps.length;
     const name=walkName(walk);
     const head=line(H("div",{},H("b",{text:name}),H("small",{text:BakePages.describe(walk.snap)})),
@@ -2201,7 +2206,7 @@ function removable(row,name,guided,remove) {
   function begin(id) {
     openSheet();
     sheet.classList.remove("walk");
-    matching=walk?(walk.name?[walk.name]:[]):Dough.recipes.matchingNames();
+    matching=walk?[walkName(walk)]:Dough.recipes.matchingNames();
     draft=matching[0]||"";
     allSteps=false;
     const steps=suggestedSteps();
@@ -2210,7 +2215,7 @@ function removable(row,name,guided,remove) {
   function create(id,total,count) {
     let key=id, n=1;
     while (find(key)) key=id+"@"+(++n);
-    let batch=draft.trim();
+    let batch=walk?walkName(walk):draft.trim();
     const matches=list.filter(t=>phase(t.id)===id && Dough.recipes.matches(recipeOf(t),workingSnap()));
     const base=batch||BakePages.type(workingSnap());
     let suffix=2;
@@ -2412,16 +2417,22 @@ function removable(row,name,guided,remove) {
     if(walk)header.prepend(btn("‹ "+l("Vodena peka","Guided bake"),()=>walkStep(walk.index),{class:"guide-back"}));
     header.classList.add("sheet-head");
     sheet.replaceChildren(header);
-    const placeholder=l("Ime testa (neobvezno)","Batch name (optional)");
-    const input=H("input",{class:"batch",maxlength:40,placeholder,"aria-label":placeholder,value:draft,oninput:e=>draft=e.target.value});
     const snap=workingSnap();
-    sheet.append(H("div",{class:"dough-context",text:BakePages.type(snap)+" · "+BakePages.describe(snap)}),input);
-    const recent=H("div",{class:"recent"});
-    const names=new Set([...matching,...ordered().filter(t=>Dough.recipes.matches(recipeOf(t),snap)).map(t=>t.batch).filter(Boolean)]);
-    if (names.size>1 || !matching.length) for (const batch of names) {
-      recent.append(btn(batch,()=>{input.value=draft=batch}));
+    const context=H("div",{class:"dough-context"});
+    if(walk)context.append(H("b",{text:walkName(walk)}));
+    context.append(BakePages.type(snap)+" · "+BakePages.describe(snap));
+    sheet.append(context);
+    if(!walk){
+      const placeholder=l("Ime testa (neobvezno)","Batch name (optional)");
+      const input=H("input",{class:"batch",maxlength:40,placeholder,"aria-label":placeholder,value:draft,oninput:e=>draft=e.target.value});
+      sheet.append(input);
+      const recent=H("div",{class:"recent"});
+      const names=new Set([...matching,...ordered().filter(t=>!recipeOf(t)?.bakeId && Dough.recipes.matches(recipeOf(t),snap)).map(t=>t.batch).filter(Boolean)]);
+      if (names.size>1 || !matching.length) for (const batch of names) {
+        recent.append(btn(batch,()=>{input.value=draft=batch}));
+      }
+      if (recent.children.length) sheet.append(recent);
     }
-    if (recent.children.length) sheet.append(recent);
     const choices=H("div",{class:"phases"});
     const suggested=suggestedSteps();
     const extra=Object.keys(phases).filter(id=>!suggested.includes(id));
@@ -2480,9 +2491,11 @@ function removable(row,name,guided,remove) {
     }
     const done=list.find(x=>x.done);
     const banner=$("#tdone");
-    if (done && banner.dataset.timer!==done.id) {
-      banner.dataset.timer=done.id;
-      banner.replaceChildren(H("strong",{text:name(done)}),btn(l("Odpri časovnike","View timers"),()=>show()));
+    const key=done?JSON.stringify([done.id,name(done),BK.lang]):"";
+    if (banner.dataset.timer!==key) {
+      banner.dataset.timer=key;
+      if(!done)banner.replaceChildren();
+      else banner.replaceChildren(H("strong",{text:name(done)}),btn(l("Odpri časovnike","View timers"),()=>show()));
     }
     banner.hidden=!done || !$("#timer-page").inert;
     if (changed) overview();
@@ -2578,7 +2591,22 @@ function removable(row,name,guided,remove) {
 
   walkLabels();
   BK.onChange(()=>{walkLabels();render();paint()});
-  addEventListener("storage",e=>{if (!phone && e.key===KEY) {list=read();tick();render()}});
+  addEventListener("storage",e=>{
+    if(!phone && e.key===KEY){list=read();tick();overview()}
+    if(e.key!==walkKey || !canSave)return;
+    walks=readWalks();
+    if(walk){
+      const updated=walks.find(w=>w.id===walk.id);
+      if(!updated){walk=null;dismiss()}
+      else {
+        const changed=walk.index!==updated.index || JSON.stringify(walk.checked)!==JSON.stringify(updated.checked);
+        Object.assign(walk,updated);
+        walks[walks.indexOf(updated)]=walk;
+        if(changed && sheet.open && !selected && !closing)walkStep(walk.index,false);
+      }
+    }
+    overview();
+  });
   document.addEventListener("visibilitychange",()=>{if (!document.hidden) tick()});
   function incoming() {
     if (location.hash==="#timers") {history.replaceState(null,"",location.pathname);if(sheet.open)dismiss();show()}

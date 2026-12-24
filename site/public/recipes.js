@@ -14,18 +14,25 @@ const BakeRecipes = (() => {
     b.onclick = action;
     return b;
   };
+  // Text only. Reject markup, control characters and direction overrides.
+  // Keep the encoder and both import paths on the same name rules.
+  function validName(name) {
+    return name.length<=40 && !/[<>\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069\ufeff]/.test(name);
+  }
   function encode(s,name) {
     const p = s[s.mode];
     const parts = s.mode === "pizza"
       ? ["p",p.balls,p.hydration,p.yeastType,p.proof,p.instantYeastPct[p.proof]]
       : s.mode === "instant" ? ["i",p.flour,p.hydration] : ["s",p.flour,p.hydration,p.starterPct];
-    return prefix + parts.join(",") + (name ? "&n="+encodeURIComponent(name.slice(0,40).replace(/[\uD800-\uDBFF]$/,"")) : "");
+    if (!validName(name)) throw Error();
+    return prefix + parts.join(",") + (name ? "&n="+encodeURIComponent(name) : "");
   }
   function decode(url) {
-    if (!url.startsWith(prefix) || url.length > 800) throw Error();
-    const [data, title="", ...extra] = url.slice(prefix.length).split("&n=");
-    const name = decodeURIComponent(title);
-    if (extra.length || name.length>40 || /[\x00-\x1f]/.test(name)) throw Error();
+    if (url.length>800 || !url.startsWith(prefix)) throw Error();
+    const [data, title, ...extra] = url.slice(prefix.length).split("&n=");
+    if (extra.length || (title!==undefined && !/^(?:[a-zA-Z0-9_.!~*'()-]|%[0-9a-fA-F]{2})+$/.test(title))) throw Error();
+    const name = decodeURIComponent(title || "");
+    if (!validName(name)) throw Error();
     const fields = data.split(",");
     const [kind,,,yeastType,proof] = fields;
     function number(i,key) {
@@ -84,7 +91,10 @@ const BakeRecipes = (() => {
     return field;
   }
   function share(s,name="") {
-    const url = encode(s,name), field = linkField(url);
+    let url;
+    try { url = encode(s,name); }
+    catch { show(tr("Neveljavna povezava","Invalid link"),[],[]); return; }
+    const field = linkField(url);
     field.hidden = true;
     const copy = button(tr("Kopiraj povezavo","Copy link"),async()=>{
       try {
@@ -136,7 +146,7 @@ const BakeRecipes = (() => {
   }
   function incoming() {
     if (!location.hash.startsWith("#r1=")) return;
-    const link = prefix + location.hash.slice(4);
+    const link = location.hash.length<=800 ? prefix + location.hash.slice(4) : "";
     history.replaceState(null,"",location.pathname + location.search);
     preview(link);
   }

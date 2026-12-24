@@ -13,7 +13,8 @@ cp "$web/languages.js" "$web/qr.js" "$web/qr-license.txt" "$web/recipes.js" "$we
 cp -r "$web/method" "$web/fonts" "$web/icons" "$out/assets/"
 version=$(sed -nE 's/.*android:versionName="([^"]+)".*/\1/p' AndroidManifest.xml)
 test -n "$version"
-sed "s/const VERSION = .*;/const VERSION = \"$version\";/" "$web/index.html" > "$out/assets/index.html"
+sed "s/const VERSION = .*;/const VERSION = \"$version\";/" "$web/app.js" > "$out/assets/app.js"
+cp "$web/index.html" "$out/assets/"
 cp -r res/. "$out/res/"
 "$tools/aapt2" compile --dir "$out/res" -o "$out/resources.zip"
 "$tools/aapt2" link -I "$api" --manifest AndroidManifest.xml --java "$out/generated" -A "$out/assets" -o "$out/app.apk" "$out/resources.zip"

@@ -8,7 +8,8 @@ The browser app runs from static files in [public](public/). There is no server-
 
 Run `python3 -m http.server 8000 --directory site/public` from the repository root. Open [localhost:8000](http://localhost:8000/). Use a separate browser profile if you want to test first-run behaviour without changing saved recipes.
 
-- [index.html](public/index.html) contains the dough calculations, guided bakes, timers and settings.
+- [index.html](public/index.html) sets the content security policy. Keep scripts in local files.
+- [app.js](public/app.js) contains the dough calculations, guided bakes, timers and settings.
 - [recipes.js](public/recipes.js) encodes, previews and imports shared recipes.
 - [method.js](public/method.js) plays the short demonstrations in [method](public/method/).
 - [languages.js](public/languages.js) contains the five additional translations shared with Android. English and Slovenian are defined alongside the interface.
@@ -25,3 +26,5 @@ npx wrangler deploy
 ```
 
 After deployment, check the calculator, a guided step and a saved recipe. Reload offline after the service worker has finished installing.
+
+With the local server running and playwright-core installed, run `node --test site/tests/import.cjs` from the repository root. Set `CHROMIUM` to a local Chromium executable if needed.

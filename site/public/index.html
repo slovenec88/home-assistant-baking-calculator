@@ -136,7 +136,7 @@
   @font-face { font-family: "Atkinson Hyperlegible Next"; font-style: normal; font-weight: 200 800; font-display: swap; src: url(/fonts/atkinson-hyperlegible-next-latin-ext.woff2) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
   @font-face { font-family: "Atkinson Hyperlegible Next"; font-style: normal; font-weight: 200 800; font-display: swap; src: url(/fonts/atkinson-hyperlegible-next-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
   body, button, input, .dough-sr, .dough-sr * { font-family: "Atkinson Hyperlegible Next", system-ui, sans-serif !important; }
-  body *, .num, #out .cell b, #plan small { font-variant-numeric: normal !important; }   /* this face has very wide tabular figures; its normal ones fit the cards */
+  body *, .num, #out .cell b { font-variant-numeric: normal !important; }   /* this face has very wide tabular figures; its normal ones fit the cards */
   /* pizza: water, leavening and flour are the three big cards; salt and total stack beside the flour */
   #out .cell.hero:not(.sm) b { white-space: nowrap; }
   #out[data-hero="3"] .cell[data-id="flour"] { grid-row: span 2; align-content: center; }
@@ -319,7 +319,6 @@ main.page { min-height:0; padding-bottom:10px!important }
 #dlist li span {color:var(--subtle);margin:3px 0}
 #dlist .empty { color:var(--subtle);background:transparent }
 #dlist button { font-size:14px }
-#dlist .when {display:none}
 #running .active { background:var(--panel); padding:15px; border-radius:19px; margin:10px 0 }
 #running button {font:inherit; font-weight:600; padding:0 10px; min-height:44px; border:none; border-radius:13px; color:inherit}
 #running .active .details {flex-wrap:wrap;gap:4px 10px}
@@ -327,28 +326,15 @@ main.page { min-height:0; padding-bottom:10px!important }
 #running .active .details output { font-size:clamp(20px,6.1vw,26px); font-weight:600 }
 #running .active .details small {font-size:13px; font-weight:400}
 #running .composition {color:var(--subtle)}
-#running .active.lead { background:var(--dough); color:var(--on-dough); padding:18px }
-#running .lead .label {flex-basis:100%}
-#running .lead .label b {font-size:20px}
-#running .lead .label small:not(.composition) {font-size:15px; font-weight:600}
-#running .lead .label small {opacity:1}
 #running .active .details .composition {font-size:13px;opacity:1}
-#running .active:not(.lead) .composition {width:100%;margin:1px 0 0;opacity:1}
-#running .active:not(.lead) .details::after {order:1}
-#running .active:not(.lead) .details>.composition {order:2}
+#running .active .composition {width:100%;margin:1px 0 0;opacity:1}
+#running .active .details::after {order:1}
+#running .active .details>.composition {order:2}
 #running .active .actions button {min-height:44px}
 #running .active .actions button:active {transform:scale(.97)}
 #running .label b {display:block}
 #running .active .details {cursor:pointer}
-#running .lead .details {cursor:default}
 #running .active .details .label small {text-wrap:pretty}
-#running .lead .details::after {display:none}
-#running .lead .composition {color:inherit; opacity:.83}
-#running .lead .details output { font-size:clamp(40px,13vw,60px); margin:4px 0 0; line-height:1.1; font-weight:500; letter-spacing:-.045em }
-#running .lead progress::-webkit-progress-bar {background:#9e681f42}
-#running .lead progress::-webkit-progress-value {background:#694425}
-#running .lead .actions button {background:#ffffff80}
-#running .lead .actions button:first-child {background:#37261c; color:#fff8e9}
 #running .add { background:var(--accent); color:var(--on-accent); width:100%; min-height:52px; font-size:17px }
 #running p {color:var(--subtle); font-size:14px; margin:14px 5px}
 #running .empty {background:var(--panel);padding:24px 12px;text-align:center;border-radius:20px;margin-bottom:12px}
@@ -377,21 +363,15 @@ main.page { min-height:0; padding-bottom:10px!important }
 #recipe-link.saved b {font-size:clamp(20px,6.6vw,27px)}
 #recipe-link.saved.long b {font-size:18px}
 #recipe-link.saved.longer b {font-size:15px}
+#recipe-link:disabled {opacity:1;color:inherit;cursor:default}
+#recipe-link:disabled .bookmark {display:none}
 #recipe-link:active {opacity:.7}
 .page {top:var(--head);padding-top:2px}
 main.page {padding-top:2px!important}
 #dsave {margin-top:0}
 #dlist li.current {box-shadow:inset 0 0 0 2px var(--accent)}
 #dlist li.current b:before {content:'✓';margin-right:7px;color:var(--crust)}
-#plan {display:flex;list-style:none;padding:0;margin:3px 0 0;isolation:isolate}
-#plan li {flex:1;min-width:0;position:relative}
-#plan li:not(:last-child)::after {content:"";position:absolute;top:17px;left:50%;width:100%;height:2px;background:var(--line);z-index:-1}
-#plan button {display:grid;justify-items:center;gap:3px;width:100%;padding:0 0 2px;border:0;background:none;color:var(--ink);font-size:13px}
-#plan svg,.guide-icon {width:36px;height:36px;padding:6px;border-radius:50%;background:var(--panel);stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-#plan button:active svg,#plan .run svg {background:var(--accent);color:var(--on-accent)}
-#plan small {color:var(--subtle);font-size:12px;white-space:nowrap;line-height:1.1}
-#plan .run small {color:var(--crust);font-weight:700}
-#plan[data-n="6"] :is(button,small) {font-size:clamp(10px,3vw,13px)}
+.guide-icon {width:36px;height:36px;padding:6px;border-radius:50%;background:var(--panel);stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #timersheet .guide {margin:9px 0;padding:0;list-style:none;display:grid;gap:6px}
 #timersheet .guide li {background:var(--panel);border-radius:16px;overflow:hidden}
 
@@ -405,9 +385,6 @@ main.page {padding-top:2px!important}
 #timersheet .guide .method-clip:not([hidden]) {display:block;position:relative;width:calc(100% - 24px);margin:0 12px 12px;padding:0;overflow:hidden;border-radius:12px;background:#1a1410;color:white;aspect-ratio:12/5}
 .method-clip video {display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .method-clip svg {position:absolute;right:9px;bottom:9px;width:19px;height:19px;filter:drop-shadow(0 1px 3px #000)}
-#timersheet .guide .guide-actions button+button {background:var(--dough);color:var(--on-dough)}
-#timersheet .guide .guide-actions {display:flex;gap:6px;margin:0 12px 12px}
-#timersheet .guide-actions button {flex:1;background:#39261d;color:#fff7e2}
 
 #timersheet .guide-back {font-size:14px}
 @media(max-height:840px) {
@@ -431,12 +408,9 @@ main.page {padding-top:2px!important}
  #recipe-link b {font-size:18px}
  #recipe-link small {font-size:11.5px}
 }
-/* Keep the quick method alongside the optional walk-through. */
+/* Guided baking */
 #dough .section-label {display:flex;align-items:center;justify-content:space-between;margin:1px 3px 0;font-size:17px;font-weight:700;letter-spacing:-.4px}
-#guided {display:flex;align-items:center;gap:7px;min-height:34px;margin:-5px 0;padding:0 3px;border:0;background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:600;letter-spacing:-.2px}
-#guided:after,#running .resume:after {content:"";width:7px;height:7px;border-top:2px solid;border-right:2px solid;transform:rotate(45deg);margin-right:3px}
-#plan [aria-current=step] svg {background:var(--accent);color:var(--on-accent)}
-#plan [aria-current=step] b {text-decoration:underline;text-underline-offset:3px}
+#running .resume:after {content:"";width:7px;height:7px;border-top:2px solid;border-right:2px solid;transform:rotate(45deg);margin-right:3px}
 #timersheet.walk {min-height:min(640px,76dvh)}
 #timersheet.walk[open] {display:flex;flex-direction:column}
 #timersheet.walk > * {flex:none}
@@ -480,19 +454,10 @@ main.page {padding-top:2px!important}
 #timersheet .walk-body p:last-of-type {margin-bottom:10px}
 #timersheet .walk-nav .walk-status {color:var(--ink);font-size:16px}
 #timersheet .walk-body .discard {background:transparent;color:var(--subtle);font-size:14px;display:block;margin:10px auto}
-#ingredients-title small {color:var(--subtle);font-size:13px;font-weight:500;letter-spacing:0}
 @media(max-height:820px) {
  #timersheet .walk-body p {font-size:16px}
 }
-#timersheet .saved-bake {padding:16px;margin:12px 0;background:var(--panel);border-radius:18px}
-#timersheet .new-bake {padding:10px 5px 0}
-#timersheet :is(.new-bake,.saved-bake) h3 {margin:0;font-size:19px;letter-spacing:-.4px;overflow-wrap:anywhere}
-#timersheet :is(.new-bake,.saved-bake) p {margin:4px 0 12px;text-align:left;color:var(--subtle)}
-#timersheet .saved-bake .line {margin-top:12px}
-#timersheet .saved-bake button {flex:1;min-height:50px;height:auto;padding:6px 4px;font-size:15px}
-#timersheet .saved-bake .restore {background:var(--bg)}
-#timersheet .start-another {width:100%;min-height:50px}
-/* One screen for the calculator. The method follows in normal scroll flow. */
+/* Calculator */
 #dough {padding:4px 14px 22px!important;gap:0!important}
 #calculator {min-height:calc(100% + 16px);display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding-bottom:16px}
 #calculator #inputs {gap:10px}
@@ -500,11 +465,6 @@ main.page {padding-top:2px!important}
 #calculator #bar {height:5px;margin:9px 3px 0}
 #amounts {display:grid;gap:10px}
 #amounts .section-label {margin:0 2px}
-#jump-method {color:var(--subtle);display:flex;gap:6px;align-items:center;font:inherit;font-weight:500;font-size:14px;background:none;border:0;min-height:40px;margin:-9px 0;padding:0 2px}
-#jump-method svg {width:16px;height:16px}
-#ingredients-title small {margin-left:10px}
-#dough .method-label {padding:10px 0;margin-top:8px}
-#dough #plan {margin:6px 0 14px}
 #install-banner {margin-top:14px}
 #calculator #out[data-hero="3"] {grid-template-columns:repeat(4,minmax(0,1fr))!important}
 #calculator #out[data-hero="3"] .cell {grid-column:span 2;grid-row:auto}
@@ -551,7 +511,6 @@ main.page {padding-top:2px!important}
 }
 #settings {gap:16px}
 :lang(de) #rail b,:lang(it) #rail b {font-size:clamp(10px,3.2vw,13px)}
-#plan b {overflow-wrap:anywhere}
 #remove-item button {overflow-wrap:anywhere}
 #settings section {background:var(--panel);padding:14px 16px 6px;border-radius:20px;min-width:0}
 #settings h2 {margin:0 0 4px;color:var(--crust);font-size:14px;font-weight:650}
@@ -580,6 +539,44 @@ main.page {padding-top:2px!important}
 #remove-item form {display:flex;gap:8px;margin-top:22px}
 #remove-item button {flex:1;min-height:48px;border-radius:14px;border:0;background:var(--bg);color:inherit;font:inherit;font-weight:600}
 #remove-item button:last-child {color:white;background:#ad3d28}
+#view-recipe {color:var(--crust);display:flex;align-items:center;gap:4px;min-height:40px;margin:-9px 0;padding:0 2px;background:none;border:0;font:inherit;font-weight:600;font-size:14px;letter-spacing:-.25px}
+#view-recipe svg {width:17px;height:17px;flex:none}
+#amounts .section-label {flex-wrap:wrap;row-gap:6px}
+#dlist .when {display:block;font-size:13px;font-weight:400}
+#timersheet.recipe-view {height:94dvh}
+#timersheet.recipe-view .walk-body {padding:4px 0}
+#timersheet.recipe-view h3 {margin:20px 2px 8px;letter-spacing:-.4px}
+#timersheet .recipe-identity {padding:14px;border-radius:20px;background:var(--dough);color:var(--on-dough)}
+#timersheet .recipe-name {display:block;width:100%;padding:2px 0 6px;border:0;border-bottom:1px solid #39261d44;border-radius:0;background:transparent;font:inherit;font-size:22px;font-weight:700;color:inherit;letter-spacing:-.6px}
+.recipe-identity small {display:block;margin:7px 0;line-height:1.32;font-size:14px}
+.recipe-identity .saved-date:empty {display:none}
+#timersheet .recipe-tools {margin-top:12px}
+#timersheet .recipe-tools button {flex:1;background:#ffffff75;color:inherit}
+#timersheet .recipe-tools button:disabled {background:transparent;opacity:.85}
+#timersheet.recipe-view .weigh {min-height:50px;padding:8px 13px}
+#timersheet.recipe-view .weigh b {font-size:22px}
+#timersheet.recipe-view .guide {gap:12px}
+#timersheet.recipe-view .guide .step-title {padding:14px}
+#timersheet.recipe-view .guide .step-title small {flex:none}
+#timersheet.recipe-view .guide p {font-size:16px;margin:0 14px 16px}
+#timersheet #guided {display:block;width:100%;min-height:54px;font-size:17px}
+#running .bake-card {padding:14px;margin:0 0 14px;background:var(--panel);border-radius:22px}
+#running .bake-card .resume {margin:0;padding:0;background:none}
+#running .bake-card .resume b {white-space:normal;overflow-wrap:anywhere;font-size:20px}
+#running .step-progress {display:block;text-align:left;background:none;width:100%;font-size:14px;padding:14px 0 8px}
+.step-progress .track {margin:5px 0}
+#running .bake-card .active {margin:4px 0 8px;background:var(--bg);padding:11px 13px;border-radius:15px}
+#running .bake-card .active.expanded {outline:none;background:var(--dough);color:var(--on-dough)}
+#running .bake-card .active .details {min-height:42px}
+#running .bake-card .active .actions button {background:#ffffff80;color:#38271e}
+#running .bake-card .active .actions button:last-child {color:#fff7e2;background:#39261d}
+#running .bake-card .label b {font-size:16px}
+#running .bake-card .details output {font-size:24px;letter-spacing:-.6px}
+.batch-tools {display:flex;gap:8px;align-items:stretch;margin-top:12px}
+#running .batch-tools button {min-height:46px;padding:6px 12px;font-size:15px}
+#running .batch-add {background:transparent;border:1px solid var(--line)}
+#running .batch-resume {background:var(--accent);color:var(--on-accent);flex:1}
+#running h3 {margin:20px 2px 8px;font-size:16px}
 </style>
 </head>
 <body>
@@ -616,22 +613,12 @@ main.page {padding-top:2px!important}
       <div class="section-label">
         <div id="ingredients-title"></div>
         <span class="batch-total"></span>
-        <button id="jump-method" type="button" aria-controls="plan">
-          <span></span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v14m-6-6 6 6 6-6"/></svg>
+        <button id="view-recipe" type="button" aria-haspopup="dialog">
+          <span></span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
         </button>
       </div>
       <section id="out" aria-live="polite"></section>
     </div>
-  </div>
-  <div class="section-label method-label"><span id="method-title"></span><button type="button" id="guided"></button></div>
-  <ol id="plan"></ol>
-  <div id="install-banner" hidden>
-    <button id="install-action" type="button">
-      <img src="/icons/icon-192.png" width="32" height="32" alt="">
-      <span><span id="install-label"></span><small id="install-benefit"></small></span>
-    </button>
-    <button id="install-dismiss" type="button">×</button>
-    <p id="install-help" hidden></p>
   </div>
 </main>
 <dialog id="remove-item" aria-labelledby="remove-title">
@@ -651,6 +638,14 @@ main.page {padding-top:2px!important}
     <div id="dl" role="status"></div>
     <p id="dnote" hidden>Your browser blocks storage in this view, so recipes only last until you close the page. Open this file in a normal browser tab to keep them.</p>
     <ul id="dlist"></ul>
+  <div id="install-banner" hidden>
+    <button id="install-action" type="button">
+      <img src="/icons/icon-192.png" width="32" height="32" alt="">
+      <span><span id="install-label"></span><small id="install-benefit"></small></span>
+    </button>
+    <button id="install-dismiss" type="button">×</button>
+    <p id="install-help" hidden></p>
+  </div>
   </div>
 </section>
 <section class="page" id="timer-page" inert><div id="running"></div></section>
@@ -760,16 +755,16 @@ const Dough = (() => {
   const MODES = [["sourdough", "Sourdough"], ["instant", "Instant yeast"], ["pizza", "Pizza"]];
   const MODE_TITLE = { sourdough: "Sourdough bread", instant: "Instant yeast bread", pizza: "Neapolitan pizza" };
 
-  function breadValues() {
-    const cur = state[state.mode];
+  function breadValues(source=state) {
+    const cur = source[source.mode];
     return {
       flour: clampNumber(cur.flour, 1, 10000, 500),
       hydration: clampNumber(cur.hydration, 40, 100, 70),
-      starterPct: clampNumber(state.sourdough.starterPct, 0, 100, 5)
+      starterPct: clampNumber(source.sourdough?.starterPct, 0, 100, 5)
     };
   }
-  function pizzaValues() {
-    const p = state.pizza;
+  function pizzaValues(source=state) {
+    const p = source.pizza;
     return {
       balls: clampNumber(p.balls, 1, 48, 8),
       hydration: clampNumber(p.hydration, 50, 80, 64),
@@ -805,9 +800,9 @@ const Dough = (() => {
     return [T("Mix"), T("Rest", 2, "", false, true), T("Divide"), T("Chill", 24, "24 h", true), T("Double"), T("Bake")];
   }
 
-  function model() {
-    const mode = state.mode, pizza = mode === "pizza";
-    const p = pizza ? pizzaValues() : null, v = pizza ? null : breadValues();
+  function recipeModel(source) {
+    const mode = source.mode, pizza = mode === "pizza";
+    const p = pizza ? pizzaValues(source) : null, v = pizza ? null : breadValues(source);
     const r = pizza ? calculatePizza(p) : mode === "sourdough" ? calculateSourdough(v) : calculateInstant(v);
     const hasStarter = pizza ? p.yeastType === "sourdough" : mode === "sourdough";
     const hasYeast = pizza ? p.yeastType === "instant" : mode === "instant";
@@ -817,11 +812,16 @@ const Dough = (() => {
     parts.push({ id: "salt", label: "Salt", g: r.salt });
     return {
       mode, title: MODE_TITLE[mode], pizza: p, total: r.totalDough, finalHydration: r.finalHydration, parts,
-      fields: fieldKeys().map(k => ({ key: k, ...SPEC[k], value: valueOf(k) })),
-      choices: pizza ? Object.entries(CHOICES).map(([k, c]) => ({ key: k, ...c, value: p[k] })) : [],
       plan: bakeManualText(mode, p),
       timeline: timeline(mode, p),
       pieces: pizza ? p.balls : null
+    };
+  }
+  function model(){
+    const recipe=recipeModel(state);
+    return {...recipe,
+      fields:fieldKeys().map(k=>({key:k,...SPEC[k],value:valueOf(k)})),
+      choices:recipe.pizza?Object.entries(CHOICES).map(([k,c])=>({key:k,...c,value:recipe.pizza[k]})):[]
     };
   }
 
@@ -913,7 +913,7 @@ const Dough = (() => {
     emit(); return true;
   }
 
-  return { PIZZA_BALL_WEIGHT, PIZZA_STARTER_PCT, model, set, choose, step, snapshot, restore, spec: SPEC, modes: MODES, drag, fmtG, fmtNum, fmtVal, subscribe: fn => { subs.add(fn); fn(model()); },
+  return { PIZZA_BALL_WEIGHT, PIZZA_STARTER_PCT, model, recipeModel, set, choose, step, snapshot, restore, spec: SPEC, modes: MODES, drag, fmtG, fmtNum, fmtVal, subscribe: fn => { subs.add(fn); fn(model()); },
            api: { calculateSourdough, calculateInstant, calculatePizza } };
 })();
 window.DoughRatioAssistant = Dough.api;
@@ -1051,9 +1051,9 @@ Dough.recipes = (() => {
     list: read, matchingNames, matches,
     persistent: () => persistent,
     subscribe(fn) { listeners.add(fn); fn(read()); },
-    save(name, snap) { const current = !snap; snap ||= Dough.snapshot(); const a = read(); const r = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: (name || "").trim().slice(0, 40) || "Recipe", at: Date.now(), snap }; a.unshift(r); write(a); if (current) prefer(r.id); notify(); return r; },
+    save(name, snap) { const current = !snap; snap ||= Dough.snapshot(); const a = read(); const r = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: (name || "").trim().slice(0, 40) || "Recipe", at: Date.now(), snap }; a.unshift(r); write(a); if (current || matches(snap,Dough.snapshot())) prefer(r.id); notify(); return r; },
     remove(id) { write(read().filter(r => r.id !== id)); notify(); },
-    load(id) { const r = read().find(r => r.id === id); if (!r || !Dough.restore(r.snap)) return false; prefer(id); notify(); return true; },
+    load(id) { const r = read().find(r => r.id === id); if (!r || !Dough.restore({...Dough.snapshot(),mode:r.snap.mode,[r.snap.mode]:r.snap[r.snap.mode]})) return false; prefer(id); notify(); return true; },
     summary(snap) {
       if (snap.mode === "pizza") { const p = snap.pizza; return `Pizza, ${p.balls} balls, ${p.hydration}%, ${p.yeastType === "sourdough" ? "sourdough" : "yeast"}, ${p.proof === "nextDay" ? "next day" : "same day"}`; }
       const c = snap[snap.mode]; return `${snap.mode === "sourdough" ? "Sourdough" : "Instant yeast"}, ${c.flour} g, ${c.hydration}%` + (snap.mode === "sourdough" ? `, ${snap.sourdough.starterPct}% starter` : "");
@@ -1066,8 +1066,9 @@ Dough.recipes = (() => {
 <script>
 /* Bake: language, theme and version. Settings live in this browser only. */
 window.BK = (() => {
-  const VERSION = "1.21.0";
+  const VERSION = "1.22.0";
   const SL = {
+    "View recipe":"Prikaži recept","Recipe":"Recept","Started":"Začetek","Other timers":"Drugi časovniki",
     "Display":"Prikaz","Baking":"Peka","Weight":"Teža","Temperature":"Temperatura","Sliders":"Drsniki",
     "Delete recipe?":"Izbrišem recept?","Swipe to remove":"Podrsaj za odstranitev","Cancel":"Prekliči",
     "Discard guided bake":"Opustim vodeno peko?","Discard progress? Timers will keep running.":"Napredek bo izbrisan. Časovniki ostanejo vključeni.","Discard progress":"Izbriši napredek",
@@ -1601,12 +1602,6 @@ function planSteps(model) {
     bigs.forEach(b => b.style.setProperty("font-size", fs + "px", "important"));
     while (fs > 16 && bigs.some(b => b.scrollWidth > b.clientWidth || b.parentElement.scrollWidth>b.parentElement.clientWidth)) { fs -= 1; bigs.forEach(b => b.style.setProperty("font-size", fs + "px", "important")); }
     $(".batch-total").textContent=model.mode==="pizza"?BK.g(model.total):"";
-    const steps=planSteps(model);
-    $("#plan").dataset.n=steps.length;
-    $("#plan").setAttribute("aria-label",BK.lang==="sl"?"Postopek":BK.tr("Method"));
-    $("#plan").replaceChildren(...steps.map((s,i)=>H("li",{"data-step":s.label,"data-hours":s.hours,"data-timer":s.timer},
-      H("button",{type:"button",class:"timer","data-text":s.label==="Divide"?BK.g(Dough.PIZZA_BALL_WEIGHT):s.caption,"aria-label":(i+1)+". "+s.title+" "+s.caption},
-        stepIcon(s.label),H("b",{text:s.short}),H("small",{text:s.label==="Divide"?BK.g(Dough.PIZZA_BALL_WEIGHT):s.caption})))));
   }
 
   // First visit only: a quiet hint that the cards are wheels. The ruler of the first wheel drifts a little each way and a small caption fades in; the first touch ends it.
@@ -1658,11 +1653,12 @@ const BakePages = (() => {
       else tabs[i].removeAttribute("aria-current");
     });
     if (change) next.animate([{opacity:.55,transform:"translateY(5px)"},{opacity:1,transform:"none"}],{duration:160,easing:"ease-out"});
+    identity();
     next.dispatchEvent(new Event("page-open"));
   }
   function labels() {
     const sl=BK.lang==="sl";
-    const text=sl?["Testo","Recepti","Časovniki","Nastavitve"]:["Dough","Recipes","Timers","Settings"].map(k=>BK.tr(k));
+    const text=sl?["Testo","Recepti","Peka","Nastavitve"]:["Dough","Recipes","Baking","Settings"].map(k=>BK.tr(k));
     tabs.forEach((t,i)=>{
       t.querySelector("b").textContent=text[i];
       pages[i].setAttribute("aria-label",text[i]);
@@ -1686,6 +1682,13 @@ const BakePages = (() => {
   }
   const link=document.querySelector("#recipe-link");
   function identity() {
+    link.disabled=!document.querySelector("#timer-page").inert;
+    if(link.disabled){
+      link.className="saved";
+      link.querySelector("b").textContent=tabs[2].querySelector("b").textContent;
+      link.querySelector("small").textContent="";
+      link.removeAttribute("aria-label");link.title="";return;
+    }
     const snap=Dough.snapshot(), name=Dough.recipes.matchingNames()[0];
     const label=name||(snap.mode==="pizza" ? type(snap)+" · "+BK.tr(snap.pizza.proof==="sameDay"?"Same day":"Next day") : type(snap));
     link.classList.toggle("saved",!!name);
@@ -1705,7 +1708,16 @@ const BakePages = (() => {
   Dough.subscribe(identity);
   Dough.recipes.subscribe(identity);
   labels();BK.onChange(()=>{labels();identity()});
-  return {go,type,describe,snapshot};
+  function stamp(at){
+    const date=new Date(at);
+    if(!at||isNaN(date))return "";
+    return date.toLocaleString(BK.lang,{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
+  }
+  function savedRecipe(){
+    const name=Dough.recipes.matchingNames()[0];
+    return Dough.recipes.list().find(r=>r.name===name && Dough.recipes.matches(r.snap,snapshot()));
+  }
+  return {go,type,describe,snapshot,stamp,savedRecipe};
 })();
 
 // A vertical gesture belongs to the page, including when it starts on a button.
@@ -1810,14 +1822,15 @@ function removable(row,name,guided,remove) {
       if (r.name===matched && Dough.recipes.matches(r.snap,snap)) li.className="current";
       const t = document.createElement("div"); const b = document.createElement("b"); b.textContent = r.name; const s = document.createElement("span"); s.textContent = BakePages.describe(r.snap);
       const when = r.at ? document.createElement("span") : null;
-      if (when) { when.className = "when"; try { when.textContent = new Date(r.at).toLocaleDateString(BK.lang, { day: "numeric", month: "short", year: "numeric" }); } catch { when.textContent = new Date(r.at).toDateString(); } }
+      if (when) {when.className="when";when.textContent=BK.tr("Saved")+" · "+BakePages.stamp(r.at)}
       t.append(b, s); if (when) t.append(when);
       const load = document.createElement("button"); load.type = "button"; load.className = "load"; load.textContent = BK.tr("Load"); load.setAttribute("aria-label", BK.tr("Load") + " " + r.name);
       load.onclick = () => { Dough.recipes.load(r.id); $("#dname").value=""; BakePages.go("dough"); vib(10); };
-      const share = document.createElement("button");
-      share.textContent = BK.lang === "sl" ? "Deli" : BK.tr("Share");
-      share.onclick = () => BakeRecipes.share(r.snap,r.name);
-      li.append(t, share, load); ul.append(removable(li,r.name,false,()=>Dough.recipes.remove(r.id)));
+      const view=document.createElement("button");
+      view.type="button";view.className="load";load.className="";
+      view.textContent=BK.tr("View recipe");
+      view.onclick=()=>$("#drawer").dispatchEvent(new CustomEvent("preview",{detail:r}));
+      li.append(t,load,view); ul.append(removable(li,r.name,false,()=>Dough.recipes.remove(r.id)));
     });
   }
   Dough.recipes.subscribe(draw);
@@ -1903,21 +1916,17 @@ function removable(row,name,guided,remove) {
   const workingModel=()=>walk?walk.model:Dough.model();
   const workingSnap=()=>walk?walk.snap:BakePages.snapshot();
   const walkName=w=>w.name||BakePages.type(w.snap);
-  function currentWalk(){
-    const snap=Dough.snapshot();
-    return walks.find(w=>Dough.recipes.matches(w.snap,snap));
+  function newBakeId(){
+    return Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
+  }
+  // Old bakes have no timestamp. Give them a stable identity without inventing a start time.
+  if(walks.some(w=>!w.id)){
+    for(const w of walks)w.id ||= newBakeId();
+    try {localStorage.setItem(walkKey,JSON.stringify(walks))}catch{canSave=false}
   }
   function walkLabels(){
-    const active=currentWalk();
     $("#ingredients-title").textContent=l("Sestavine","Ingredients");
-    $("#method-title").textContent=l("Postopek","Method");
-    $("#jump-method span").textContent=walks.length?l("Nadaljuj","Resume"):l("Postopek","Method");
-    $("#guided").textContent=walks.length?l("Nadaljuj peko","Resume baking"):l("Začni vodeno peko","Start guided bake");
-    if(active?.index===0 && active.snap.mode!=="pizza")$("#ingredients-title").append(H("small",{text:active.checked.length+" / "+active.model.parts.length+l(" stehtano"," weighed")}));
-    [...$("#plan").children].forEach((li,i)=>{
-      if(active?.index===i+1)li.setAttribute("aria-current","step");
-      else li.removeAttribute("aria-current");
-    });
+    $("#view-recipe span").textContent=tr("View recipe");
   }
   function keepWalk(){
     try {localStorage.setItem(walkKey,JSON.stringify(walks));canSave=true}
@@ -1927,14 +1936,7 @@ function removable(row,name,guided,remove) {
   }
   function openWalk(existing){
     if(closing)return;
-    if(!existing){
-      const {parts,total,mode,pizza,pieces,timeline}=Dough.model();
-      existing={snap:BakePages.snapshot(),model:{parts,total,mode,pizza,pieces,timeline},
-        name:Dough.recipes.matchingNames()[0]||"",checked:[],index:0};
-      walks.unshift(existing);
-    }
     walk=existing;
-    guideIndex=null;
     openSheet();
     walkStep(walk.index);
   }
@@ -1963,20 +1965,7 @@ function removable(row,name,guided,remove) {
     body.append(count,title);
     if(!canSave)body.append(H("p",{text:l("Napredek bo na voljo samo do zaprtja aplikacije.","Progress is available only until you close the app.")}));
     if(!step){
-      for(const part of walk.model.parts){
-        const id=part.id;
-        const row=btn(tr(part.label),()=>{
-          if(walk.checked.includes(id))walk.checked=walk.checked.filter(k=>k!==id);
-          else walk.checked.push(id);
-          row.setAttribute("aria-pressed",String(walk.checked.includes(id)));
-          keepWalk();
-        },{class:"weigh","aria-pressed":String(walk.checked.includes(id))});
-        row.append(H("b",{text:BK.g(part.g)}));
-        body.append(row);
-      }
-      const sum=line(tr("Total dough"),H("b",{text:BK.g(walk.model.total)}));
-      sum.classList.add("sum");
-      body.append(sum);
+      body.append(ingredients(walk,keepWalk));
     }else{
       const model={...walk.model,timeline:steps};
       if(step.label==="Autolyse" || step.label==="Mix"){
@@ -2015,53 +2004,115 @@ function removable(row,name,guided,remove) {
     title.focus({preventScroll:true});
     paint();
   }
-  function walkResume(w){
-    const step=planSteps(w.model)[w.index-1];
+  function bakeCard(w,timers){
+    const steps=planSteps(w.model),step=steps[w.index-1];
+    const section=H("section",{class:"bake-card","data-bake":w.id});
     const b=btn("",()=>openWalk(w),{class:"resume"});
-    b.append(stepIcon(step?.label||"Mix"),H("div",{},H("b",{text:walkName(w)}),
-      H("small",{text:l("Nadaljuj peko","Resume baking")+" · "+(step?.title||l("Tehtanje","Weighing"))}),
-      H("small",{text:BakePages.describe(w.snap)})));
-    return removable(b,walkName(w),true,()=>{
+    const info=H("div",{},H("b",{text:walkName(w)}),H("small",{text:BakePages.describe(w.snap)}));
+    if(w.startedAt)info.append(H("small",{text:l("Začetek","Started")+" · "+BakePages.stamp(w.startedAt)}));
+    b.append(stepIcon(step?.label||"Mix"),info);
+    const track=H("div",{class:"track","aria-hidden":"true"});
+    for(let i=0;i<=steps.length;i++)track.append(H("i",{class:i<w.index?"passed":i===w.index?"now":""}));
+    const progress=btn("",()=>openWalk(w),{class:"step-progress"});
+    progress.append(H("span",{text:(w.index+1)+" / "+(steps.length+1)+" · "+(step?.title||l("Tehtanje","Weighing"))}),track);
+    section.append(b,progress);
+    for(const t of timers)section.append(active(t,true));
+    const add=btn("+ "+tr("Timer"),()=>{walk=w;begin(step?.timer)},{class:"batch-add"});
+    const resume=btn(l("Nadaljuj peko","Resume baking"),()=>openWalk(w),{class:"batch-resume"});
+    section.append(H("div",{class:"batch-tools"},add,resume));
+    return removable(section,walkName(w),true,()=>{
       walks=walks.filter(item=>item!==w);
       keepWalk();
     });
   }
-  function chooseWalk(){
-    const active=currentWalk();
-    if(active || !walks.length){openWalk(active);return}
-    // An edit may be accidental or the start of another batch. Never replace
-    // either recipe until the baker explicitly restores the saved amounts.
-    openSheet();
-    const head=line(H("h2",{text:l("Nadaljuj peko","Resume baking")}),
-      btn(l("Zapri","Close"),dismiss,{class:"guide-back"}));
+
+  // Recipe previews never write to the calculator. Only the explicit Load action does.
+  function ingredients(bake,onChange){
+    const block=H("div",{class:"ingredients"});
+    for(const part of bake.model.parts){
+      const id=part.id;
+      const row=btn(tr(part.label),()=>{
+        if(bake.checked.includes(id))bake.checked=bake.checked.filter(k=>k!==id);
+        else bake.checked.push(id);
+        row.setAttribute("aria-pressed",String(bake.checked.includes(id)));
+        onChange();
+      },{class:"weigh","aria-pressed":String(bake.checked.includes(id))});
+      row.append(H("b",{text:BK.g(part.g)}));
+      block.append(row);
+    }
+    const sum=line(tr("Total dough"),H("b",{text:BK.g(bake.model.total)}));
+    sum.classList.add("sum");
+    block.append(sum);
+    return block;
+  }
+  function previewRecipe(saved){
+    if(closing || sheet.open)return;
+    const source=saved?.snap||BakePages.snapshot();
+    const snap={mode:source.mode,[source.mode]:source[source.mode]};
+    const model=Dough.recipeModel(snap);
+    const preview={snap,model,checked:[]};
+    const suggested=saved?.name||BakePages.type(snap)+" · "+(model.pizza?
+      model.pieces+" × "+BK.g(Dough.PIZZA_BALL_WEIGHT):BK.g(model.parts[0].g));
+    const input=H("input",{maxlength:40,class:"recipe-name",value:suggested,"aria-label":tr("Recipe name")});
+    const recipeName=()=>input.value.trim()||suggested;
+    const head=line(H("h2",{text:l("Recept","Recipe")}),btn("",dismiss,{class:"leave","aria-label":l("Zapri","Close")}));
     head.classList.add("sheet-head");
-    const options=walks.map(w=>{
-      const step=planSteps(w.model)[w.index-1];
-      const resume=btn(l("Nadaljuj","Resume"),()=>openWalk(w),{class:"primary"});
-      const restore=btn(l("Povrni količine","Restore amounts"),()=>{
-        Dough.restore({...Dough.snapshot(),...w.snap});
-        dismiss();
-      },{class:"restore"});
-      return H("section",{class:"saved-bake"},
-        H("h3",{text:walkName(w)}),
-        H("p",{text:BakePages.describe(w.snap)}),
-        H("strong",{text:step?.title||l("Stehtaj sestavine","Weigh ingredients")}),
-        line(restore,resume));
-    });
-    const snap=BakePages.snapshot();
-    const fresh=H("section",{class:"new-bake"},
-      H("h3",{text:l("Trenutno v kalkulatorju","In the calculator")}),
-      H("p",{text:BakePages.type(snap)+" · "+BakePages.describe(snap)}),
-      btn(l("Začni novo peko","Start a new bake"),()=>openWalk(),{class:"start-another"}));
-    sheet.replaceChildren(head,...options,fresh);
+    const note=H("small",{class:"saved-date",role:"status"});
+    const saveButton=btn(tr("Save"),saveRecipe);
+    function refresh(){
+      const same=saved?.name===recipeName();
+      saveButton.textContent=same?tr("Saved"):tr("Save");
+      saveButton.disabled=same;
+      note.textContent=same?(Dough.recipes.persistent()?BakePages.stamp(saved.at):tr("Saved for this session")):"";
+    }
+    function saveRecipe(){
+      const name=recipeName();
+      if(!saved || saved.name!==name){
+        saved=Dough.recipes.list().find(r=>r.name===name && Dough.recipes.matches(r.snap,snap))||
+          Dough.recipes.save(name,snap);
+      }
+      input.value=name;
+      refresh();
+      return saved;
+    }
+    input.oninput=refresh;
+    input.onkeydown=e=>{if(e.key==="Enter"){input.blur();saveRecipe()}};
+    refresh();
+    const actions=line(saveButton,btn(l("Deli","Share"),()=>BakeRecipes.share(snap,recipeName())));
+    actions.classList.add("recipe-tools");
+    const identity=H("div",{class:"recipe-identity"},input,H("small",{text:BakePages.describe(snap)}),note,actions);
+    const steps=planSteps(model);
+    const method=H("ol",{class:"guide"});
+    for(const [i,s] of steps.entries()){
+      const item=H("li",{class:"chosen"});
+      const heading=H("div",{class:"step-title"},stepIcon(s.label),H("b",{text:(i+1)+". "+s.title}),H("small",{text:s.caption}));
+      item.append(heading);
+      appendDirections(item,s,{...model,timeline:steps});
+      method.append(item);
+    }
+    const beginBake=btn(l("Začni vodeno peko","Start guided bake"),()=>{
+      const recipe=saveRecipe();
+      const names=new Set(walks.map(walkName));
+      for(const timer of list)if(timer.batch)names.add(timer.batch);
+      let name=recipe.name, n=2;
+      while(names.has(name))name=recipe.name.slice(0,34)+" · "+n++;
+      const bake={...preview,id:newBakeId(),startedAt:Date.now(),recipeId:recipe.id,name,index:0};
+      walks.unshift(bake);
+      sheet.classList.remove("recipe-view");
+      BakePages.go("timer-page");
+      $("#timer-page").scrollTop=0;
+      openWalk(bake);
+    },{class:"primary",id:"guided"});
+    const body=H("div",{class:"walk-body"},identity,H("h3",{text:l("Sestavine","Ingredients")}),
+      ingredients(preview,()=>{}),H("h3",{text:l("Postopek","Method")}),method);
+    sheet.classList.add("walk","recipe-view");
+    sheet.replaceChildren(head,body,H("div",{class:"walk-nav"},beginBake));
+    sheet.setAttribute("aria-label",l("Recept","Recipe"));
+    openSheet();
     sheet.scrollTop=0;
   }
-  $("#guided").onclick=chooseWalk;
-  $("#jump-method").onclick=()=>{
-    if(walks.length){chooseWalk();return}
-    $("#guided").focus({preventScroll:true});
-    $("#plan").scrollIntoView({block:"center",behavior:"smooth"});
-  };
+  $("#view-recipe").onclick=()=>previewRecipe(BakePages.savedRecipe());
+  $("#drawer").addEventListener("preview",e=>previewRecipe(e.detail));
 
   function appendDirections(item,s,model){
     const scene=s.fold?"fold":s.label==="Basket"?"poke":model.mode==="pizza" && s.label==="Bake"?"stretch":null;
@@ -2139,38 +2190,6 @@ function removable(row,name,guided,remove) {
           "Preheat the oven to {0}. Turn the loaf onto baking paper, seam down. Score lengthwise with a sharp blade to give it room to expand.\n\nBake for about 45 minutes. Cool completely on a rack before slicing.",BK.temp(235));
     }
   }
-  let guideIndex=null;
-  function guide(index) {
-    openSheet();
-    guideIndex=index;
-    selected=null;
-    const model=workingModel();
-    model.timeline=planSteps(model);
-    const head=line(H("h2",{text:l("Postopek","Method")}));
-    head.classList.add("sheet-head");
-    const steps=H("ol",{class:"guide"});
-    sheet.replaceChildren(head,steps);
-    model.timeline.forEach((s,i)=>{
-      const chosen=i===index;
-      const title=btn("",()=>guide(i),{class:"step-title","aria-expanded":String(chosen)});
-      title.append(stepIcon(s.label),H("b",{text:(i+1)+". "+s.title}),H("small",{text:s.caption}));
-      const item=H("li",{class:chosen?"chosen":""},title);
-      if (chosen) {
-        appendDirections(item,s,model);
-        const actions=H("div",{class:"guide-actions"});
-        if (s.timer) actions.append(btn(tr("Timer"),()=>begin(s.timer)));
-        if (s.fold) actions.append(btn(l("Pregibi","Folds"),()=>begin("fold:Rest")));
-        else if (i<model.timeline.length-1) actions.append(btn(l("Naprej","Next"),()=>guide(i+1)));
-        else actions.append(btn(l("Zapri","Close"),dismiss));
-        item.append(actions);
-      }
-      steps.append(item);
-    });
-    const target=steps.children[index];
-    const y=target.offsetTop-head.offsetHeight-25;
-    if (sheet.scrollTop>y || target.offsetTop+target.offsetHeight>sheet.scrollTop+sheet.clientHeight-12)
-      sheet.scrollTop=Math.max(0,y);
-  }
   function openSheet() {
     if (!sheet.open) {
       sheet.showModal();
@@ -2195,8 +2214,12 @@ function removable(row,name,guided,remove) {
     const matches=list.filter(t=>phase(t.id)===id && Dough.recipes.matches(recipeOf(t),workingSnap()));
     const base=batch||BakePages.type(workingSnap());
     let suffix=2;
-    while (matches.some(t=>(t.batch||base)===(batch||base))) batch=base.slice(0,34)+" "+suffix++;
-    start(key,total,count,1,batch,JSON.stringify(workingSnap()));
+    while (!walk && matches.some(t=>(t.batch||base)===(batch||base))) batch=base.slice(0,34)+" "+suffix++;
+    // Bake identity travels with the recipe through Android alarms, folds and reminders.
+    const snapshot=workingSnap();
+    const meta=walk?{bakeId:walk.id,bakeName:walkName(walk),startedAt:walk.startedAt}:
+      {recipeId:BakePages.savedRecipe()?.id};
+    start(key,total,count,1,batch,JSON.stringify({...snapshot,...meta}));
   }
   const formatTime = n => new Date(n).toLocaleTimeString(BK.lang,{hour:"2-digit",minute:"2-digit"});
   const btn = (text,onclick,attrs={}) => H("button",{type:"button",text,onclick,...attrs});
@@ -2313,7 +2336,7 @@ function removable(row,name,guided,remove) {
   function recipeOf(t) {
     try { return t.recipe?JSON.parse(t.recipe):null; } catch { return null; }
   }
-  function active(t,index) {
+  function active(t,grouped=false) {
     const card=H("div",{class:"active","data-id":t.id});
     const finished=t.done||t.ringing;
     const confirmStop = e => {
@@ -2324,18 +2347,15 @@ function removable(row,name,guided,remove) {
     };
     const action=t.ringing ? btn(l("Alarm","Alarm"),()=>phone.showAlarm()) :
       btn(t.done?"OK":tr("Stop"),confirmStop);
-    const snap=recipeOf(t),lead=index===0;
-    const sub=(t.batch || snap?phaseLabel(t)+" · ":"")+finish(t.end);
-    const open=lead || expanded===t.id || finished;
-    const details=lead?H("div",{class:"details"}):
-      btn("",()=>{expanded=open?null:t.id;render()},{class:"details","aria-expanded":String(open)});
-    const label=H("div",{class:"label"},H("b",{text:t.batch||(snap?BakePages.type(snap):phaseLabel(t))}),H("small",{text:sub}));
-    if (lead) card.classList.add("lead");
-    if (snap) (lead?label:details).append(H("small",{class:"composition",text:BakePages.describe(snap)}));
+    const snap=recipeOf(t);
+    const open=expanded===t.id || finished;
+    const details=btn("",()=>{expanded=open?null:t.id;overview()},{class:"details","aria-expanded":String(open)});
+    const label=H("div",{class:"label"},H("b",{text:phaseLabel(t)}),H("small",{text:finish(t.end)}));
+    if(grouped && t.batch && t.batch!==snap?.bakeName)label.prepend(H("small",{text:t.batch}));
     details.append(label,H("output"));
     card.append(details,H("progress",{max:t.total,value:0}));
     if (open) {
-      if (!lead) card.classList.add("expanded");
+      card.classList.add("expanded");
       const actions=H("div",{class:"actions"});
       if (!finished) {
         const extend=btn("+5 min",()=>{
@@ -2358,8 +2378,27 @@ function removable(row,name,guided,remove) {
     else phone.clock(id,ms);
   }
   function overview() {
-    const cards=ordered().map(active);
-    cards.push(...walks.map(walkResume));
+    const groups=new Map(walks.map(w=>[w.id,{walk:w,timers:[]}]));
+    const other=new Map();
+    for(const t of ordered()){
+      const snap=recipeOf(t);
+      const group=groups.get(snap?.bakeId);
+      if(group){group.timers.push(t);continue}
+      // Preserve remaining timers when their guide or original recipe is removed.
+      const key=snap?.bakeId || JSON.stringify([t.batch,snap]);
+      if(!other.has(key))other.set(key,{snap,name:snap?.bakeName||t.batch,timers:[]});
+      other.get(key).timers.push(t);
+    }
+    const cards=[...groups.values()].sort((a,b)=>(a.timers[0]?.end??Infinity)-(b.timers[0]?.end??Infinity))
+      .map(g=>bakeCard(g.walk,g.timers));
+    if(cards.length && other.size)cards.push(H("h3",{text:tr("Other timers")}));
+    for(const {snap,name,timers} of other.values()){
+      const section=H("section",{class:"bake-card standalone"});
+      if(name||snap)section.append(H("b",{text:name||BakePages.type(snap)}));
+      if(snap)section.append(H("small",{class:"composition",text:BakePages.describe(snap)}));
+      for(const t of timers)section.append(active(t,!!snap?.bakeId));
+      cards.push(section);
+    }
     if (!cards.length) cards.push(H("div",{class:"empty"},hub.querySelector("svg").cloneNode(true),
       H("p",{text:l("Ni aktivnih časovnikov.","No active timers.")})));
     running.replaceChildren(...cards,btn("+ "+l("Dodaj časovnik","Add timer"),()=>begin(),{class:"primary add"}));
@@ -2371,7 +2410,6 @@ function removable(row,name,guided,remove) {
     const heading=H("h2",{text:l("Nov časovnik","New timer")});
     const header=line(heading);
     if(walk)header.prepend(btn("‹ "+l("Vodena peka","Guided bake"),()=>walkStep(walk.index),{class:"guide-back"}));
-    else if (guideIndex!==null) header.prepend(btn("‹ "+l("Postopek","Method"),()=>guide(guideIndex),{class:"guide-back"}));
     header.classList.add("sheet-head");
     sheet.replaceChildren(header);
     const placeholder=l("Ime testa (neobvezno)","Batch name (optional)");
@@ -2413,22 +2451,13 @@ function removable(row,name,guided,remove) {
     hub.classList.toggle("long",!!first && left(first).length>5);
 
     hub.querySelector("span").textContent=first?left(first):"";
-    hub.setAttribute("aria-label",l("Časovniki","Timers")+(first?" · "+list.length+" · "+name(first)+" "+left(first):""));
-    const snap=Dough.snapshot();
+    hub.setAttribute("aria-label",l("Peka","Baking")+(first?" · "+list.length+" · "+name(first)+" "+left(first):""));
     const status=sheet.querySelector(".walk-status");
     if(walk && status){
-      const timers=ordered().filter(t=>Dough.recipes.matches(recipeOf(t),walk.snap));
+      const timers=ordered().filter(t=>recipeOf(t)?.bakeId===walk.id);
       const t=timers.find(t=>t.done||t.ringing)||timers[0];
       status.hidden=!t;
       if(t)status.textContent=phaseLabel(t)+" · "+left(t)+(timers.length>1?"  +"+(timers.length-1):"")+" ›";
-    }
-    const matchingTimers=ordered().filter(t=>Dough.recipes.matches(recipeOf(t),snap));
-    for (const b of document.querySelectorAll("#plan button.timer")) {
-      const id=b.closest("li").dataset.timer;
-      const t=matchingTimers.find(x=>phase(x.id)===id || (id==="step:Rest" && x.kind==="fold"));
-      b.querySelector("small").textContent=t && !t.done && !t.ringing && t.end-now>=3600000 ?
-        Math.floor((t.end-now)/3600000)+"h "+p2(Math.floor((t.end-now)/60000)%60) : t?left(t):b.dataset.text;
-      b.classList.toggle("run",!!t);
     }
     for (const card of running.querySelectorAll(".active")) {
       const t=find(card.dataset.id);
@@ -2533,7 +2562,7 @@ function removable(row,name,guided,remove) {
   sheet.addEventListener("pointercancel",e=>{ if (e.pointerType!=="touch") release(e,true); });
   sheet.addEventListener("cancel",e=>{e.preventDefault();dismiss()});
   let previewTimer;
-  sheet.addEventListener("close",()=>{clearInterval(previewTimer);guideIndex=null;selected=null;walk=null;sheet.classList.remove("walk");sheet.setAttribute("aria-label","Bake")});
+  sheet.addEventListener("close",()=>{clearInterval(previewTimer);selected=null;walk=null;sheet.classList.remove("walk","recipe-view");sheet.setAttribute("aria-label","Bake")});
   $("#timer-page").addEventListener("page-open",overview);
   document.querySelectorAll(".page").forEach(page=>page.addEventListener("page-open",()=>{
     $("#tdone").hidden=page.id==="timer-page" || !list.some(t=>t.done);
@@ -2547,12 +2576,7 @@ function removable(row,name,guided,remove) {
     if (e.target===sheet && (e.clientY<rect.top || e.clientX<rect.left || e.clientX>rect.right)) dismiss();
   });
 
-  $("#plan").addEventListener("click",e=>{
-    const row=e.target.closest("li");
-    if (row) guide([...row.parentElement.children].indexOf(row));
-  });
   walkLabels();
-  new MutationObserver(()=>{walkLabels();paint()}).observe($("#plan"),{childList:true});
   BK.onChange(()=>{walkLabels();render();paint()});
   addEventListener("storage",e=>{if (!phone && e.key===KEY) {list=read();tick();render()}});
   document.addEventListener("visibilitychange",()=>{if (!document.hidden) tick()});

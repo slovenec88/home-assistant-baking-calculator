@@ -14,11 +14,11 @@ For example, six sourdough pizzas for tomorrow at 64% hydration need **976 g flo
 
 ## Follow a bake
 
-Scroll below the ingredients for the whole method, or choose **Start guided bake** to work through one step at a time. Check off ingredients as you weigh them. Short videos show how to fold dough, test a loaf with a fingertip and stretch a pizza.
+Select **View recipe** beside the ingredients to read the method. Choose **Start guided bake** to work through one step at a time. Starting a bake saves its recipe automatically. Check off ingredients as you weigh them. Short videos show how to fold dough, test a loaf with a fingertip and stretch a pizza.
 
 - **Adjust the timing.** Set the room temperature for an estimate of how long the dough will take to rise. You can change any timer or clear the temperature to return to the default times.
 - **Run timers together.** Start a four-hour rest and a 30-minute fold reminder for the same loaf. Confirm a fold when you finish it. The next interval starts then, while the rest timer keeps running.
-- **Switch batches.** Check tomorrow’s pizza quantities without losing your place in today’s loaf. Choose **Resume baking** in **Timers** to return to the original ingredients and step. Swipe the entry sideways and confirm to discard progress. Active timers keep running.
+- **Switch batches.** Check tomorrow’s pizza quantities without losing your place in today’s loaf. Each batch in **Baking** has its own start time, progress and timers. Choose **Resume baking** to return to the original ingredients and step. Swipe the entry sideways and confirm to discard progress. Active timers keep running.
 
 ## Keep a recipe or send it to someone
 

@@ -248,7 +248,11 @@ window.BakeWords = {
     "active starter": "aktiver Sauerteig",
     "instant yeast": "Trockenhefe",
     "Replay demonstration": "Erneut abspielen",
-    "At {0} the usual times apply. Warmer dough rises faster, cooler dough takes longer. You can always adjust the timer.": "Die Zeiten gelten für {0}. Warmer Teig geht schneller auf, kühler langsamer. Du kannst die Zeit jederzeit ändern."
+    "At {0} the usual times apply. Warmer dough rises faster, cooler dough takes longer. You can always adjust the timer.": "Die Zeiten gelten für {0}. Warmer Teig geht schneller auf, kühler langsamer. Du kannst die Zeit jederzeit ändern.",
+    "View recipe": "Rezept ansehen",
+    "Recipe": "Rezept",
+    "Started": "Gestartet",
+    "Other timers": "Weitere Timer"
   },
   "es": {
     "Bread": "Pan",
@@ -499,7 +503,11 @@ window.BakeWords = {
     "active starter": "masa madre activa",
     "instant yeast": "levadura seca",
     "Replay demonstration": "Repetir vídeo",
-    "At {0} the usual times apply. Warmer dough rises faster, cooler dough takes longer. You can always adjust the timer.": "Los tiempos se calculan para {0}. La masa templada sube antes y la fría tarda más. Puedes cambiar el tiempo."
+    "At {0} the usual times apply. Warmer dough rises faster, cooler dough takes longer. You can always adjust the timer.": "Los tiempos se calculan para {0}. La masa templada sube antes y la fría tarda más. Puedes cambiar el tiempo.",
+    "View recipe": "Ver receta",
+    "Recipe": "Receta",
+    "Started": "Inicio",
+    "Other timers": "Otros temporizadores"
   },
   "fr": {
     "Bread": "Pain",
@@ -750,7 +758,11 @@ window.BakeWords = {
     "active starter": "levain actif",
     "instant yeast": "levure sèche",
     "Replay demonstration": "Revoir le geste",
-    "At {0} the usual times apply. Warmer dough rises faster, cooler dough takes longer. You can always adjust the timer.": "Les durées sont prévues pour {0}. La pâte chaude lève plus vite, la pâte froide plus lentement. Tu peux modifier la durée."
+    "At {0} the usual times apply. Warmer dough rises faster, cooler dough takes longer. You can always adjust the timer.": "Les durées sont prévues pour {0}. La pâte chaude lève plus vite, la pâte froide plus lentement. Tu peux modifier la durée.",
+    "View recipe": "Voir la recette",
+    "Recipe": "Recette",
+    "Started": "Début",
+    "Other timers": "Autres minuteurs"
   },
   "it": {
     "Bread": "Pane",
@@ -1001,7 +1013,11 @@ window.BakeWords = {
     "active starter": "lievito madre attivo",
     "instant yeast": "lievito secco",
     "Replay demonstration": "Rivedi il video",
-    "At {0} the usual times apply. Warmer dough rises faster, cooler dough takes longer. You can always adjust the timer.": "I tempi si riferiscono a {0}. Al caldo l’impasto lievita più in fretta, al freddo più lentamente. Puoi sempre cambiare il tempo."
+    "At {0} the usual times apply. Warmer dough rises faster, cooler dough takes longer. You can always adjust the timer.": "I tempi si riferiscono a {0}. Al caldo l’impasto lievita più in fretta, al freddo più lentamente. Puoi sempre cambiare il tempo.",
+    "View recipe": "Vedi ricetta",
+    "Recipe": "Ricetta",
+    "Started": "Inizio",
+    "Other timers": "Altri timer"
   },
   "pt": {
     "Bread": "Pão",
@@ -1252,6 +1268,10 @@ window.BakeWords = {
     "active starter": "massa mãe ativa",
     "instant yeast": "fermento seco",
     "Replay demonstration": "Repetir vídeo",
-    "At {0} the usual times apply. Warmer dough rises faster, cooler dough takes longer. You can always adjust the timer.": "Os tempos são para {0}. A massa quente leveda mais depressa e a fria demora mais. Podes ajustar o tempo."
+    "At {0} the usual times apply. Warmer dough rises faster, cooler dough takes longer. You can always adjust the timer.": "Os tempos são para {0}. A massa quente leveda mais depressa e a fria demora mais. Podes ajustar o tempo.",
+    "View recipe": "Ver receita",
+    "Recipe": "Receita",
+    "Started": "Início",
+    "Other timers": "Outros temporizadores"
   }
 };

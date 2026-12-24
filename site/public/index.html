@@ -1302,11 +1302,30 @@ window.BK = (() => {
     const t0 = a.currentTime + 0.05;
     for (let i = 0; i < 6; i++) { const o = a.createOscillator(), g = a.createGain(), t = t0 + i * 0.32; o.type = "sine"; o.frequency.value = i % 2 ? 1175 : 880; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.5, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + 0.28); o.connect(g).connect(master); o.start(t); o.stop(t + 0.3); }
   }
+  // On a fresh page Chromium grants touch activation at pointerup. Confirm the
+  // final position once, without replaying the ticks from the entire drag.
+  let pendingPulse = 0;
+  addEventListener("pointercancel", () => { pendingPulse = 0; }, true);
+  addEventListener("pointerup", () => {
+    const pulse = pendingPulse;
+    pendingPulse = 0;
+    if (pulse && prefs.haptics) {
+      try { navigator.vibrate(pulse); } catch {}
+    }
+  }, true);
   function buzz(major) {
     if (window.BakeAndroid?.sliderTick) {
       try { window.BakeAndroid.sliderTick(major); return; } catch {}
     }
-    if (navigator.vibrate) { try { navigator.vibrate(major ? 18 : 10); } catch {} return; }
+    if (navigator.vibrate) {
+      const pulse = major ? 22 : 14;
+      if (navigator.userActivation?.hasBeenActive === false) pendingPulse = pulse;
+      else {
+        pendingPulse = 0;
+        try { navigator.vibrate(pulse); } catch {}
+      }
+      return;
+    }
     // iOS Safari has no vibrate(); toggling a switch input gives a light haptic tap there (17.4 and later)
     if (!iosSwitch) { const l = document.createElement("label"); l.setAttribute("aria-hidden", "true"); l.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;pointer-events:none"; const i = document.createElement("input"); i.type = "checkbox"; i.setAttribute("switch", ""); i.tabIndex = -1; l.append(i); document.body.append(l); iosSwitch = l; }
     iosSwitch.click();

@@ -1,7 +1,7 @@
 // Only the selected dough travels in the URL fragment. Never send local timers or other recipes.
 const BakeRecipes = (() => {
   const prefix = "https://bake.juringari.com/#r1=";
-  const tr = (sl,en) => BK.lang === "sl" ? sl : en;
+  const tr = (sl,en) => BK.lang === "sl" ? sl : BK.tr(en);
   const el = (tag,text="") => {
     const node = document.createElement(tag);
     node.textContent = text;
@@ -112,7 +112,7 @@ const BakeRecipes = (() => {
     try { recipe = decode(url); }
     catch { show(tr("Neveljavna povezava","Invalid link"),[],[]); return; }
     const {s,name} = recipe;
-    const summary = BK.summary(s) + (s.mode==="pizza" && s.pizza.yeastType==="instant" ?
+    const summary = BK.summary(s) + (s.mode==="pizza" && s.pizza.yeastType==="instant" && ["sl","en"].includes(BK.lang) ?
       " · "+BK.n(s.pizza.instantYeastPct[s.pizza.proof],2)+" % "+tr("kvasa","yeast") : "");
     show(name || tr("Prejeti recept","Shared recipe"),[el("p",summary)],[
       button(tr("Uporabi","Use recipe"),()=>{

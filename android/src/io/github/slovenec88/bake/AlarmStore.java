@@ -48,7 +48,29 @@ final class AlarmStore {
     }
     String batch(String id) { return prefs.getString(id+".batch",""); }
     boolean sl() { return prefs.getBoolean("sl", "sl".equals(java.util.Locale.getDefault().getLanguage())); }
-    String tr(String sl, String en) { return sl() ? sl : en; }
+    private static JSONObject catalog;
+    // Use the same offline translations in the WebView, notifications and lock screen.
+    private String translate(String en) {
+        String code = prefs.getString("language","en");
+        if ("en".equals(code) || "sl".equals(code) || en.isEmpty()) return en;
+        synchronized (AlarmStore.class) {
+            if (catalog==null) {
+                try (java.io.InputStream in = ctx.getAssets().open("languages.js");
+                     java.io.InputStreamReader reader = new java.io.InputStreamReader(in,"UTF-8")) {
+                    StringBuilder text = new StringBuilder();
+                    char[] buf = new char[4096];
+                    for (int n; (n=reader.read(buf))!=-1;) text.append(buf,0,n);
+                    catalog = new JSONObject(text.substring(text.indexOf("{"),text.lastIndexOf("}")+1));
+                } catch (Exception e) {
+                    android.util.Log.w("Bake","Could not load alarm translations",e);
+                    catalog = new JSONObject();
+                }
+            }
+            JSONObject words = catalog.optJSONObject(code);
+            return words==null ? en : words.optString(en,en);
+        }
+    }
+    String tr(String sl, String en) { return sl() ? sl : translate(en); }
     boolean dark() {
         String mode = prefs.getString("theme","system");
         return "dark".equals(mode) || ("system".equals(mode) && (ctx.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES);
@@ -81,9 +103,11 @@ final class AlarmStore {
                 pizza = recipe.optJSONObject("pizza");
             } catch (org.json.JSONException ignored) { /* Use generic copy for legacy timers. */ }
         }
-        return RingStep.forTimer(phase(id),sl(),mode,
+        RingStep step = RingStep.forTimer(phase(id),sl(),mode,
             pizza!=null && "sourdough".equals(pizza.optString("yeastType")),
             pizza!=null && "nextDay".equals(pizza.optString("proof")),round(id)<count(id));
+        if (sl()) return step;
+        return new RingStep(translate(step.title),translate(step.instruction),translate(step.next),step.clip);
     }
     String label(String id) { return step(id).title; }
     boolean exact() { return Build.VERSION.SDK_INT < 31 || manager.canScheduleExactAlarms(); }

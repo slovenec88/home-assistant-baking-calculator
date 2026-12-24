@@ -9,7 +9,7 @@ out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 mkdir -p "$out"/{generated,classes,dex,assets,res} build
 web=../site/public
-cp "$web/qr.js" "$web/qr-license.txt" "$web/recipes.js" "$web/method.js" "$out/assets/"
+cp "$web/languages.js" "$web/qr.js" "$web/qr-license.txt" "$web/recipes.js" "$web/method.js" "$out/assets/"
 cp -r "$web/method" "$web/fonts" "$web/icons" "$out/assets/"
 version=$(sed -nE 's/.*android:versionName="([^"]+)".*/\1/p' AndroidManifest.xml)
 test -n "$version"

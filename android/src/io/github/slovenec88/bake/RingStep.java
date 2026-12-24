@@ -4,7 +4,7 @@ package io.github.slovenec88.bake;
 final class RingStep {
     final String title, instruction, next, clip;
 
-    private RingStep(String title, String instruction, String next, String clip) {
+    RingStep(String title, String instruction, String next, String clip) {
         this.title = title;
         this.instruction = instruction;
         this.next = next;

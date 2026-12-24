@@ -549,6 +549,37 @@ main.page {padding-top:2px!important}
  #calculator #inputs .in {padding-top:4px!important}
  #calculator #choices button {height:35px!important}
 }
+#settings {gap:16px}
+:lang(de) #rail b,:lang(it) #rail b {font-size:clamp(10px,3.2vw,13px)}
+#plan b {overflow-wrap:anywhere}
+#remove-item button {overflow-wrap:anywhere}
+#settings section {background:var(--panel);padding:14px 16px 6px;border-radius:20px;min-width:0}
+#settings h2 {margin:0 0 4px;color:var(--crust);font-size:14px;font-weight:650}
+#settings section .set,#settings .choice {border-radius:0;padding:9px 0;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:16px;font-weight:550}
+#settings section>:nth-child(n+3){border-top:1px solid var(--line)}
+#settings section .lab{margin:0}
+#settings .seg {min-width:46%;background:var(--bg)}
+#settings .seg button{padding:0 10px;min-width:0;white-space:normal;height:auto;min-height:40px}
+#settings .seg:has(button:nth-child(3)){width:100%}
+#settings .choice select {background:var(--bg);color:var(--ink);font:inherit;border:0;border-radius:12px;padding:0 10px;height:44px}
+#settings .choice input {appearance:none;width:50px;height:30px;border-radius:18px;background:var(--bg);padding:4px;cursor:pointer;margin:4px 0}
+#settings .choice input:before {content:"";display:block;width:22px;height:22px;border-radius:50%;background:var(--subtle);transition:translate .16s}
+#settings .choice input:checked{background:var(--accent)}
+#settings .choice input:checked:before{translate:20px;background:var(--on-accent)}
+#settings .kitchen p{font-weight:400}
+#dlist li:not(.empty){grid-template-columns:repeat(2,minmax(0,1fr))}
+#dlist,#running {overflow-x:clip;min-width:0}
+.removable,.removable button {touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+.removable {transition:translate .2s ease-out}
+.removable.swiping {transition:none;opacity:.78}
+#remove-item {width:min(360px,92vw);border:0;border-radius:24px;padding:22px;background:var(--panel);color:var(--ink)}
+#remove-item::backdrop {background:#12110eca}
+#remove-item h2 {margin:0 0 10px;font-size:22px}
+#remove-item b,#remove-item p {overflow-wrap:anywhere;line-height:1.4}
+#remove-item p {color:var(--subtle);margin:8px 0}
+#remove-item form {display:flex;gap:8px;margin-top:22px}
+#remove-item button {flex:1;min-height:48px;border-radius:14px;border:0;background:var(--bg);color:inherit;font:inherit;font-weight:600}
+#remove-item button:last-child {color:white;background:#ad3d28}
 </style>
 </head>
 <body>
@@ -603,6 +634,10 @@ main.page {padding-top:2px!important}
     <p id="install-help" hidden></p>
   </div>
 </main>
+<dialog id="remove-item" aria-labelledby="remove-title">
+  <h2 id="remove-title"></h2><b></b><p></p>
+  <form method="dialog"><button type="button" autofocus></button><button type="button"></button></form>
+</dialog>
 <dialog id="timersheet" aria-label="Bake"></dialog>
 <div id="tdone" role="status" hidden></div>
 <section id="drawer" class="page" inert>
@@ -1027,11 +1062,15 @@ Dough.recipes = (() => {
 })();
 
 </script>
+<script src="/languages.js"></script>
 <script>
 /* Bake: language, theme and version. Settings live in this browser only. */
 window.BK = (() => {
-  const VERSION = "1.20.2";
+  const VERSION = "1.21.0";
   const SL = {
+    "Display":"Prikaz","Baking":"Peka","Weight":"Teža","Temperature":"Temperatura","Sliders":"Drsniki",
+    "Delete recipe?":"Izbrišem recept?","Swipe to remove":"Podrsaj za odstranitev","Cancel":"Prekliči",
+    "Discard guided bake":"Opustim vodeno peko?","Discard progress? Timers will keep running.":"Napredek bo izbrisan. Časovniki ostanejo vključeni.","Discard progress":"Izbriši napredek",
     "Bread": "Kruh", "Pizza": "Pica", "Recipes": "Recepti", "Flour": "Moka", "Hydration": "Hidracija", "Starter": "Droži", "Dough balls": "Hlebčki",
     "Yeast": "Kvas", "Instant yeast": "Kvas", "Leavening": "Vzhajalno sredstvo", "Proofing": "Čas priprave", "Sourdough": "Droži",
     "Same day": "Isti dan", "Next day": "Naslednji dan", "Water": "Voda", "Salt": "Sol", "Total dough": "Teža testa",
@@ -1049,11 +1088,17 @@ window.BK = (() => {
   const KEY = "dough-ratio-assistant:settings:v1";
   const prefs = { mass:"g", degrees:"C", room:null, lang: null, theme: "system", sound: true, haptics: true, hinted: false };
   try { Object.assign(prefs, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch {}
-  const guess = () => /^sl\b/i.test(navigator.language || "") ? "sl" : "en";
-  let lang = prefs.lang === "sl" || prefs.lang === "en" ? prefs.lang : guess();
+  const languages={de:"Deutsch",en:"English",es:"Español",fr:"Français",it:"Italiano",pt:"Português",sl:"Slovenščina"};
+  const requested=new URLSearchParams(location.search).get("lang");
+  const valid=code=>Object.prototype.hasOwnProperty.call(languages,code);
+  const preferred=(navigator.languages||[navigator.language]).map(s=>s.split("-")[0]).find(valid);
+  let lang=valid(prefs.lang)?prefs.lang:valid(requested)?requested:preferred||"en";
   const subs = [];
-  const tr = s => (lang === "sl" && SL[s]) || s;
-  const loc = s => lang === "sl" ? String(s).replace(".", ",") : String(s);   // decimals only: the input is always a plain JS number string
+  const tr = (key,...args) => {
+    const text=(lang==="sl"?SL:window.BakeWords?.[lang])?.[key]??key;
+    return args.length?text.replace(/\{(\d+)\}/g,(_,n)=>args[n]):text;
+  };
+  const loc = s => lang !== "en" ? String(s).replace(".", ",") : String(s);
   const grp = (i, sep) => i.replace(/\B(?=(\d{3})+(?!\d))/g, sep);
   // Recipes and the calculator always store grams. Only convert at the UI boundary.
   const ounce=28.349523125;
@@ -1062,6 +1107,7 @@ window.BK = (() => {
   const temp=c=>prefs.degrees==="F"?Math.round(c*1.8+32)+" °F":loc(Math.round(c*10)/10)+" °C";
   const g = x => {
     if(prefs.mass==="oz") return loc(oz(x))+" oz";
+    if(lang!=="sl" && lang!=="en") return new Intl.NumberFormat(lang,{maximumFractionDigits:x<10?1:0}).format(x)+" g";
     const v = x < 10 ? Math.round(x * 10) / 10 : Math.round(x), [i, d] = String(v).split(".");
     return (lang === "sl" ? (i.length >= 5 ? grp(i, ".") : i) : grp(i, ",")) + (d ? (lang === "sl" ? "," : ".") + d : "") + " g";
   };
@@ -1070,6 +1116,7 @@ window.BK = (() => {
   // typed numbers: "1.200" and "1,5" both mean what a Slovenian reader expects
   const parse = s => { s = String(s).trim().replace(/\s/g, ""); if (s.includes(",")) s = s.replace(/\./g, "").replace(",", "."); else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ""); return parseFloat(s); };
   function summary(snap) {
+    if (lang!=="sl" && lang!=="en") return BakePages.type(snap)+" · "+BakePages.describe(snap);
     if (lang !== "sl") {
       const description=Dough.recipes.summary(snap);
       return snap.mode==="pizza"?description:description.replace(snap[snap.mode].flour+" g",g(snap[snap.mode].flour));
@@ -1083,6 +1130,7 @@ window.BK = (() => {
   const barColors = { light: "#e6e3db", dark: "#141412" };
   function applyTheme() {
     if (window.BakeAndroid?.theme) {
+      BakeAndroid.language?.(lang);
       root.dataset.theme = BakeAndroid.theme(prefs.theme,lang==="sl") ? "dark" : "light";
       return;
     }
@@ -1208,8 +1256,8 @@ window.BK = (() => {
     const row=document.createElement("div"), label=document.createElement("label"), pick=document.createElement("select");
     row.className="set kitchen";
     label.htmlFor=pick.id="room-temp";
-    label.textContent=lang==="sl"?"Sobna temperatura":"Room temperature";
-    pick.add(new Option(lang==="sl"?"Brez prilagoditve":"No adjustment",""));
+    label.textContent=lang==="sl"?"Sobna temperatura":tr("Room temperature");
+    pick.add(new Option(lang==="sl"?"Brez prilagoditve":tr("No adjustment"),""));
     const choices=new Map();
     for(let i=15;i<=30;i++) choices.set(temp(i),i);
     if(prefs.degrees==="F") for(let f=59;f<=86;f++){
@@ -1223,29 +1271,48 @@ window.BK = (() => {
     row.append(label,pick);
     if(prefs.room!=null) {
       const b=document.createElement("button");
-      b.type="button";b.textContent=lang==="sl"?"Počisti":"Clear";
+      b.type="button";b.textContent=lang==="sl"?"Počisti":tr("Clear");
       b.onclick=()=>preference("room",null);
       row.append(b);
     }
     const note=document.createElement("p");
     note.textContent=lang==="sl"?
       "Pri "+temp(22)+" veljajo običajni časi. V toplejši kuhinji Bake predlaga krajše vzhajanje, v hladnejši daljše. Čas lahko vedno spremeniš.":
-      "Standard times assume "+temp(22)+". Bake suggests shorter rises in a warm kitchen and longer ones in a cool kitchen. You can always edit the timer.";
+      tr("At {0} the usual times apply. Warmer dough rises faster, cooler dough takes longer. You can always adjust the timer.",temp(22));
     row.append(note);return row;
   }
   function drawSettings() {
-    const el = $("#settings"); el.replaceChildren(
-      seg(tr("Language"), [["en", "English"], ["sl", "Slovenščina"]], lang, v => setLang(v)),
-      seg(tr("Theme"), [["system", tr("System")], ["light", tr("Light")], ["dark", tr("Dark")]], prefs.theme, v => setTheme(v)),
-      seg(lang==="sl"?"Teža":"Weight", [["g","g"],["oz","oz"]],prefs.mass,v=>preference("mass",v)),
-      seg(lang==="sl"?"Temperatura":"Temperature",[["C","°C"],["F","°F"]],prefs.degrees,v=>preference("degrees",v)),
-      kitchen(),
-      seg(tr("Sound"), [["1", tr("On")], ["0", tr("Off")]], prefs.sound ? "1" : "0", v => { prefs.sound = v === "1"; save(); drawSettings(); if (prefs.sound) tick("flour", 100); }),
-      seg(tr("Haptics"), [["1", tr("On")], ["0", tr("Off")]], prefs.haptics ? "1" : "0", v => { prefs.haptics = v === "1"; save(); drawSettings(); if (prefs.haptics) tick("flour", 100); }));
+    const el=$("#settings");
+    const language=document.createElement("label"), pick=document.createElement("select");
+    language.className="choice";
+    language.append(tr("Language"),pick);
+    pick.id="language";
+    for(const [code,name] of Object.entries(languages))pick.add(new Option(name,code));
+    pick.value=lang;
+    pick.onchange=()=>setLang(pick.value);
+    function group(title,...rows){
+      const section=document.createElement("section"), h=document.createElement("h2");
+      h.textContent=tr(title);
+      section.append(h,...rows);
+      return section;
+    }
+    function toggle(key,label){
+      const row=document.createElement("label"),input=document.createElement("input");
+      input.type="checkbox";input.checked=prefs[key];input.setAttribute("role","switch");
+      input.onchange=()=>{prefs[key]=input.checked;save();if(input.checked)tick("flour",100)};
+      row.className="choice";
+      row.append(tr(label),input);
+      return row;
+    }
+    el.replaceChildren(
+      group("Display",language,seg(tr("Theme"),["system","light","dark"].map((v,i)=>[v,tr(["System","Light","Dark"][i])]),prefs.theme,setTheme)),
+      group("Baking",seg(tr("Weight"),[["g","g"],["oz","oz"]],prefs.mass,v=>preference("mass",v)),
+        seg(tr("Temperature"),[["C","°C"],["F","°F"]],prefs.degrees,v=>preference("degrees",v)),kitchen()),
+      group("Sliders",toggle("sound","Sound"),toggle("haptics","Haptics")));
     if (window.BakeAndroid) {
       const alarms = document.createElement("button");
       alarms.className = "bake-action";
-      alarms.textContent = lang === "sl" ? "Alarmi in preizkus" : "Alarms & test";
+      alarms.textContent = lang === "sl" ? "Alarmi in preizkus" : tr("Alarms & test");
       alarms.onclick = () => BakeAndroid.settings(lang === "sl");
       el.append(alarms);
     }
@@ -1391,7 +1458,7 @@ function planSteps(model) {
       const h=Math.floor(estimate/60),r=estimate%60;
       caption=h?(r?h+":"+String(r).padStart(2,"0")+" h":h+" h"):r+" min";
     }
-    return {...step,roomRise,estimate,short:m[sl?0:1],title:m[sl?2:3],timer:m[4],caption};
+    return {...step,roomRise,estimate,short:sl?m[0]:BK.tr(m[1]),title:sl?m[2]:BK.tr(m[3]),timer:m[4],caption};
   });
 }
 (() => {
@@ -1474,7 +1541,7 @@ function planSteps(model) {
     const groups = groupsOf(model);
     const ch = $("#choices"); ch.hidden = !groups.length; ch.replaceChildren();
     groups.forEach(g => ch.append(H("div", { class: "grp", role: "group", "aria-label": BK.tr(g.label) },
-      ...g.options.map(([v, l]) => H("button", { type: "button", text: v==="nextDay"?(BK.lang==="sl"?"Jutri":"Tomorrow"):v==="sameDay"?(BK.lang==="sl"?"Danes":"Today"):BK.tr(l==="Instant yeast"?"Yeast":l), "data-v": v, "aria-pressed": String(g.value === v), onclick: () => g.apply(v) })))));
+      ...g.options.map(([v, l]) => H("button", { type: "button", text: v==="nextDay"?(BK.lang==="sl"?"Jutri":BK.tr("Tomorrow")):v==="sameDay"?(BK.lang==="sl"?"Danes":BK.tr("Today")):BK.tr(l==="Instant yeast"?"Yeast":l), "data-v": v, "aria-pressed": String(g.value === v), onclick: () => g.apply(v) })))));
   }
 
   function edit(num, f) {
@@ -1536,7 +1603,7 @@ function planSteps(model) {
     $(".batch-total").textContent=model.mode==="pizza"?BK.g(model.total):"";
     const steps=planSteps(model);
     $("#plan").dataset.n=steps.length;
-    $("#plan").setAttribute("aria-label",BK.lang==="sl"?"Postopek":"Method");
+    $("#plan").setAttribute("aria-label",BK.lang==="sl"?"Postopek":BK.tr("Method"));
     $("#plan").replaceChildren(...steps.map((s,i)=>H("li",{"data-step":s.label,"data-hours":s.hours,"data-timer":s.timer},
       H("button",{type:"button",class:"timer","data-text":s.label==="Divide"?BK.g(Dough.PIZZA_BALL_WEIGHT):s.caption,"aria-label":(i+1)+". "+s.title+" "+s.caption},
         stepIcon(s.label),H("b",{text:s.short}),H("small",{text:s.label==="Divide"?BK.g(Dough.PIZZA_BALL_WEIGHT):s.caption})))));
@@ -1595,22 +1662,22 @@ const BakePages = (() => {
   }
   function labels() {
     const sl=BK.lang==="sl";
-    const text=sl?["Testo","Recepti","Časovniki","Nastavitve"]:["Dough","Recipes","Timers","Settings"];
+    const text=sl?["Testo","Recepti","Časovniki","Nastavitve"]:["Dough","Recipes","Timers","Settings"].map(k=>BK.tr(k));
     tabs.forEach((t,i)=>{
       t.querySelector("b").textContent=text[i];
       pages[i].setAttribute("aria-label",text[i]);
     });
-    document.querySelector("#rail").setAttribute("aria-label",sl?"Glavni meni":"Main navigation");
+    document.querySelector("#rail").setAttribute("aria-label",sl?"Glavni meni":BK.tr("Main navigation"));
   }
   tabs.forEach(t=>t.onclick=()=>go(t.getAttribute("aria-controls")));
   const type=s=>s.mode==="pizza"?BK.tr("Pizza"):BK.tr(s.mode==="instant"?"Instant yeast bread":"Sourdough bread");
   function describe(s,includeDay=true) {
     const sl=BK.lang==="sl", x=s[s.mode], pizza=s.mode==="pizza";
     const yeast=pizza?x.yeastType==="instant":s.mode==="instant";
-    const amount=pizza?x.balls+" × "+BK.g(Dough.PIZZA_BALL_WEIGHT):BK.g(x.flour)+(sl?" moke":" flour");
-    const hydration=BK.loc(x.hydration)+(sl?" % vode":"% hydration");
+    const amount=pizza?x.balls+" × "+BK.g(Dough.PIZZA_BALL_WEIGHT):BK.g(x.flour)+(sl?" moke":BK.tr(" flour"));
+    const hydration=BK.loc(x.hydration)+(sl?" % vode":BK.tr("% hydration"));
     const pct=pizza?(yeast?x.instantYeastPct[x.proof]:Dough.PIZZA_STARTER_PCT[x.proof]):x.starterPct;
-    const leaven=pct==null?BK.tr("Instant yeast"):BK.loc(pct)+(sl?(yeast?" % kvasa":" % droži"):(yeast?"% yeast":"% starter"));
+    const leaven=pct==null?BK.tr("Instant yeast"):BK.loc(pct)+(sl?(yeast?" % kvasa":" % droži"):(yeast?BK.tr("% yeast"):BK.tr("% starter")));
     return [amount,hydration,leaven,...(pizza && includeDay?[BK.tr(x.proof==="sameDay"?"Same day":"Next day")]:[])].join(" · ");
   }
   function snapshot() {
@@ -1641,9 +1708,86 @@ const BakePages = (() => {
   return {go,type,describe,snapshot};
 })();
 
+// A vertical gesture belongs to the page, including when it starts on a button.
+// Touch browsers can suppress the first synthesized click after a swipe.
+// Only accept a fresh, stationary tap that starts and ends on the same button.
+for(const button of document.querySelectorAll("#remove-item button")){
+  let start;
+  button.addEventListener("touchstart",e=>{start=e.touches.length===1?e.touches[0]:null},{passive:true});
+  button.addEventListener("touchcancel",()=>{start=null});
+  button.addEventListener("touchend",e=>{
+    const from=start,to=e.changedTouches[0];
+    start=null;
+    if(!from || !to || from.identifier!==to.identifier || !e.cancelable)return;
+    e.preventDefault();
+    if(Math.hypot(to.clientX-from.clientX,to.clientY-from.clientY)<10 &&
+       document.elementFromPoint(to.clientX,to.clientY)===button)button.click();
+  },{passive:false});
+}
+function removable(row,name,guided,remove) {
+  const title=BK.tr(guided?"Discard guided bake":"Delete recipe?");
+  row.classList.add("removable");
+  row.setAttribute("aria-keyshortcuts","Delete");
+  row.title=BK.tr("Swipe to remove");
+  row.setAttribute("aria-description",row.title);
+  let drag,blocked=false;
+  function reset(){
+    drag=null;
+    row.classList.remove("swiping");
+    row.style.removeProperty("translate");
+  }
+  function ask(){
+    reset();
+    const dialog=document.querySelector("#remove-item");
+    if(dialog.open)return;
+    dialog.querySelector("h2").textContent=title;
+    dialog.querySelector("b").textContent=name;
+    const note=dialog.querySelector("p");
+    note.hidden=!guided;
+    note.textContent=BK.tr("Discard progress? Timers will keep running.");
+    const [cancel,confirm]=dialog.querySelectorAll("button");
+    cancel.textContent=BK.tr("Cancel");
+    confirm.textContent=BK.tr(guided?"Discard progress":"Delete");
+    cancel.onclick=()=>dialog.close();
+    confirm.onclick=()=>{dialog.close();remove()};
+    dialog.showModal();
+  }
+  row.addEventListener("pointerdown",e=>{
+    if(!e.isPrimary || e.button!==0)return;
+    blocked=false;
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0};
+  });
+  row.addEventListener("pointermove",e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    const x=e.clientX-drag.x,y=e.clientY-drag.y;
+    if(!blocked){
+      if(Math.max(Math.abs(x),Math.abs(y))<10)return;
+      if(Math.abs(x)<1.4*Math.abs(y)){reset();return}
+      blocked=true;
+      row.setPointerCapture(e.pointerId);
+      row.classList.add("swiping");
+    }
+    drag.dx=x;
+    row.style.translate=Math.max(-120,Math.min(x,120))+"px";
+  });
+  row.addEventListener("pointerup",e=>{
+    if(drag?.id!==e.pointerId)return;
+    if(Math.abs(drag.dx)>=Math.min(84,row.clientWidth*.22)){reset();setTimeout(()=>{if(row.isConnected)ask()},0)}
+    else reset();
+  });
+  row.addEventListener("pointercancel",reset);
+  row.addEventListener("lostpointercapture",e=>{if(e.target===row)reset()});
+  row.addEventListener("click",e=>{
+    if(blocked && e.detail){e.preventDefault();e.stopImmediatePropagation()}
+  },true);
+  row.addEventListener("contextmenu",e=>{e.preventDefault();blocked=true;ask()});
+  row.addEventListener("keydown",e=>{if(e.key==="Delete"){e.preventDefault();ask()}});
+  return row;
+}
+
 (() => {
   const $ = s => document.querySelector(s), vib = p => { try { navigator.vibrate?.(p); } catch {} };
-  let flash=0, confirmId=null, confirmT=0;
+  let flash=0;
   $("#drawer").addEventListener("recipe-applied",()=>BakePages.go("dough"));
   $("#drawer").addEventListener("page-open",()=>draw(Dough.recipes.list()));
   $("#dsave").addEventListener("submit", e => {
@@ -1656,8 +1800,8 @@ const BakePages = (() => {
   function draw(list) {
     const snap=Dough.snapshot();
     const matched=Dough.recipes.matchingNames()[0];
-    $("#dname").placeholder=matched?(BK.lang==="sl"?"Ime nove kopije":"Name a copy"):BK.tr("Name this recipe");
-    $("#dl").textContent = (BK.lang==="sl"?"Shranjeni recepti":"Saved recipes")+(list.length?" · "+list.length:"");
+    $("#dname").placeholder=matched?(BK.lang==="sl"?"Ime nove kopije":BK.tr("Name a copy")):BK.tr("Name this recipe");
+    $("#dl").textContent = (BK.lang==="sl"?"Shranjeni recepti":BK.tr("Saved recipes"))+(list.length?" · "+list.length:"");
     $("#dnote").hidden = Dough.recipes.persistent();
     const ul = $("#dlist"); ul.replaceChildren();
     if (!list.length) { const li = document.createElement("li"); li.className = "empty"; li.textContent = BK.tr("No saved recipes."); ul.append(li); return; }
@@ -1666,16 +1810,14 @@ const BakePages = (() => {
       if (r.name===matched && Dough.recipes.matches(r.snap,snap)) li.className="current";
       const t = document.createElement("div"); const b = document.createElement("b"); b.textContent = r.name; const s = document.createElement("span"); s.textContent = BakePages.describe(r.snap);
       const when = r.at ? document.createElement("span") : null;
-      if (when) { when.className = "when"; try { when.textContent = new Date(r.at).toLocaleDateString(BK.lang === "sl" ? "sl-SI" : undefined, { day: "numeric", month: "short", year: "numeric" }); } catch { when.textContent = new Date(r.at).toDateString(); } }
+      if (when) { when.className = "when"; try { when.textContent = new Date(r.at).toLocaleDateString(BK.lang, { day: "numeric", month: "short", year: "numeric" }); } catch { when.textContent = new Date(r.at).toDateString(); } }
       t.append(b, s); if (when) t.append(when);
       const load = document.createElement("button"); load.type = "button"; load.className = "load"; load.textContent = BK.tr("Load"); load.setAttribute("aria-label", BK.tr("Load") + " " + r.name);
       load.onclick = () => { Dough.recipes.load(r.id); $("#dname").value=""; BakePages.go("dough"); vib(10); };
-      const del = document.createElement("button"); del.type = "button"; del.textContent = BK.tr(confirmId === r.id ? "Sure?" : "Delete"); del.setAttribute("aria-label", BK.tr("Delete") + " " + r.name);
-      del.onclick = () => { if (confirmId === r.id) { confirmId = null; Dough.recipes.remove(r.id); } else { confirmId = r.id; clearTimeout(confirmT); confirmT = setTimeout(() => { confirmId = null; draw(Dough.recipes.list()); }, 2500); draw(Dough.recipes.list()); } };
       const share = document.createElement("button");
-      share.textContent = BK.lang === "sl" ? "Deli" : "Share";
+      share.textContent = BK.lang === "sl" ? "Deli" : BK.tr("Share");
       share.onclick = () => BakeRecipes.share(r.snap,r.name);
-      li.append(t, share, load, del); ul.append(li);
+      li.append(t, share, load); ul.append(removable(li,r.name,false,()=>Dough.recipes.remove(r.id)));
     });
   }
   Dough.recipes.subscribe(draw);
@@ -1735,7 +1877,7 @@ const BakePages = (() => {
 
   const sheet = $("#timersheet"), hub = $("#timers"), running=$("#running");
   const sl = () => BK.lang==="sl";
-  const l = (a,b) => sl()?a:b;
+  const l = (a,b,...args) => sl()?a:BK.tr(b,...args);
   const phases = {
     "step:Autolyse":["Avtoliza","Autolyse",[20,30,45,60],30],
     "fold:Rest":["Pregibi","Folds",[15,20,30,45],30],
@@ -1745,7 +1887,7 @@ const BakePages = (() => {
     "step:Bake":["Peka","Bake",[10,20,35,45],45]
   };
   const phase = id => id.split("@")[0];
-  const title = id => phases[phase(id)]?.[sl()?0:1] || tr("Timer");
+  const title = id => (sl()?phases[phase(id)]?.[0]:tr(phases[phase(id)]?.[1])) || tr("Timer");
   const phaseLabel = t => title(t.id)+(t.count>1?" "+t.round+"/"+t.count:"");
   const name = t => (t.batch?t.batch+" · ":"")+phaseLabel(t);
   let draft="", expanded=null, matching=[], allSteps=false;
@@ -1879,7 +2021,10 @@ const BakePages = (() => {
     b.append(stepIcon(step?.label||"Mix"),H("div",{},H("b",{text:walkName(w)}),
       H("small",{text:l("Nadaljuj peko","Resume baking")+" · "+(step?.title||l("Tehtanje","Weighing"))}),
       H("small",{text:BakePages.describe(w.snap)})));
-    return b;
+    return removable(b,walkName(w),true,()=>{
+      walks=walks.filter(item=>item!==w);
+      keepWalk();
+    });
   }
   function chooseWalk(){
     const active=currentWalk();
@@ -1934,7 +2079,7 @@ const BakePages = (() => {
       const room=BK.room==null?"":BK.temp(BK.room);
       copy+="\n\n"+(room?
         l("Čas pri "+room+" je ocena. Če je testo hladnejše od prostora, bo morda potrebovalo več časa.",
-          "The time at "+room+" is an estimate. Dough cooler than the room may need longer."):
+          "The time at {0} is an estimate. Dough cooler than the room may need longer.",room):
         l("Čas je okviren. Toplo testo vzhaja hitreje, hladno počasneje. V nastavitvah izberi sobno temperaturo za oceno časa.",
           "Timing is a guide. Warm dough rises faster, cool dough more slowly. Set room temperature in Settings."));
     }
@@ -1956,15 +2101,15 @@ const BakePages = (() => {
     switch(step.label) {
       case "Autolyse":return l(
         `Zmešaj samo ${g("flour")} moke in ${g("water")} vode. Z dna sklede poberi še zadnje suhe koščke moke. Skledo pokrij in pusti počivati na sobni temperaturi.\n\nMed počitkom moka vpije vodo in testo se lažje razteza.`,
-        `Mix just ${g("flour")} flour and ${g("water")} water. Scrape the bottom of the bowl to work in any dry patches. Cover and rest at room temperature.\n\nAs the flour absorbs the water, the dough becomes easier to stretch.`);
+        "Mix just {0} flour and {1} water. Scrape the bottom of the bowl to work in any dry patches. Cover and rest at room temperature.\n\nAs the flour absorbs the water, the dough becomes easier to stretch.",g("flour"),g("water"));
       case "Mix": {
         const flour=g("flour"), water=g("water"), salt=g("salt"), leaven=g(sd?"starter":"yeast");
         if (model.mode==="sourdough") return l(
           `Po avtolizi razporedi po testu ${leaven} aktivnih droži in dodaj ${salt} soli. Z mokro roko stiskaj in prepogibaj testo, dokler v njem ni več prog droži.\n\nZ dodatkom droži se začne prvo vzhajanje. V koraku »Počitek« zaženi časovnik.`,
-          `After the autolyse, spread ${leaven} active starter over the dough and sprinkle on ${salt} salt. With a wet hand, squeeze and fold the dough until no streaks of starter remain.\n\nBulk fermentation starts when you add the starter. Start the timer in the Rest step.`);
+          "After the autolyse, spread {0} active starter over the dough and sprinkle on {1} salt. With a wet hand, squeeze and fold the dough until no streaks of starter remain.\n\nBulk fermentation starts when you add the starter. Start the timer in the Rest step.",leaven,salt);
         return l(
           `Zmešaj ${flour} moke, ${water} vode, ${leaven} ${sd?"aktivnih droži":"instant kvasa"} in ${salt} soli. Gneti, dokler ni testo gladko. Če se lepi na roke, jih rahlo zmoči.`,
-          `Mix ${flour} flour, ${water} water, ${leaven} ${sd?"active starter":"instant yeast"} and ${salt} salt. Knead until smooth. If the dough sticks to your hands, dampen them slightly.`);
+          "Mix {0} flour, {1} water, {2} {3} and {4} salt. Knead until smooth. If the dough sticks to your hands, dampen them slightly.",flour,water,leaven,sd?tr("active starter"):tr("instant yeast"),salt);
       }
       case "Rest":
         if (step.fold) return l(
@@ -1983,7 +2128,7 @@ const BakePages = (() => {
         l("Testo prestavi v posodo, v kateri bo imelo dovolj prostora za vzhajanje. Dobro jo pokrij in postavi v hladilnik, da se na testu ne naredi skorjica.","Put the dough in a container with room to rise. Cover tightly to keep the surface soft and refrigerate.");
       case "Divide":return l(
         `Testo razdeli na porcije (${model.pieces} × ${BK.g(Dough.PIZZA_BALL_WEIGHT)}). Robove vsake porcije spodvihaj in spodaj stisni skupaj. Z dlanjo jo v majhnih krogih povaljaj po pultu, da nastane gladek hlebček. Hlebčke pokrij.`,
-        `Portion the dough (${model.pieces} × ${BK.g(Dough.PIZZA_BALL_WEIGHT)}). Tuck the edges under and pinch the seam closed. Cup your hand around each piece and roll it in small circles on the counter until smooth. Cover the balls.`);
+        "Portion the dough ({0} × {1}). Tuck the edges under and pinch the seam closed. Cup your hand around each piece and roll it in small circles on the counter until smooth. Cover the balls.",model.pieces,BK.g(Dough.PIZZA_BALL_WEIGHT));
       case "Double":return l(
         "Pokrite hlebčke pusti na sobni temperaturi, da približno podvojijo prostornino. Če se testo pri raztegovanju krči nazaj, ga spet pokrij in mu daj še malo časa.",
         "Leave the balls covered at room temperature until roughly doubled. If the dough springs back as you stretch it, cover it again and give it a little longer.");
@@ -1991,7 +2136,7 @@ const BakePages = (() => {
         "Pečico dobro segrej. Na pomokani površini s konicami prstov potiskaj zrak od sredine proti robu. Pusti ozek rob nedotaknjen, da se rob med peko napihne.\n\nPico obloži in peci, dokler rob ne porjavi. Privzdigni jo in preveri, ali je zapečena tudi spodaj.",
         "Preheat the oven thoroughly. On a floured surface, press outwards from the centre with your fingertips. Leave a narrow rim untouched so the rim can puff up.\n\nAdd toppings and bake until the rim browns. Lift an edge to check the underside has browned too."):
         l("Pečico segrej na "+BK.temp(235)+". Hlebec zvrni na papir za peko, da bo spoj spodaj. Z ostrim rezilom ga po dolžini zareži, da se bo med peko tam odprl.\n\nPeci približno 45 minut. Pred rezanjem naj se kruh na rešetki povsem ohladi.",
-          "Preheat the oven to "+BK.temp(235)+". Turn the loaf onto baking paper, seam down. Score lengthwise with a sharp blade to give it room to expand.\n\nBake for about 45 minutes. Cool completely on a rack before slicing.");
+          "Preheat the oven to {0}. Turn the loaf onto baking paper, seam down. Score lengthwise with a sharp blade to give it room to expand.\n\nBake for about 45 minutes. Cool completely on a rack before slicing.",BK.temp(235));
     }
   }
   let guideIndex=null;
@@ -2053,7 +2198,7 @@ const BakePages = (() => {
     while (matches.some(t=>(t.batch||base)===(batch||base))) batch=base.slice(0,34)+" "+suffix++;
     start(key,total,count,1,batch,JSON.stringify(workingSnap()));
   }
-  const formatTime = n => new Date(n).toLocaleTimeString(sl()?"sl-SI":undefined,{hour:"2-digit",minute:"2-digit"});
+  const formatTime = n => new Date(n).toLocaleTimeString(BK.lang,{hour:"2-digit",minute:"2-digit"});
   const btn = (text,onclick,attrs={}) => H("button",{type:"button",text,onclick,...attrs});
   const line = (...nodes) => H("div",{class:"line"},...nodes);
   const ordered = () => list.slice().sort((a,b)=>a.end-b.end);
@@ -2091,7 +2236,7 @@ const BakePages = (() => {
   }
   function finish(ms) {
     const end = new Date(ms);
-    const day = end.toDateString()===new Date().toDateString()?"":end.toLocaleDateString(sl()?"sl-SI":undefined,{weekday:"short"})+" ";
+    const day = end.toDateString()===new Date().toDateString()?"":end.toLocaleDateString(BK.lang,{weekday:"short"})+" ";
     return day+formatTime(end);
   }
   function editor(id) {
@@ -2124,7 +2269,7 @@ const BakePages = (() => {
       hint.textContent=estimate?l("Ocena pri ","Estimate at ")+BK.temp(BK.room)+" · "+dur(estimate*60000):
         fold && rounds>1 ? l("Po vsaki seriji potrdi začetek naslednjega intervala.","Confirm each set to start the next interval.") :
         id==="step:Autolyse"?l("Zmešaj moko in vodo ter pusti testo počivati.","Mix the flour and water, then let the dough rest.") :
-        id==="step:Bake" && workingSnap().mode!=="pizza" ? l("Kruh peci pri "+BK.temp(235)+".","Bake the bread at "+BK.temp(235)+".") :
+        id==="step:Bake" && workingSnap().mode!=="pizza" ? l("Kruh peci pri "+BK.temp(235)+".","Bake the bread at {0}.",BK.temp(235)) :
         id==="step:Chill"?l("Za testo, ki vzhaja v hladilniku.","For dough proofing in the fridge."):"";
       hint.hidden=!hint.textContent;
       [...picks.children].forEach((b,i)=>b.setAttribute("aria-pressed",String(presets[i]===minutes)));
@@ -2408,7 +2553,7 @@ const BakePages = (() => {
   });
   walkLabels();
   new MutationObserver(()=>{walkLabels();paint()}).observe($("#plan"),{childList:true});
-  BK.onChange(()=>{render();paint()});
+  BK.onChange(()=>{walkLabels();render();paint()});
   addEventListener("storage",e=>{if (!phone && e.key===KEY) {list=read();tick();render()}});
   document.addEventListener("visibilitychange",()=>{if (!document.hidden) tick()});
   function incoming() {

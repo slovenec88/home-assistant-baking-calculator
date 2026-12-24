@@ -499,6 +499,62 @@ main.page {padding-top:2px!important}
 #timersheet .saved-bake button {flex:1;min-height:50px;height:auto;padding:6px 4px;font-size:15px}
 #timersheet .saved-bake .restore {background:var(--bg)}
 #timersheet .start-another {width:100%;min-height:50px}
+/* One screen for the calculator. The method follows in normal scroll flow. */
+#dough {padding:4px 14px 22px!important;gap:0!important}
+#calculator {min-height:calc(100% + 16px);display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding-bottom:16px}
+#calculator #inputs {gap:10px}
+#calculator #choices,#calculator #out {margin-top:0!important;gap:8px!important}
+#calculator #bar {height:5px;margin:9px 3px 0}
+#amounts {display:grid;gap:10px}
+#amounts .section-label {margin:0 2px}
+#jump-method {color:var(--subtle);display:flex;gap:6px;align-items:center;font:inherit;font-weight:500;font-size:14px;background:none;border:0;min-height:40px;margin:-9px 0;padding:0 2px}
+#jump-method svg {width:16px;height:16px}
+#ingredients-title small {margin-left:10px}
+#dough .method-label {padding:10px 0;margin-top:8px}
+#dough #plan {margin:6px 0 14px}
+#install-banner {margin-top:14px}
+#calculator #out[data-hero="3"] {grid-template-columns:repeat(4,minmax(0,1fr))!important}
+#calculator #out[data-hero="3"] .cell {grid-column:span 2;grid-row:auto}
+#calculator #out[data-hero="3"] .total {grid-column:1/-1}
+#calculator #out[data-hero="3"] [data-id="flour"] {order:-1}
+#calculator #out[data-hero="3"] .sm b {font-weight:300}
+@media(max-height:820px){
+ #calculator{gap:9px}
+ #calculator #inputs,#calculator #out {gap:8px!important}
+}
+#calculator #out[data-hero="3"] .total {display:none}
+#calculator #out[data-hero="3"] .sm b {font-size:34px!important}
+#amounts .batch-total {font-size:14px;font-weight:400;letter-spacing:0;margin-right:auto;margin-left:10px;color:var(--subtle)}
+#calculator #toprow {gap:0}
+#calculator #choices:has(.grp:nth-child(2)) .grp {grid-column:auto}
+#calculator #choices:has(.grp:nth-child(2)) button {padding:0 3px;font-size:14px!important}
+#calculator #choices:has(.grp:nth-child(2)) {grid-template-columns:1fr 1.1fr!important}
+@media(max-height:780px){
+ #calculator{gap:7px}
+ #calculator #out .cell {padding:6px 12px!important}
+ #amounts {gap:7px}
+}
+@media(max-height:690px){
+ #calculator #out .cell b {font-size:23px!important}
+ #calculator #out[data-hero="3"] .sm b {font-size:24px!important}
+ #calculator #out .cell {display:flex;align-items:baseline;justify-content:space-between;gap:4px;padding:6px 9px!important}
+ #calculator #out .cell small {font-size:12px;line-height:1.04}
+ #calculator #bar {display:none}
+}
+@media(max-width:365px){
+ #calculator #inputs .pre button {min-width:0;padding:0 8px!important;white-space:nowrap;font-size:13px!important}
+ #calculator #choices:has(.grp:nth-child(2)) button {font-size:13px!important}
+ #calculator #choices:has(.grp:nth-child(2)) {gap:4px!important}
+}
+@media(max-height:610px){
+ #calculator {gap:5px}
+ #calculator #inputs,#calculator #out {gap:6px!important}
+ #calculator #out .cell {padding:4px 8px!important}
+ #calculator #out .cell b,#calculator #out[data-hero="3"] .sm b {font-size:21px!important}
+ #calculator #out .total small {max-width:45px}
+ #calculator #inputs .in {padding-top:4px!important}
+ #calculator #choices button {height:35px!important}
+}
 </style>
 </head>
 <body>
@@ -524,9 +580,26 @@ main.page {padding-top:2px!important}
 </header>
 
 <main id="dough" class="page">
-  <div id="toprow">
-    <nav id="tabs" role="tablist" aria-label="Dough type"></nav>
+  <div id="calculator">
+    <div id="toprow">
+      <nav id="tabs" role="tablist" aria-label="Dough type"></nav>
+      <div id="bar" role="img" aria-label="Proportions of the dough"></div>
+    </div>
+    <section id="inputs"></section>
+    <div id="choices"></div>
+    <div id="amounts">
+      <div class="section-label">
+        <div id="ingredients-title"></div>
+        <span class="batch-total"></span>
+        <button id="jump-method" type="button" aria-controls="plan">
+          <span></span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v14m-6-6 6 6 6-6"/></svg>
+        </button>
+      </div>
+      <section id="out" aria-live="polite"></section>
+    </div>
   </div>
+  <div class="section-label method-label"><span id="method-title"></span><button type="button" id="guided"></button></div>
+  <ol id="plan"></ol>
   <div id="install-banner" hidden>
     <button id="install-action" type="button">
       <img src="/icons/icon-192.png" width="32" height="32" alt="">
@@ -535,13 +608,6 @@ main.page {padding-top:2px!important}
     <button id="install-dismiss" type="button">×</button>
     <p id="install-help" hidden></p>
   </div>
-  <div id="bar" role="img" aria-label="Proportions of the dough"></div>
-  <section id="inputs"></section>
-  <div id="choices"></div>
-  <div class="section-label" id="ingredients-title"></div>
-  <section id="out" aria-live="polite"></section>
-  <div class="section-label"><span id="method-title"></span><button type="button" id="guided"></button></div>
-  <ol id="plan"></ol>
 </main>
 <dialog id="timersheet" aria-label="Bake"></dialog>
 <div id="tdone" role="status" hidden></div>
@@ -964,7 +1030,7 @@ Dough.recipes = (() => {
 <script>
 /* Bake: language, theme and version. Settings live in this browser only. */
 window.BK = (() => {
-  const VERSION = "1.18.1";
+  const VERSION = "1.18.2";
   const SL = {
     "Bread": "Kruh", "Pizza": "Pica", "Recipes": "Recepti", "Flour": "Moka", "Hydration": "Hidracija", "Starter": "Droži", "Dough balls": "Hlebčki",
     "Yeast": "Kvas", "Instant yeast": "Kvas", "Leavening": "Vzhajalno sredstvo", "Proofing": "Čas priprave", "Sourdough": "Droži",
@@ -1383,7 +1449,7 @@ function planSteps(model) {
     const groups = groupsOf(model);
     const ch = $("#choices"); ch.hidden = !groups.length; ch.replaceChildren();
     groups.forEach(g => ch.append(H("div", { class: "grp", role: "group", "aria-label": BK.tr(g.label) },
-      ...g.options.map(([v, l]) => H("button", { type: "button", text: BK.tr(l === "Instant yeast" ? "Yeast" : l), "data-v": v, "aria-pressed": String(g.value === v), onclick: () => g.apply(v) })))));
+      ...g.options.map(([v, l]) => H("button", { type: "button", text: v==="nextDay"?(BK.lang==="sl"?"Jutri":"Tomorrow"):v==="sameDay"?(BK.lang==="sl"?"Danes":"Today"):BK.tr(l==="Instant yeast"?"Yeast":l), "data-v": v, "aria-pressed": String(g.value === v), onclick: () => g.apply(v) })))));
   }
 
   function edit(num, f) {
@@ -1439,9 +1505,10 @@ function planSteps(model) {
     rest.forEach(p => out.append(H("div", { class: p.id === "salt" ? "cell hero sm" : "cell", "data-id": p.id }, H("small", { text: BK.tr(p.label === "Yeast" ? "Instant yeast" : p.label) }), H("b", { text: BK.g(p.g) }))));
     out.append(H("div", { class: "cell total" }, H("small", { text: BK.tr("Total dough") }), H("b", { text: BK.g(model.total) })));
     // the big cards share one text size; if the widest amount does not fit, they all shrink together
-    const bigs = [...out.querySelectorAll(".cell.hero:not(.sm) b")]; let fs = model.mode==="pizza" && innerHeight<740 ? 40 : 52;
+    const bigs = [...out.querySelectorAll(".cell.hero:not(.sm) b")]; let fs = innerHeight<=690 ? (innerHeight<=610?21:25) : model.mode==="pizza" ? 36 : 52;
     bigs.forEach(b => b.style.setProperty("font-size", fs + "px", "important"));
-    while (fs > 30 && bigs.some(b => b.scrollWidth > b.clientWidth)) { fs -= 1; bigs.forEach(b => b.style.setProperty("font-size", fs + "px", "important")); }
+    while (fs > 16 && bigs.some(b => b.scrollWidth > b.clientWidth || b.parentElement.scrollWidth>b.parentElement.clientWidth)) { fs -= 1; bigs.forEach(b => b.style.setProperty("font-size", fs + "px", "important")); }
+    $(".batch-total").textContent=model.mode==="pizza"?BK.g(model.total):"";
     const steps=planSteps(model);
     $("#plan").dataset.n=steps.length;
     $("#plan").setAttribute("aria-label",BK.lang==="sl"?"Postopek":"Method");
@@ -1677,8 +1744,9 @@ const BakePages = (() => {
     const active=currentWalk();
     $("#ingredients-title").textContent=l("Sestavine","Ingredients");
     $("#method-title").textContent=l("Postopek","Method");
+    $("#jump-method span").textContent=walks.length?l("Nadaljuj","Resume"):l("Postopek","Method");
     $("#guided").textContent=walks.length?l("Nadaljuj peko","Resume baking"):l("Začni vodeno peko","Start guided bake");
-    if(active?.index===0)$("#ingredients-title").append(H("small",{text:active.checked.length+" / "+active.model.parts.length+l(" stehtano"," weighed")}));
+    if(active?.index===0 && active.snap.mode!=="pizza")$("#ingredients-title").append(H("small",{text:active.checked.length+" / "+active.model.parts.length+l(" stehtano"," weighed")}));
     [...$("#plan").children].forEach((li,i)=>{
       if(active?.index===i+1)li.setAttribute("aria-current","step");
       else li.removeAttribute("aria-current");
@@ -1819,6 +1887,11 @@ const BakePages = (() => {
     sheet.scrollTop=0;
   }
   $("#guided").onclick=chooseWalk;
+  $("#jump-method").onclick=()=>{
+    if(walks.length){chooseWalk();return}
+    $("#guided").focus({preventScroll:true});
+    $("#plan").scrollIntoView({block:"center",behavior:"smooth"});
+  };
 
   function appendDirections(item,s,model){
     const scene=s.fold?"fold":s.label==="Basket"?"poke":model.mode==="pizza" && s.label==="Bake"?"stretch":null;

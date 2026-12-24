@@ -1,59 +1,71 @@
-# Bake
+# Bake · Bread and pizza
 
-A dough calculator for bread and pizza. Drag a wheel, tap a preset, and get every gram.
+[Open Bake](https://bake.juringari.com/) · [See how it works](https://juringari.com/bake/) · [Build for Android](android/README.md)
 
-**Open it: [bake.juringari.com](https://bake.juringari.com)**
+Bake is a dough calculator and baking guide for the web and Android. Work out how much water to add to a loaf, scale a pizza recipe for six people, or follow a batch from the first weigh-in to the oven.
 
-![Bake: a dough calculator for bread and pizza](docs/social-preview.png)
+<img src="docs/bake-bread-light.png" alt="Sunday loaf with 500 g of flour, 70% hydration and 10% starter" width="24%"> <img src="docs/bake-guide.png" alt="Guided bake showing how to fold the dough during the first rise" width="24%"> <img src="docs/bake-timer-dark.png" alt="Separate timers for the first rise and the next set of folds" width="24%"> <img src="docs/bake-pizza-dark.png" alt="Six 300 g pizza dough balls for tomorrow" width="24%">
 
-| Bread | Pizza |
-| :---: | :---: |
-| <img src="docs/bake-bread-light.png" width="300" alt="Bake bread calculator in light mode: 1,200 g flour, 70 percent hydration, 10 percent starter, rest timer running"> | <img src="docs/bake-pizza-dark.png" width="300" alt="Bake pizza calculator in dark mode: six dough balls, sourdough, next day"> |
-| <img src="docs/bake-timer-dark.png" width="300" alt="Bake timers: a 4 hour rest and a 30 minute fold timer running, with Add to calendar buttons"> | <img src="docs/bake-pizza-light.png" width="300" alt="Bake pizza calculator in light mode"> |
+## Start with the dough
 
-## What it does
+For **bread**, enter the weight of flour. For **pizza**, choose how many 300 g dough balls you want and whether you plan to bake today or tomorrow. Both work with sourdough starter or instant yeast. Drag the scales, tap a preset or type a value to update the ingredient weights.
 
-- **Bread** with sourdough or with yeast, **pizza** with sourdough or with instant yeast, same day or next day.
-- **Wheels instead of fields.** Drag anywhere on a card to change a value, even starting on a preset button. The ruler follows your finger, with a small click on every step.
-- **The amounts you pour and scoop come first:** water, the leavening, flour (for pizza) and salt are highlighted. Total dough is there, but quiet.
-- **Timers for the long steps.** Tap the time of a step (the 4 h rest, the 24 h chill) to start a timer. Sourdough rests also get a 30 minute timer for the folds. A timer remembers when it ends, so it is right after you close the app. **Add to calendar** puts it in your phone's calendar with an alert at the end.
-- **The bake step says what to set the oven to:** 235 °C for 45 minutes.
-- **Presets** for the amounts you use most (800 g and 1200 g flour, 65 % and 70 % hydration, 5 % and 10 % starter).
-- **Saved recipes** in a drawer at the bottom. Pull it up with your thumb, name the recipe, load it later.
-- **English and Slovenščina**, light, dark or system theme, sound and haptics you can turn off. All in the settings at the top right.
-- **One typeface:** [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next), made for being read easily. Licensed under the SIL Open Font License, a copy is in [`site/public/fonts`](site/public/fonts/OFL-AtkinsonHyperlegibleNext.txt).
-- **Install it as an app** using **Install Bake** above the calculator. If your browser cannot open an install prompt, Bake shows instructions. Close the banner with **×** to hide it in this browser. You can still install from **Settings → Install app**. After the first online visit, Bake works offline.
-- Made to fit one phone screen. No account, no tracking.
+For example, six sourdough pizzas for tomorrow at 64% hydration need **976 g flour, 586 g water, 217 g starter and 22 g salt**. Bake accounts for the flour and water in the starter. The displayed weights are rounded individually.
 
-## Add it to Home Assistant
+## Follow a bake
 
-You only need the address.
+Scroll below the ingredients for the whole method, or choose **Start guided bake** to work through one step at a time. Check off ingredients as you weigh them. Short videos show how to fold dough, test a loaf with a fingertip and stretch a pizza.
 
-1. Open your dashboard and choose **Edit dashboard** (the pencil).
-2. **Add card**, then pick the **Webpage** card.
-3. For **URL**, enter `https://bake.juringari.com`
-4. Save.
+- **Adjust the timing.** Set the room temperature for an estimate of how long the dough will take to rise. You can change any timer or clear the temperature to return to the default times.
+- **Run timers together.** Start a four-hour rest and a 30-minute fold reminder for the same loaf. Confirm a fold when you finish it. The next interval starts then, while the rest timer keeps running.
+- **Switch batches.** Check tomorrow’s pizza quantities without losing your place in today’s loaf. Choose **Resume baking** in **Timers** to return to the original ingredients and step. Swipe the entry sideways and confirm to discard progress. Active timers keep running.
 
-For a full-screen calculator, give the card its own view and set the view type to **Panel (1 card)**. On a phone, the Home Assistant app shows it like any other page.
+## Keep a recipe or send it to someone
 
-If you use the YAML editor, the card is:
+Open **Recipes**, give the dough a name and choose **Save**. Share a link or QR code to send the recipe to another device. The recipient can preview the ingredients before loading or saving the recipe. Your timers and other recipes stay on your device.
+
+Bake works without an account. Recipes, preferences and progress are stored locally. The browser, Android app and embedded dashboards can have separate storage. Use a recipe link to move a favourite between them.
+
+## Choose where to bake
+
+**Web** · [Open Bake](https://bake.juringari.com/) once while online. You can then use it offline in a supported browser or [install it on your home screen](https://juringari.com/bake/#install). Keep the page open for browser reminders. For a wake-up alarm, use your phone’s clock or the Android app.
+
+**Android** · The [Android app](android/README.md) includes the calculator, guide and videos offline. Its alarms can show the current step on the lock screen. **Silence** keeps the instructions open. To hear the reminder again, choose 5, 10 or 15 minutes. Check **Settings → Alarms & test** before relying on alerts.
+
+**Settings** · Choose grams or ounces, Celsius or Fahrenheit, a light or dark theme, and separate controls for slider sounds and vibration. Bake speaks English, Slovenian, German, Spanish, French, Italian and Portuguese.
+
+## Add Bake to Home Assistant
+
+On a kitchen tablet, you can give Bake its own entry in the Home Assistant sidebar. Home Assistant displays the hosted app directly.
+
+1. Open **Settings → Dashboards → Add dashboard**.
+2. Choose **Webpage** and enter `https://bake.juringari.com/` as the webpage URL.
+3. Set the title to **Bake** and optionally choose the `mdi:bread-slice` icon.
+4. Leave **Add to sidebar** enabled and select **Create**. Open **Bake** from the sidebar.
+
+For Slovenian, use `https://bake.juringari.com/?lang=sl`. A language you have already chosen in Bake takes priority.
+
+<details>
+<summary>Put Bake on an existing dashboard instead</summary>
+
+Edit the dashboard, add a **Webpage** card and enter the same URL. If you prefer the YAML editor, paste this card and adjust the height to fit your screen.
 
 ```yaml
 type: iframe
-url: https://bake.juringari.com
+url: https://bake.juringari.com/
 aspect_ratio: 170%
 ```
 
-Inside Home Assistant the page loads from the internet, so the phone needs a connection when you open it. To use Bake without Home Assistant, open it in the browser and install it from the settings.
+</details>
 
-## Saved recipes and settings stay on your device
+The tablet needs access to the site. Bake timers run on the device displaying the page. Home Assistant does not create timer entities or automations for them.
 
-Bake keeps recipes, language and theme in the browser's own storage, so inside Home Assistant they stay in the Home Assistant app on that phone, and a regular browser has its own separate copy.
+[Home Assistant dashboard guide](https://www.home-assistant.io/dashboards/dashboards/#webpage-dashboard) · [Webpage card documentation](https://www.home-assistant.io/dashboards/iframe/)
 
-## About this repository
+## Run it locally
 
-- [`site/`](site) is the Cloudflare Worker that serves Bake. Deploy notes are in [`site/README.md`](site/README.md).
-- The original single-file version, a plain `baking.html` for a Home Assistant `/local/` page, now lives on the [`legacy`](../../tree/legacy) branch. The old GitHub Pages address forwards to Bake.
-- The `/concepts/` page of the live site shows every design that was tried on the way, from the original to Material You, Apple glass, a Rams-style panel and a handful of unusual ones.
+From the repository root, run `python3 -m http.server 8000 --directory site/public` and open [localhost:8000](http://localhost:8000/).
 
-Made for [juringari.com](https://juringari.com).
+The [web app](site/README.md) and [Android app](android/README.md) share the calculator, recipes, translations and videos in [site/public](site/public/). Android adds its own alarm scheduler and notifications.
+
+Made by [Davor Val Vega](https://juringari.com/).

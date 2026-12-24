@@ -1,15 +1,27 @@
-# bake.juringari.com
+# Bake for the web
 
-A standalone Cloudflare Worker (name `bake`) serving static assets, separate from the `juringari` Worker.
+[Open Bake](https://bake.juringari.com/) · [Project overview](../README.md)
 
-- `/` is Bake (`public/index.html`, with the typeface in `public/fonts/`).
-- `/concepts/` is the gallery of every concept that was tried (`public/concepts/index.html`).
-- `bread.juringari.com` redirects here with a small second Worker (`bread`) that has a single `_redirects` rule. It is not part of this folder.
+The browser app runs from static files in [public](public/). There is no server-side recipe database. The Android build packages the same interface and media.
 
-Deploy from this folder with an existing Wrangler login (`npx wrangler whoami` should show the right account):
+## Local development
 
-```powershell
+Run `python3 -m http.server 8000 --directory site/public` from the repository root. Open [localhost:8000](http://localhost:8000/). Use a separate browser profile if you want to test first-run behaviour without changing saved recipes.
+
+- [index.html](public/index.html) contains the dough calculations, guided bakes, timers and settings.
+- [recipes.js](public/recipes.js) encodes, previews and imports shared recipes.
+- [method.js](public/method.js) plays the short demonstrations in [method](public/method/).
+- [languages.js](public/languages.js) contains the five additional translations shared with Android. English and Slovenian are defined alongside the interface.
+- [sw.js](public/sw.js) caches the app for offline use. Update its asset list when adding files and change the cache version when cached files change.
+
+## Deployment
+
+The `bake` Cloudflare Worker serves [bake.juringari.com](https://bake.juringari.com/) independently of the Juringari site. Check the target in [wrangler.jsonc](wrangler.jsonc) and run these commands from this directory with an authenticated Wrangler installation.
+
+```sh
+npx wrangler whoami
+npx wrangler deploy --dry-run
 npx wrangler deploy
 ```
 
-`wrangler.jsonc` binds `bake.juringari.com` as a custom domain, so Cloudflare creates the proxied DNS record itself. To change the page, replace `public/index.html` and deploy again.
+After deployment, check the calculator, a guided step and a saved recipe. Reload offline after the service worker has finished installing.

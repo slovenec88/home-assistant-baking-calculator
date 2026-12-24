@@ -1,6 +1,6 @@
 # Bake on Android
 
-The APK packages the web calculator locally in a restricted Android WebView. It needs no network access. The website and APK have separate local storage. To transfer a recipe, copy its Bake link and use **Recipes → Import link**. Anyone with the link can read its contents. Importing shows a preview and never starts timers.
+Bake for Android includes the dough calculator, guided steps and videos in the APK. Android schedules the alarms locally, even when the calculator is closed. The website and APK have separate local storage. To transfer a recipe, copy its Bake link and use **Recipes → Import link**. Anyone with the link can read its contents. Importing shows a preview and never starts timers.
 
 ## Build
 
@@ -9,22 +9,24 @@ Use JDK 21, Android SDK Platform 36 and Build Tools 36.0.0. Set ANDROID_HOME and
 ## Phone checks before relying on alarms
 
 - Android 8.1 or later with an up-to-date WebView. In **Settings → Alarms & test** allow alarms and reminders, notifications, and full-screen alerts where available. Turn up alarm volume. Allow alarms in Do Not Disturb.
-- Start the 30-second test. Lock the screen with Do Not Disturb on. Verify sound, vibration, the lock screen and each snooze action. Confirm Stop clears sound and the notification.
+- Start the 30-second test. Lock the screen with Do Not Disturb on. Verify sound, vibration, the lock screen and each reminder interval. Verify that **Silence** stops sound and vibration while keeping the step open. A second timer should still ring.
 - Start rest and fold together, close the app normally and check that cancelling one leaves the other scheduled. Reboot with a pending test, then check delivery before and after unlocking.
 - Test with airplane mode and battery saver. Force stopping Bake, revoking permissions, restrictive device settings or powering off can prevent alerts. For a critical deadline use **Open in Clock** and confirm the independent timer there. Cancel it separately.
 
-## Timer behavior in 1.13.0
+## Batches and timers
 
 - The timer suggests the saved recipe matching the active ingredients and proofing choices. Edit the name to distinguish batches. Choose **All steps** for timers outside the current plan.
 - Open Timers and choose Add timer or tap a step in Dough. Drag the ruler to change the duration, or type the hours and minutes. Each batch can have multiple independent timers, including repeated phases. Tap a running timer for actions. Timers run up to 72 hours.
-- Set one to six folds. Confirm each fold to schedule the next interval from that moment. Snooze retains the fold number. Ending folds leaves the dough rest running.
+- Set one to six folds. Confirm each fold to schedule the next interval from that moment. Setting a reminder for later retains the fold number. Ending folds leaves the dough rest running.
 - The ongoing notification counts down to the earliest timer. Tap it for all timers. On supported Android 16+ devices, allow Live Updates for the status chip. The system controls promotion and dismissal.
-- Test reboot with a pending fold and a longer rest. Confirm the original deadlines and fold number after restart. Snooze and reboot again. Verify the next fold uses the original interval. A missed alarm is scheduled shortly after startup.
+- Test reboot with a pending fold and a longer rest. Confirm the original deadlines and fold number after restart. Choose a reminder interval and reboot again. Verify the next fold uses the original interval. A missed alarm is scheduled shortly after startup.
 - Check **System**, **Light**, and **Dark** in the calculator and on the alarm screen.
 
-Run the deadline and fold tests from the android directory with JDK 21.
+Run the deadline, fold and step tests from the `android` directory with JDK 21.
 
 ```sh
-javac -d build/tests src/io/github/slovenec88/bake/TimerPlan.java test/TimerPlanTest.java
+src=src/io/github/slovenec88/bake
+javac -d build/tests "$src/TimerPlan.java" "$src/RingStep.java" test/*.java
 java -ea -cp build/tests io.github.slovenec88.bake.TimerPlanTest
+java -ea -cp build/tests io.github.slovenec88.bake.RingStepTest
 ```

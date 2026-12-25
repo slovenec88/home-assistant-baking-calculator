@@ -19,7 +19,18 @@ function methodClip(scene,l,alarm=false) {
     video.play().catch(()=>{});
   };
   const sheet=document.getElementById(alarm?"running":"timersheet");
-  let url;
+  let url, frame;
+  // Let the finished fold rest in the guide. Only looping cards need a cut
+  // between the finished dough and the unworked dough at the start.
+  if(alarm && video.requestVideoFrameCallback){
+    function fade(_, {mediaTime}){
+      if(!button.isConnected)return;
+      const edge=Math.min(mediaTime,video.duration-mediaTime);
+      video.style.opacity=String(Math.min(1,Math.max(0,edge/.24)));
+      frame=video.requestVideoFrameCallback(fade);
+    }
+    frame=video.requestVideoFrameCallback(fade);
+  }
   // A recipe can contain several clips well below the visible ingredients.
   const visible=new IntersectionObserver(([entry])=>{
     if(!button.isConnected)return;
@@ -32,6 +43,7 @@ function methodClip(scene,l,alarm=false) {
     visible.disconnect();
     sheet.removeEventListener("close",release);
     video.pause();
+    if(frame!=null)video.cancelVideoFrameCallback(frame);
     if(url)URL.revokeObjectURL(url);
   }
   const observer=new MutationObserver(()=>{if(!button.isConnected)release()});

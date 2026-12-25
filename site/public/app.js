@@ -665,7 +665,7 @@ window.BK = (() => {
       const alarms = document.createElement("button");
       alarms.className = "bake-action";
       alarms.textContent = lang === "sl" ? "Alarmi in preizkus" : tr("Alarms & test");
-      alarms.onclick = () => BakeAndroid.settings(lang === "sl");
+      alarms.onclick = () => BakePermissions.open();
       alarmsGroup.append(alarms);
     }
     const inst = installRow(); if (inst) el.append(inst);
@@ -1624,6 +1624,7 @@ function removable(row,name,guided,remove) {
   }
   function start(id,total,count=1,round=1,batch="",recipe="") {
     if (phone) {
+      if (window.BakePermissions?.needed(() => start(id,total,count,round,batch,recipe),total)) return;
       if (!phone.schedule(id,total,sl(),count,batch,recipe)) return;
     } else {
       const [kind,step] = phase(id).split(":");
@@ -1788,6 +1789,7 @@ function removable(row,name,guided,remove) {
       const actions=H("div",{class:"actions"});
       const extend=btn("+5 min",()=>{
           if (phone) {
+            if (window.BakePermissions?.needed(() => extend.click(),0)) return;
             if (!phone.extend(t.id)) {extend.textContent=l("Ni podaljšano","Not extended");return}
           } else { t.end+=300000;t.total+=300000;save() }
           tick(); render();
@@ -1873,7 +1875,7 @@ function removable(row,name,guided,remove) {
     drawChoices();
     sheet.append(choices,editor(selected));
     if (phone) {
-      const opts=H("div",{class:"options"},btn(l("Alarmi in preizkus","Alarms & test"),()=>phone.settings(sl())));
+      const opts=H("div",{class:"options"},btn(l("Alarmi in preizkus","Alarms & test"),()=>BakePermissions.open()));
       if (selected) opts.append(btn(l("Odpri v Uri","Open in Clock"),()=>clock(selected,minutes*60000)));
       sheet.append(opts);
     } else sheet.append(H("p",{text:l("Pusti stran odprto. Za bujenje uporabi alarm v telefonu.","Keep this page open. Use your phone alarm to wake up.")}));

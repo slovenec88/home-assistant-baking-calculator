@@ -7,6 +7,12 @@ Bake for Android includes the dough calculator, guided steps and videos in the A
 
 Use JDK 21, Android SDK Platform 36 and Build Tools 36.0.0. Set ANDROID_HOME and BAKE_KEYSTORE, then supply BAKE_PASSWORD through the environment and run `bash android/build.sh`. Output is in android/build/Bake.apk. Keep the signing key private and use the same key with an increased versionCode for updates.
 
+## First timer
+
+When a timer needs access, Bake explains the missing setting before opening Android’s permission prompt or the corresponding system screen. After returning, confirm the original timer or dismiss the guide. The pending start is kept in memory only. If Android restarts Bake during setup, start the timer again. Live Updates and Do Not Disturb are optional. Settings → Alarms & test also lets you check the alarm volume and run a 30-second test.
+
+After building, unpack the APK into a temporary directory. Run `node --test android/test/permissions.cjs` with ASSETS set to its extracted assets directory, CHROMIUM set to the browser executable and playwright-core installed. This simulates Android responses and does not replace the device checks below.
+
 ## Phone checks before relying on alarms
 
 - Android 8.1 or later with an up-to-date WebView. In **Settings → Alarms & test** allow alarms and reminders and notifications. Turn up alarm volume. Allow alarms in Do Not Disturb.

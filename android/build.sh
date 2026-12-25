@@ -14,6 +14,7 @@ cp -r "$web/privacy" "$web/method" "$web/fonts" "$web/icons" "$out/assets/"
 version=$(sed -nE 's/.*android:versionName="([^"]+)".*/\1/p' AndroidManifest.xml)
 test -n "$version"
 sed "s/const VERSION = .*;/const VERSION = \"$version\";/" "$web/app.js" > "$out/assets/app.js"
+cat permissions.js >> "$out/assets/app.js"
 cp "$web/index.html" "$out/assets/"
 cp -r res/. "$out/res/"
 "$tools/aapt2" compile --dir "$out/res" -o "$out/resources.zip"

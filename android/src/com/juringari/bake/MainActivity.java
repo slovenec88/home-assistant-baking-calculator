@@ -85,6 +85,23 @@ public final class MainActivity extends Activity {
     @Override public void onResume() {
         super.onResume();
         if (store!=null) Countdown.update(store);
+        refreshPermissions();
+    }
+    @Override public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        boolean handled=super.dispatchKeyEvent(event);
+        int key=event.getKeyCode();
+        if (event.getAction()==android.view.KeyEvent.ACTION_UP &&
+            (key==android.view.KeyEvent.KEYCODE_VOLUME_UP || key==android.view.KeyEvent.KEYCODE_VOLUME_DOWN))
+            web.postDelayed(this::refreshPermissions,150);
+        return handled;
+    }
+    private void refreshPermissions() {
+        if (isDestroyed()) return;
+        web.evaluateJavascript("window.dispatchEvent(new Event('bake-permissions'))",null);
+    }
+    @Override public void onRequestPermissionsResult(int code,String[] names,int[] results) {
+        super.onRequestPermissionsResult(code,names,results);
+        if (code==1) refreshPermissions();
     }
     @Override public void onDestroy() { store.prefs.unregisterOnSharedPreferenceChangeListener(changes); web.removeCallbacks(refreshTimers); web.destroy(); super.onDestroy(); }
 
@@ -94,9 +111,12 @@ public final class MainActivity extends Activity {
         try { startActivity(i); }
         catch (RuntimeException e) { toast(tr("Odpri nastavitve telefona.","Open your phone settings.")); }
     }
+    private boolean canPrompt() {
+        return Build.VERSION.SDK_INT>=33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED
+            && (!store.prefs.getBoolean("asked",false) || shouldShowRequestPermissionRationale(android.Manifest.permission.POST_NOTIFICATIONS));
+    }
     private void notifyPermission() {
-        if (Build.VERSION.SDK_INT>=33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED
-            && (!store.prefs.getBoolean("asked",false) || shouldShowRequestPermissionRationale(android.Manifest.permission.POST_NOTIFICATIONS))) {
+        if (canPrompt()) {
             store.prefs.edit().putBoolean("asked",true).apply();
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},1);
         } else if (!store.notices.areNotificationsEnabled()) {
@@ -107,53 +127,48 @@ public final class MainActivity extends Activity {
         }
     }
     private boolean ready() {
-        if (store.exact() && store.enabled() && store.volume()>0) return true;
-        runOnUiThread(()->{
-            toast(tr("Alarm ni nastavljen. Preveri dovoljenja in glasnost, nato ga zaženi znova.",
-                "Alarm not set. Check permissions and volume, then start it again."));
-            options();
-        });
-        return false;
-    }
-    private void options() {
-        AudioManager audio = getSystemService(AudioManager.class);
-        int filter = store.notices.getCurrentInterruptionFilter();
-        boolean testing = store.end("test")>0;
-        ArrayList<String> items = new ArrayList<>();
-        ArrayList<Runnable> actions = new ArrayList<>();
-        String ok = "✓  ", missing = "!  ";
-        if (Build.VERSION.SDK_INT>=31) {
-            items.add((store.exact()?ok:missing)+tr("Alarmi in opomniki","Alarms & reminders"));
-            actions.add(()->launch(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.fromParts("package",getPackageName(),null))));
-        }
-        items.add((store.enabled()?ok:missing)+tr("Obvestila o alarmih","Alarm notifications"));
-        actions.add(this::notifyPermission);
-        items.add(tr("Glasnost alarma  ","Alarm volume  ")+store.volume()+"/"+audio.getStreamMaxVolume(AudioManager.STREAM_ALARM));
-        actions.add(()->launch(new Intent(Settings.ACTION_SOUND_SETTINGS)));
-        items.add((filter==NotificationManager.INTERRUPTION_FILTER_ALL?"":"!  ")+tr("Ne moti · dovoli alarme","Do Not Disturb · allow alarms"));
-        actions.add(()->launch(new Intent("android.settings.ZEN_MODE_SETTINGS")));
-        if (Build.VERSION.SDK_INT>=36) {
-            items.add((store.notices.canPostPromotedNotifications()?ok:missing)+tr("Obvestila v živo","Live Updates"));
-            actions.add(()->launch(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName())));
-        }
-        items.add(testing ? tr("Prekliči preizkus","Cancel test") : tr("Preizkusi alarm čez 30 s","Test alarm in 30 s"));
-        actions.add(()->{
-            if (testing) new Timers().stop("test");
-            else if (ready() && store.start("test",30000))
-                toast(tr("Zakleni zaslon. Alarm čez 30 sekund.","Lock the screen. Alarm in 30 seconds."));
-            else if (store.exact() && store.enabled() && store.volume()>0) toast(tr("Preizkus ni nastavljen.","Test not scheduled."));
-        });
-        for (String id:store.ids()) if (!id.equals("test") && store.end(id)>0) {
-            items.add(tr("Prekliči · ","Cancel · ")+store.title(id)+" · "+
-                android.text.format.DateFormat.getTimeFormat(this).format(new Date(store.end(id))));
-            actions.add(()->new Timers().stop(id));
-        }
-        new AlertDialog.Builder(this).setTitle(tr("Alarmi Bake","Bake alarms"))
-            .setItems(items.toArray(new String[0]),(dialog,index)->actions.get(index).run())
-            .setNegativeButton(android.R.string.cancel,null).show();
+        return store.exact() && store.enabled() && store.volume()>0;
     }
 
     public final class Timers {
+        @JavascriptInterface public String alarmAccess() {
+            Map<String,Object> state = new HashMap<>();
+            state.put("notifications",store.notices.areNotificationsEnabled());
+            state.put("channel",store.enabled());
+            state.put("prompt",canPrompt());
+            state.put("exact",store.exact());
+            state.put("volume",store.volume());
+            state.put("max",getSystemService(AudioManager.class).getStreamMaxVolume(AudioManager.STREAM_ALARM));
+            state.put("quiet",store.notices.getCurrentInterruptionFilter()!=NotificationManager.INTERRUPTION_FILTER_ALL);
+            if (Build.VERSION.SDK_INT>=36) state.put("live",store.notices.canPostPromotedNotifications());
+            state.put("test",store.end("test"));
+            return new org.json.JSONObject(state).toString();
+        }
+        @JavascriptInterface public void requestAccess(String action) {
+            runOnUiThread(()->{
+                if (isFinishing() || isDestroyed() || !web.hasWindowFocus()) return;
+                switch (action) {
+                    case "notifications": notifyPermission(); break;
+                    case "exact":
+                        if (Build.VERSION.SDK_INT>=31 && !store.exact())
+                            launch(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                Uri.fromParts("package",getPackageName(),null)));
+                        break;
+                    case "volume": launch(new Intent(Settings.ACTION_SOUND_SETTINGS)); break;
+                    case "quiet": launch(new Intent("android.settings.ZEN_MODE_SETTINGS")); break;
+                    case "live":
+                        if (Build.VERSION.SDK_INT>=36)
+                            launch(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()));
+                        break;
+                }
+            });
+        }
+        @JavascriptInterface public boolean testAlarm() {
+            synchronized (AlarmStore.class) {
+                return ready() && store.end("test")<=0 && store.start("test",30000);
+            }
+        }
         @JavascriptInterface public void sliderTick(boolean major) {
             // The JS bridge runs off the UI thread. Drop stale taps after a busy frame.
             long requested = SystemClock.uptimeMillis();
@@ -194,10 +209,6 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void language(String code) {
             if (code!=null && code.matches("sl|en|de|es|fr|it|pt"))
                 store.prefs.edit().putString("language",code).putBoolean("sl","sl".equals(code)).apply();
-        }
-        @JavascriptInterface public void settings(boolean sl) {
-            store.prefs.edit().putBoolean("sl",sl).apply();
-            runOnUiThread(MainActivity.this::options);
         }
         @JavascriptInterface public String list() { return store.timers(); }
         @JavascriptInterface public boolean theme(String mode,boolean sl) {

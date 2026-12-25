@@ -184,10 +184,11 @@ const Dough = (() => {
     else state[state.mode][key] = val;
     emit();
   }
-  function pickLoaves(count,grams) {
+  function pickLoaves(count,grams=null) {
     if(state.mode==="pizza" || ![1,2,3].includes(count))return;
     state[state.mode].loaves=count;
-    set("flour",count*grams);
+    if(grams===null)emit();
+    else set("flour",count*grams);
   }
   function portion(model) {
     return model.total/(model.pieces||1);
@@ -416,8 +417,9 @@ Dough.recipes = (() => {
 
 /* Bake: language, theme and version. Settings live in this browser only. */
 window.BK = (() => {
-  const VERSION = "1.26.0";
+  const VERSION = "1.27.0";
   const SL = {
+    "Loaves":"Število hlebcev", "One fewer loaf":"En hlebec manj", "One more loaf":"En hlebec več",
     "Portions":"Hlebci in pica", "Flour per loaf":"Moka na hlebec", "Pizza ball weight":"Teža hlebčka za pico", "Per loaf":"Na hlebec",
     "Privacy policy": "Zasebnost",
     "Alarm duration": "Trajanje zvonjenja", "Until silenced": "Do utišanja", "Fold done": "Pregib opravljen", "Stop timer": "Zaključi časovnik",
@@ -631,24 +633,67 @@ window.BK = (() => {
     row.append(note);return row;
   }
   function portionSetting(bread) {
-    const row=document.createElement("label"), pick=document.createElement("select");
-    row.className="choice";
-    pick.id=bread?"loaf-flour":"ball-weight";
-    row.append(tr(bread?"Flour per loaf":"Pizza ball weight"),pick);
-    const current=bread?prefs.loafFlour:Dough.snapshot().pizza.ballWeight;
-    const values=new Set([current]);
-    for(let i=bread?100:50;i<=(bread?1500:1000);i+=25)values.add(i);
-    for(const grams of [...values].sort((a,b)=>a-b))pick.add(new Option(g(grams),String(grams)));
-    pick.value=current;
-    pick.onchange=()=>{
-      const grams=Number(pick.value);
-      if(!bread) {Dough.choose("ballWeight",grams);return}
-      const prev=prefs.loafFlour;
+    const row=document.createElement("div"), head=document.createElement("label");
+    const number=document.createElement("input"), unitText=document.createElement("span");
+    const slider=document.createElement("input"), presets=document.createElement("div");
+    const title=tr(bread?"Flour per loaf":"Pizza ball weight");
+    const choices=bread?[350,400,500]:[250,280,300];
+    let current=bread?prefs.loafFlour:Dough.snapshot().pizza.ballWeight;
+    row.className="portion-setting";
+    number.id=bread?"loaf-flour":"ball-weight";
+    number.inputMode="decimal";
+    number.setAttribute("aria-label",title+" ("+prefs.mass+")");
+    number.enterKeyHint="done";
+    number.onfocus=()=>number.select();
+    unitText.textContent=prefs.mass;
+    head.append(title,number,unitText);
+    slider.type="range";
+    slider.min=bread?250:180;
+    slider.max=bread?750:400;
+    slider.step=5;
+    slider.setAttribute("aria-label",title);
+    presets.className="portion-presets";
+    function display(grams){
+      number.value=loc(weight(grams));
+      slider.value=grams;
+      slider.setAttribute("aria-valuetext",g(grams));
+      const position=(slider.value-slider.min)/(slider.max-slider.min);
+      slider.style.setProperty("--fill",100*position+"%");
+      for(const [i,button] of Array.from(presets.children).entries())
+        button.setAttribute("aria-pressed",String(choices[i]===grams));
+    }
+    function commit(grams){
+      if(!Number.isFinite(grams) || grams<(bread?100:50) || grams>1500)grams=current;
+      display(grams);
+      if(grams===current)return;
+      const prev=current;
+      current=grams;
+      if(!bread){Dough.choose("ballWeight",grams);return}
       prefs.loafFlour=grams;
       save();
       const model=Dough.model();
       if(!model.pizza && model.parts[0].g===prev*model.pieces)Dough.pickLoaves(model.pieces,grams);
+      else subs.forEach(fn=>fn());
+    }
+    number.onblur=()=>{
+      const value=Number(number.value.trim().replace(",","."));
+      commit(Math.round(prefs.mass==="oz"?value*ounce:value));
     };
+    number.onkeydown=e=>{
+      if(e.key==="Escape")display(current);
+      if(e.key==="Enter" || e.key==="Escape")number.blur();
+    };
+    slider.oninput=()=>{display(+slider.value);tick("flour",+slider.value)};
+    slider.onchange=()=>commit(+slider.value);
+    for(const grams of choices){
+      const button=document.createElement("button");
+      button.type="button";
+      button.textContent=g(grams);
+      button.onclick=()=>{commit(grams);tick("flour",grams)};
+      presets.append(button);
+    }
+    display(current);
+    row.append(head,slider,presets);
     return row;
   }
   function drawSettings() {
@@ -909,7 +954,8 @@ function planSteps(model) {
   }
   function switchBread(to) {
     const f0 = Dough.model().fields, flour = f0.find(x => x.key === "flour").value, hyd = f0.find(x => x.key === "hydration").value;
-    Dough.choose("mode", to); Dough.set("flour", flour); Dough.set("hydration", hyd);   // keep your numbers when the leavening changes
+    const count=Dough.model().pieces;
+    Dough.choose("mode", to); Dough.pickLoaves(count); Dough.set("flour", flour); Dough.set("hydration", hyd);   // keep your numbers when the leavening changes
   }
   function goTop(v) {
     const cur = Dough.model();
@@ -926,7 +972,7 @@ function planSteps(model) {
       num.append(val, unit);
       const ruler = H("div", { class: "ruler", "aria-hidden": "true" });
       rulerStyle(ruler, f.key);
-      const pre = H("div", { class: "pre" }, ...f.presets.map(p => H("button", { type: "button", "data-p": p, text: f.key==="flour"?String(p):p+BK.unit(f.unit), onclick: () => {
+      const pre = H("div", { class: "pre" }, ...f.presets.map(p => H("button", { type: "button", "data-p": p, text: f.key==="flour"?BK.g(p*BK.loafFlour):p+BK.unit(f.unit), onclick: () => {
         if(f.key==="flour") Dough.pickLoaves(p,BK.loafFlour);
         else Dough.set(f.key,p);
         BK.tick(f.key,p);
@@ -1001,11 +1047,16 @@ function planSteps(model) {
       }
       rulerPos(row, f);
       const bread=f.key==="flour";
-      if(bread)row.querySelector(".lab").textContent=flourLabel(model.pieces);
+
       row.querySelectorAll(".pre button").forEach(b=>{
         const count=Number(b.dataset.p);
-        if(bread)b.setAttribute("aria-label",flourLabel(count)+" · "+BK.g(count*BK.loafFlour));
-        b.setAttribute("aria-pressed",String(count===(bread?model.pieces:f.value)));
+        const amount=bread?count*BK.loafFlour:count;
+        if(bread){
+          const label=BK.g(amount);
+          if(b.textContent!==label)b.textContent=label;
+          b.setAttribute("aria-label",flourLabel(count)+" · "+label);
+        }
+        b.setAttribute("aria-pressed",String(amount===f.value));
       });
     });
     groupsOf(model).forEach(g => document.querySelectorAll(`#choices [role=group][aria-label="${BK.tr(g.label)}"] button`).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === g.value))));
@@ -1027,7 +1078,34 @@ function planSteps(model) {
     out.dataset.small = String((rest.length + 1) % 3 === 0 ? 3 : 2);
     hero.forEach(p => out.append(H("div", { class: "cell hero", "data-id": p.id }, H("small", { text: BK.tr(p.label) }), H("b", { text: BK.g(p.g) }))));
     rest.forEach(p => out.append(H("div", { class: p.id === "salt" ? "cell hero sm" : "cell", "data-id": p.id }, H("small", { text: BK.tr(p.label === "Yeast" ? "Instant yeast" : p.label) }), H("b", { text: BK.g(p.g) }))));
-    out.append(H("div", { class: "cell total" }, H("small", { text: BK.tr("Per loaf") }), H("b", { text: BK.g(Dough.portion(model)) })));
+    if(!model.pizza){
+      const counter=H("div",{class:"loaf-count",role:"group","aria-label":BK.tr("Loaves")});
+      const adjust=delta=>{
+        const count=model.pieces+delta;
+        const button=H("button",{type:"button",text:delta<0?"−":"+",
+          "aria-label":BK.tr(delta<0?"One fewer loaf":"One more loaf"),
+          disabled:count<1 || count>3,onclick:()=>{
+            const keyboard=button.matches(":focus-visible");
+            Dough.pickLoaves(count);
+            BK.tick("balls",count);
+            if(keyboard){
+              const controls=out.querySelectorAll(".loaf-count button");
+              const next=controls[delta<0?0:1];
+              (next.disabled?out.querySelector(".loaf-count button:enabled"):next).focus({preventScroll:true});
+            }
+          }});
+        return button;
+      };
+      counter.append(adjust(-1),H("span",{text:model.pieces}),adjust(1));
+      out.append(H("div",{class:"cell total"},H("div",{class:"loaf-mass"},
+        H("small",{text:BK.tr("Per loaf")}),H("b",{text:BK.g(Dough.portion(model))})),counter));
+    }
+    const portion=out.querySelector(".loaf-mass b");
+    if(portion){
+      let size=parseFloat(getComputedStyle(portion).fontSize);
+      while(size>12 && portion.scrollWidth>portion.clientWidth)
+        portion.style.setProperty("font-size",--size+"px","important");
+    }
     // the big cards share one text size; if the widest amount does not fit, they all shrink together
     const bigs = [...out.querySelectorAll(".cell.hero:not(.sm) b")]; let fs = innerHeight<=690 ? (innerHeight<=610?21:25) : model.mode==="pizza" ? 36 : 52;
     bigs.forEach(b => b.style.setProperty("font-size", fs + "px", "important"));

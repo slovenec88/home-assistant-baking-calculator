@@ -1,5 +1,8 @@
 window.BakeWords = {
   "de": {
+    "Loaves": "Brote",
+    "One fewer loaf": "Ein Brot weniger",
+    "One more loaf": "Ein Brot mehr",
     "Privacy policy": "Datenschutzerklärung",
     "Bread": "Brot",
     "Pizza": "Pizza",
@@ -267,6 +270,9 @@ window.BakeWords = {
     "Turn the dough onto a lightly floured counter. Use a scraper to divide it into {0} pieces of about {1} each. Round them gently, cover and rest for 15 minutes. Shape each loaf separately.": "Den Teig auf die leicht bemehlte Arbeitsfläche geben. Mit der Teigkarte in {0} Stücke zu je etwa {1} teilen. Locker rund formen, abdecken und 15 Minuten ruhen lassen. Danach jeden Laib einzeln formen."
   },
   "es": {
+    "Loaves": "Hogazas",
+    "One fewer loaf": "Una hogaza menos",
+    "One more loaf": "Una hogaza más",
     "Privacy policy": "Política de privacidad",
     "Bread": "Pan",
     "Pizza": "Pizza",
@@ -534,6 +540,9 @@ window.BakeWords = {
     "Turn the dough onto a lightly floured counter. Use a scraper to divide it into {0} pieces of about {1} each. Round them gently, cover and rest for 15 minutes. Shape each loaf separately.": "Vuelca la masa sobre la mesa ligeramente enharinada. Con una rasqueta, divídela en {0} porciones de unos {1} cada una. Bolea suavemente, cubre y deja reposar 15 minutos. Forma cada hogaza por separado."
   },
   "fr": {
+    "Loaves": "Pains",
+    "One fewer loaf": "Un pain de moins",
+    "One more loaf": "Un pain de plus",
     "Privacy policy": "Politique de confidentialité",
     "Bread": "Pain",
     "Pizza": "Pizza",
@@ -801,6 +810,9 @@ window.BakeWords = {
     "Turn the dough onto a lightly floured counter. Use a scraper to divide it into {0} pieces of about {1} each. Round them gently, cover and rest for 15 minutes. Shape each loaf separately.": "Dépose la pâte sur le plan de travail légèrement fariné. Avec un coupe-pâte, divise-la en {0} pâtons d’environ {1} chacun. Boule-les délicatement, couvre et laisse reposer 15 minutes. Façonne chaque pain séparément."
   },
   "it": {
+    "Loaves": "Pagnotte",
+    "One fewer loaf": "Una pagnotta in meno",
+    "One more loaf": "Una pagnotta in più",
     "Privacy policy": "Informativa sulla privacy",
     "Bread": "Pane",
     "Pizza": "Pizza",
@@ -1068,6 +1080,9 @@ window.BakeWords = {
     "Turn the dough onto a lightly floured counter. Use a scraper to divide it into {0} pieces of about {1} each. Round them gently, cover and rest for 15 minutes. Shape each loaf separately.": "Rovescia l’impasto sul piano leggermente infarinato. Con un tarocco dividilo in {0} porzioni da circa {1} ciascuna. Arrotondale delicatamente, copri e lascia riposare 15 minuti. Forma ogni pagnotta separatamente."
   },
   "pt": {
+    "Loaves": "Pães",
+    "One fewer loaf": "Menos um pão",
+    "One more loaf": "Mais um pão",
     "Privacy policy": "Política de privacidade",
     "Bread": "Pão",
     "Pizza": "Pizza",

@@ -29,7 +29,7 @@ test("shared recipe validation, preview and offline use", async t => {
   }
   for (const link of [
     "https://other.invalid/#r1=i,500,70", base+"s,0,70,5", base+"p,2,70,test,nextDay,0.1", base+"i,500,70,1",
-    base+"s,800,70,5,l4", base+"i,800,70,l0", base+"p,2,70,instant,nextDay,0.11,w0",
+    base+"s,800,70,5,l49", base+"i,800,70,l0", base+"p,2,70,instant,nextDay,0.11,w0",
     base+"p,2,70,instant,nextDay,0.11,w250,extra",base+"p,2,70,instant,nextDay,0.11,w2500",
     ...["%zz","%3Cb%3E","%00","%E2%80%AE","a&n=b","a&x=b","x".repeat(41),"x".repeat(801)].map(x => base+bread+x)
   ]) {

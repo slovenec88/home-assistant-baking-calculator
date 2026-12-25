@@ -43,8 +43,10 @@ const BakeRecipes = (() => {
       ballWeight=Number(fields.pop().slice(1));
       if(ballWeight<50 || ballWeight>1500)throw Error();
     }
-    if(((kind==="s" && fields.length===5)||(kind==="i" && fields.length===4)) && /^l[23]$/.test(fields.at(-1)))
+    if(((kind==="s" && fields.length===5)||(kind==="i" && fields.length===4)) && /^l[1-9]\d?$/.test(fields.at(-1))) {
       loaves=Number(fields.pop().slice(1));
+      if(loaves===1 || !Dough.validLoaves(loaves))throw Error();
+    }
     function number(i,key) {
       const v = Number(fields[i]), spec = Dough.spec[key];
       if (!/^\d+(\.\d+)?$/.test(fields[i]) || !Number.isFinite(v) || v<spec.min || v>spec.max ||

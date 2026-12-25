@@ -188,9 +188,12 @@
 }
 #calculator #inputs .in[data-key=flour] .lab {white-space:nowrap;font-size:clamp(12px,3.55vw,14px)}
 @media(max-width:365px) { #amounts .batch-total {font-size:12px;margin-left:5px} }
-#timersheet .loaf-parts {display:flex;gap:8px;margin:18px 0}
+#timersheet .loaf-parts {display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));gap:8px;margin:18px 0}
 #timersheet .loaf-parts button {flex:1;min-width:0;display:grid;justify-items:center;gap:8px;padding:14px 0;background:var(--panel);color:var(--ink);border-radius:18px;font-size:clamp(15px,4.4vw,20px)}
 .loaf-parts svg {width:42px;height:42px}
+#timersheet .loaf-parts.compact button {padding:6px 0;gap:0;font-size:15px}
+.loaf-parts.compact svg {width:28px;height:28px}
+.loaf-parts.compact [aria-pressed=true]::before {width:7px;height:14px;margin:3px 0 8px}
 .loaf-parts svg rect {fill:none}
 .loaf-parts svg path:first-of-type {fill:var(--dough)}
 #timersheet .loaf-parts [aria-pressed=true] {background:var(--dough);color:var(--on-dough)}

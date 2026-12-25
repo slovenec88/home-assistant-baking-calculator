@@ -96,10 +96,12 @@ const Dough = (() => {
   const MODES = [["sourdough", "Sourdough"], ["instant", "Instant yeast"], ["pizza", "Pizza"]];
   const MODE_TITLE = { sourdough: "Sourdough bread", instant: "Instant yeast bread", pizza: "Neapolitan pizza" };
 
+  const MAX_LOAVES=48;
+  const validLoaves=n=>Number.isInteger(n) && n>=1 && n<=MAX_LOAVES;
   function breadValues(source=state) {
     const cur = source[source.mode];
     return {
-      loaves: [2,3].includes(cur.loaves) ? cur.loaves : 1,
+      loaves: validLoaves(cur.loaves) ? cur.loaves : 1,
       flour: clampNumber(cur.flour, 1, 10000, 500),
       hydration: clampNumber(cur.hydration, 40, 100, 70),
       starterPct: clampNumber(source.sourdough?.starterPct, 0, 100, 5)
@@ -185,7 +187,7 @@ const Dough = (() => {
     emit();
   }
   function pickLoaves(count,grams=null) {
-    if(state.mode==="pizza" || ![1,2,3].includes(count))return;
+    if(state.mode==="pizza" || !validLoaves(count))return;
     state[state.mode].loaves=count;
     if(grams===null)emit();
     else set("flour",count*grams);
@@ -267,7 +269,7 @@ const Dough = (() => {
     emit(); return true;
   }
 
-  return { PIZZA_BALL_WEIGHT, PIZZA_STARTER_PCT, pickLoaves, portion, model, recipeModel, set, choose, step, snapshot, restore, spec: SPEC, modes: MODES, drag, fmtG, fmtNum, fmtVal, subscribe: fn => { subs.add(fn); fn(model()); },
+  return { PIZZA_BALL_WEIGHT, PIZZA_STARTER_PCT, validLoaves, pickLoaves, portion, model, recipeModel, set, choose, step, snapshot, restore, spec: SPEC, modes: MODES, drag, fmtG, fmtNum, fmtVal, subscribe: fn => { subs.add(fn); fn(model()); },
            api: { calculateSourdough, calculateInstant, calculatePizza } };
 })();
 window.DoughRatioAssistant = Dough.api;
@@ -672,7 +674,7 @@ window.BK = (() => {
       prefs.loafFlour=grams;
       save();
       const model=Dough.model();
-      if(!model.pizza && model.parts[0].g===prev*model.pieces)Dough.pickLoaves(model.pieces,grams);
+      if(!model.pizza && model.pieces<=3 && model.parts[0].g===prev*model.pieces)Dough.pickLoaves(model.pieces,grams);
       else subs.forEach(fn=>fn());
     }
     number.onblur=()=>{
@@ -1084,7 +1086,7 @@ function planSteps(model) {
         const count=model.pieces+delta;
         const button=H("button",{type:"button",text:delta<0?"−":"+",
           "aria-label":BK.tr(delta<0?"One fewer loaf":"One more loaf"),
-          disabled:count<1 || count>3,onclick:()=>{
+          disabled:!Dough.validLoaves(count),onclick:()=>{
             const keyboard=button.matches(":focus-visible");
             Dough.pickLoaves(count);
             BK.tick("balls",count);
@@ -1488,8 +1490,10 @@ function removable(row,name,guided,remove) {
         }
         body.append(parts);
       }
-      if(step.label==="Divide" && !model.pizza)body.append(portions(walk));
+      const dividing=step.label==="Divide" && !model.pizza;
+      if(dividing && model.pieces<=6)body.append(portions(walk));
       appendDirections(body,step,model);
+      if(dividing && model.pieces>6)body.append(portions(walk));
       const times=H("div",{class:"walk-times"});
       if(step.timer)times.append(btn(tr("Timer")+" · "+step.caption,()=>begin(step.timer)));
       if(step.fold)times.append(btn(l("Pregibi","Folds"),()=>begin("fold:Rest")));
@@ -1541,7 +1545,8 @@ function removable(row,name,guided,remove) {
   // Recipe previews never write to the calculator. Only the explicit Load action does.
   function portions(bake) {
     const {total,pieces}=bake.model;
-    const block=H("div",{class:"loaf-parts"});
+    const block=H("div",{class:"loaf-parts"+(pieces>6?" compact":"")});
+    block.style.setProperty("--columns",pieces===2 || pieces===4?2:3);
     // Divide in whole scale units so the displayed pieces add up to the batch.
     const scale=BK.mass==="oz"?100:1;
     const units=Math.round(BK.weight(total)*scale);
@@ -1712,7 +1717,7 @@ function removable(row,name,guided,remove) {
         l("Testo prestavi v posodo, v kateri bo imelo dovolj prostora za vzhajanje. Dobro jo pokrij in postavi v hladilnik, da se na testu ne naredi skorjica.","Put the dough in a container with room to rise. Cover tightly to keep the surface soft and refrigerate.");
       case "Divide":if(!pizza) {
         const mass=BK.g(Dough.portion(model));
-        return l(`Testo zvrni na rahlo pomokan pult. S strgalom ga razdeli na ${model.pieces===2?"dva dela":"tri dele"}. Vsak naj tehta približno ${mass}. Kose nežno zaokroži, pokrij in pusti počivati 15 minut. Nato oblikuj vsak hlebec posebej.`,
+        return l(`Testo zvrni na rahlo pomokan pult. S strgalom ga razdeli na ${model.pieces} ${model.pieces===2?"dela":model.pieces<5?"dele":"delov"}. Vsak naj tehta približno ${mass}. Kose nežno zaokroži, pokrij in pusti počivati 15 minut. Nato oblikuj vsak hlebec posebej.`,
           "Turn the dough onto a lightly floured counter. Use a scraper to divide it into {0} pieces of about {1} each. Round them gently, cover and rest for 15 minutes. Shape each loaf separately.",model.pieces,mass);
       }
       return l(

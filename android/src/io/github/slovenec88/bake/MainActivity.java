@@ -17,6 +17,13 @@ import java.util.*;
 public final class MainActivity extends Activity {
     private WebView web;
     private AlarmStore store;
+    private final Runnable refreshTimers = () -> web.evaluateJavascript("window.dispatchEvent(new Event('bake-timers'))",null);
+    private final SharedPreferences.OnSharedPreferenceChangeListener changes = (prefs,key) -> {
+        if (key!=null && (AlarmStore.valid(key) || key.endsWith(".muted") || key.endsWith(".ring"))) {
+            web.removeCallbacks(refreshTimers);
+            web.postDelayed(refreshTimers,60);
+        }
+    };
     private final Uri pkg = Uri.parse("package:io.github.slovenec88.bake");
     private static final String ORIGIN = "https://appassets.androidplatform.net";
 
@@ -62,24 +69,25 @@ public final class MainActivity extends Activity {
                 return new WebResourceResponse("text/plain","UTF-8",404,"Not found",null,null);
             }
         });
+        store.prefs.registerOnSharedPreferenceChangeListener(changes);
         web.addJavascriptInterface(new Timers(),"BakeAndroid");
-        web.loadUrl(ORIGIN+"/index.html"+(Countdown.OPEN.equals(getIntent().getAction())?"#timers":""));
+        web.loadUrl(ORIGIN+"/index.html"+timerHash(getIntent()));
+    }
+    private String timerHash(Intent intent) {
+        if (!Countdown.OPEN.equals(intent.getAction())) return "";
+        String id = intent.getStringExtra("timer");
+        return AlarmStore.valid(id) ? "#timers/"+id : "#timers";
     }
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        if (Countdown.OPEN.equals(intent.getAction())) web.evaluateJavascript("location.hash='timers'",null);
+        String hash = timerHash(intent);
+        if (!hash.isEmpty()) web.evaluateJavascript("location.hash="+org.json.JSONObject.quote(hash),null);
     }
     @Override public void onResume() {
         super.onResume();
-        if (store!=null) {
-            Countdown.update(store);
-            for (String id: store.ids()) if (store.ringing(id) && !store.muted(id)) {
-                startActivity(new Intent(this,RingActivity.class));
-                break;
-            }
-        }
+        if (store!=null) Countdown.update(store);
     }
-    @Override public void onDestroy() { web.destroy(); super.onDestroy(); }
+    @Override public void onDestroy() { store.prefs.unregisterOnSharedPreferenceChangeListener(changes); web.removeCallbacks(refreshTimers); web.destroy(); super.onDestroy(); }
 
     private String tr(String sl,String en) { return store.tr(sl,en); }
     private void toast(String message) { runOnUiThread(()->Toast.makeText(this,message,Toast.LENGTH_LONG).show()); }
@@ -121,10 +129,6 @@ public final class MainActivity extends Activity {
         }
         items.add((store.enabled()?ok:missing)+tr("Obvestila o alarmih","Alarm notifications"));
         actions.add(this::notifyPermission);
-        if (Build.VERSION.SDK_INT>=34) {
-            items.add((store.full()?ok:missing)+tr("Celozaslonski alarm","Full-screen alarm"));
-            actions.add(()->launch(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,pkg)));
-        }
         items.add(tr("Glasnost alarma  ","Alarm volume  ")+store.volume()+"/"+audio.getStreamMaxVolume(AudioManager.STREAM_ALARM));
         actions.add(()->launch(new Intent(Settings.ACTION_SOUND_SETTINGS)));
         items.add((filter==NotificationManager.INTERRUPTION_FILTER_ALL?"":"!  ")+tr("Ne moti · dovoli alarme","Do Not Disturb · allow alarms"));
@@ -170,10 +174,24 @@ public final class MainActivity extends Activity {
             runOnUiThread(()->launch(Intent.createChooser(new Intent(Intent.ACTION_SEND)
                 .setType("text/plain").putExtra(Intent.EXTRA_TEXT,url),"Bake")));
         }
-        @JavascriptInterface public void showAlarm() {
-            runOnUiThread(()->launch(new Intent(MainActivity.this,RingActivity.class)));
+        @JavascriptInterface public int ringDuration() {
+            return store.prefs.getInt("durationSeconds",120);
         }
-
+        @JavascriptInterface public void setRingDuration(int seconds) {
+            if (TimerPlan.validDuration(seconds)) store.prefs.edit().putInt("durationSeconds",seconds).apply();
+        }
+        @JavascriptInterface public void respond(String id,long end,int action) {
+            if (!AlarmStore.valid(id)) return;
+            runOnUiThread(()->{
+                synchronized (AlarmStore.class) {
+                    if (!store.ringing(id) || store.end(id)!=end) return;
+                    if (action==-1 && store.round(id)>=store.count(id)) return;
+                    if (action!=-2 && action!=-1 && action!=0 && action!=5 && action!=10 && action!=15) return;
+                    startService(action==-2 ? RingService.quiet(MainActivity.this,store,id)
+                        : RingService.action(MainActivity.this,store,id,action));
+                }
+            });
+        }
         @JavascriptInterface public void language(String code) {
             if (code!=null && code.matches("sl|en|de|es|fr|it|pt"))
                 store.prefs.edit().putString("language",code).putBoolean("sl","sl".equals(code)).apply();

@@ -13,6 +13,12 @@ public class TimerPlanTest {
         active.remove("fold:Rest@2");
         assert TimerPlan.foreground(active,muted::contains).equals("fold:Rest");
 
+        assert TimerPlan.remaining(1000,31000,30)==0;
+        assert TimerPlan.remaining(1000,31000,120)==90000;
+        assert TimerPlan.remaining(1000,400000,0)==Long.MAX_VALUE;
+        assert TimerPlan.remaining(1000,400000,300)==0;
+        assert TimerPlan.remaining(1000,3000,-1)==118000;
+        assert TimerPlan.validDuration(60) && !TimerPlan.validDuration(600);
         long now=1700000000000L, end=now+1800000;
         // New boot or unavailable boot counter retains the original wall deadline.
         assert TimerPlan.restore(end,2000000,8,9,now,9000)==end;

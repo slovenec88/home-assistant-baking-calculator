@@ -12,6 +12,7 @@ public final class RingService extends Service {
     private static final AudioAttributes AUDIO = new AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
     private final Handler loop = new Handler(Looper.getMainLooper());
+    private final Handler cutoff = new Handler(Looper.getMainLooper());
     private PowerManager.WakeLock wake;
     private Vibrator vibrator;
     private MediaPlayer player;
@@ -42,19 +43,19 @@ public final class RingService extends Service {
             PendingIntent.getService(this,minutes,action(this,store,id,minutes),AlarmStore.FLAGS)).build();
     }
     private Notification notification(String id, int count) {
-        Intent screen = new Intent(this,RingActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        Intent screen = new Intent(this,MainActivity.class).setAction(Countdown.OPEN)
+            .putExtra("timer",id).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent open = PendingIntent.getActivity(this,1,screen,AlarmStore.FLAGS);
         Notification.Builder n = new Notification.Builder(this,AlarmStore.CHANNEL)
             .setSmallIcon(R.drawable.timer).setContentTitle(store.title(id))
             .setContentText(store.label(id)+(count>1 ? "   ·   +"+(count-1) : ""))
             .setCategory(Notification.CATEGORY_ALARM).setVisibility(Notification.VISIBILITY_PUBLIC)
-            .setOngoing(true).setContentIntent(open)
-            .addAction(button(id,5,store.tr("Opomni čez 5 min","Remind in 5 min")));
-        if (store.muted(id)) n.setOnlyAlertOnce(true).setSubText(store.tr("Utišano","Silenced"));
-        else n.setFullScreenIntent(open,true);
-        boolean more = store.round(id)<store.count(id);
-        if (more) n.addAction(button(id,-1,store.tr("Naslednji pregib","Next fold")));
-        return n.addAction(button(id,0,more?store.tr("Končaj pregibe","End folds"):store.tr("Ustavi","Stop"))).build();
+            .setOngoing(true).setContentIntent(open);
+        if (store.muted(id)) n.setOngoing(false).setOnlyAlertOnce(true).setSubText(store.tr("Utišano","Silenced"));
+        else n.addAction(new Notification.Action.Builder((android.graphics.drawable.Icon)null,store.tr("Utišaj","Silence"),
+            PendingIntent.getService(this,2,quiet(this,store,id),AlarmStore.FLAGS)).build());
+        n.addAction(button(id,5,store.tr("Opomni čez 5 min","Remind in 5 min")));
+        return n.addAction(button(id,0,store.tr("Ustavi","Stop"))).build();
     }
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         synchronized (AlarmStore.class) {
@@ -76,15 +77,34 @@ public final class RingService extends Service {
                     }
                 }
             }
+            return refresh();
+        }
+    }
+
+    private int refresh() {
+        synchronized (AlarmStore.class) {
+            cutoff.removeCallbacksAndMessages(null);
+            long now=System.currentTimeMillis(), next=Long.MAX_VALUE;
+            int seconds=store.prefs.getInt("durationSeconds",120);
             ArrayList<String> active = new ArrayList<>();
             for (String id: store.ids()) {
                 if (store.due(id) || store.ringing(id)) {
                     active.add(id);
-                    store.prefs.edit().putBoolean(id+".ring",true).commit();
+                    if (!store.ringing(id)) {
+                        store.prefs.edit().putBoolean(id+".ring",true).putLong(id+".soundingSince",now).commit();
+                    }
+                    if (!store.muted(id)) {
+                        long since=store.prefs.getLong(id+".soundingSince",store.end(id));
+                        long left=TimerPlan.remaining(since,now,seconds);
+                        if (left==0) store.prefs.edit().putBoolean(id+".muted",true).commit();
+                        else next=Math.min(next,left);
+                    }
                 }
             }
+            if (next!=Long.MAX_VALUE) cutoff.postDelayed(this::refresh,next);
             Countdown.update(store);
             if (active.isEmpty()) {
+                store.notices.cancel(NOTICE);
                 stopForeground(STOP_FOREGROUND_REMOVE);
                 stopSelf();
                 return START_NOT_STICKY;
@@ -96,6 +116,10 @@ public final class RingService extends Service {
                     silence();
                     wake.release();
                 }
+                // Acknowledged steps remain on the card without a running service.
+                stopForeground(STOP_FOREGROUND_DETACH);
+                stopSelf();
+                return START_NOT_STICKY;
             } else if (!wake.isHeld()) {
                 wake.acquire();
                 sound();
@@ -155,6 +179,7 @@ public final class RingService extends Service {
     }
 
     @Override public void onDestroy() {
+        cutoff.removeCallbacksAndMessages(null);
         silence();
         if (wake.isHeld()) wake.release();
         super.onDestroy();

@@ -1,11 +1,12 @@
 // Fetch each local clip as a whole. A blob allows reliable seeking even when the
 // offline cache or the Android asset handler can't answer byte range requests.
-function methodClip(scene,l) {
+function methodClip(scene,l,alarm=false) {
   const button=document.createElement("button"), video=document.createElement("video");
   button.type="button";
   button.className="method-clip";
   button.setAttribute("aria-label",l("Ponovi prikaz","Replay demonstration"));
   button.innerHTML='<svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/></svg>';
+  video.loop=alarm;
   video.playsInline=true;
   video.muted=true;
   video.setAttribute("muted","");
@@ -13,18 +14,19 @@ function methodClip(scene,l) {
   button.prepend(video);
   button.onclick=()=>{
     if(!video.src)return;
-    visible.disconnect();
+    if(!alarm)visible.disconnect();
     video.currentTime=0;
     video.play().catch(()=>{});
   };
-  const sheet=document.getElementById("timersheet");
+  const sheet=document.getElementById(alarm?"running":"timersheet");
   let url;
   // A recipe can contain several clips well below the visible ingredients.
   const visible=new IntersectionObserver(([entry])=>{
-    if(entry.intersectionRatio<0.4 || !sheet.open || !button.isConnected)return;
-    visible.disconnect();
+    if(!button.isConnected)return;
+    if(entry.intersectionRatio<0.4){if(alarm)video.pause();return}
+    if(!alarm)visible.disconnect();
     video.play().catch(()=>{});
-  },{root:sheet,threshold:0.4});
+  },{root:alarm?null:sheet,threshold:0.4});
   function release(){
     observer.disconnect();
     visible.disconnect();
@@ -40,7 +42,7 @@ function methodClip(scene,l) {
     if(!res.ok) throw Error();
     return res.blob();
   }).then(blob=>{
-    if(!button.isConnected||!sheet.open)return;
+    if(!button.isConnected||(!alarm && !sheet.open))return;
     video.src=url=URL.createObjectURL(blob);
     visible.observe(button);
   }).catch(()=>{button.hidden=true;release()});

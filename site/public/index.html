@@ -162,6 +162,27 @@
   #settings .note[hidden] { display: none; }
   .num { cursor: default; }
 
+#running .alarm-card {padding:16px;margin:12px 0;border-radius:19px;color:#39261d;background:var(--dough);text-align:left;overflow-wrap:anywhere;scroll-margin:12px}
+#running .alarm-card h3 {margin:9px 0 14px;color:inherit;font-size:clamp(23px,6.6vw,29px);line-height:1.04;letter-spacing:-.04em}
+.alarm-label {display:flex;align-items:center;gap:8px;font-size:14px;font-weight:650}
+.alarm-label span {margin-left:auto;font-weight:500}
+.alarm-label i {width:9px;height:9px;border-radius:50%;background:#814116;animation:notify-pulse 2s ease-out infinite}
+@keyframes notify-pulse {0%{box-shadow:0 0 0 0 #81411666}85%,100%{box-shadow:0 0 0 7px #81411600}}
+.alarm-card.quiet i {animation:none;background:transparent;border:2px solid currentColor}
+#running .alarm-card button {width:100%;border-radius:14px;background:#fff9e6a8;color:inherit;min-height:44px;font-weight:600;font-size:15px;padding:8px}
+#running .alarm-card .silence,#running .alarm-card .complete {min-height:49px;font-size:17px}
+#running .alarm-card .complete {background:#39261d;color:#fff8e6;margin-top:9px}
+#running .alarm-card .end-folds {background:none;margin:4px 0 -7px}
+#running .alarm-card .method-clip {position:relative;display:block;aspect-ratio:12/5;overflow:hidden;padding:0;color:white;background:#211912;margin-top:13px}
+#running .alarm-card .method-clip[hidden]{display:none}
+#running .alarm-card p {margin:12px 0 0;font-size:15px;line-height:1.34;color:inherit;text-align:left}
+#running .alarm-card strong {display:block;margin-top:10px;font-size:15px}
+#running .alarm-card small {display:block;font-size:14px;margin:16px 0 6px}
+.alarm-card .later {display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#settings .choice select {max-width:100%}
+#tdone strong {overflow-wrap:anywhere}
+#tdone {top:auto;bottom:calc(82px + env(safe-area-inset-bottom))}
+#tdone button {flex:none}
 </style>
 <style>
 #recipe-actions, #recipe-dialog footer { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 }
@@ -579,6 +600,8 @@ main.page {padding-top:2px!important}
 #running .batch-add {background:transparent;border:1px solid var(--line)}
 #running .batch-resume {background:var(--accent);color:var(--on-accent);flex:1}
 #running h3 {margin:20px 2px 8px;font-size:16px}
+#timersheet .sheet-head:has(.sheet-alert) {flex-wrap:wrap}
+#timersheet .sheet-alert {flex:0 0 100%;background:var(--dough);color:var(--on-dough);overflow-wrap:anywhere;min-height:44px;margin:6px 0}
 </style>
 </head>
 <body>
@@ -660,9 +683,9 @@ main.page {padding-top:2px!important}
 </nav>
 
 <script src="/languages.js"></script>
+<script src="/method.js"></script>
 <script src="/app.js"></script>
 <script src="/qr.js"></script>
-<script src="/method.js"></script>
 <script src="/recipes.js"></script>
 </body>
 </html>

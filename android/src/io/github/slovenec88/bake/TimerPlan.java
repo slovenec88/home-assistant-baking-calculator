@@ -25,6 +25,15 @@ final class TimerPlan {
         return waiting;
     }
 
+    static boolean validDuration(int seconds) {
+        return seconds==0 || seconds==30 || seconds==60 || seconds==120 || seconds==300;
+    }
+    // Zero means keep ringing. Do not restart the limit on another timer's arrival.
+    static long remaining(long since,long now,int seconds) {
+        if (!validDuration(seconds)) seconds=120;
+        return seconds==0 ? Long.MAX_VALUE : Math.max(0,seconds*1000L-Math.max(0,now-since));
+    }
+
     static long restore(long deadline,long elapsedDeadline,long savedBoot,long boot,long now,long elapsed) {
         if (boot < 0 || boot != savedBoot || elapsedDeadline <= 0) return deadline;
         return now + elapsedDeadline - elapsed;

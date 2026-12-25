@@ -27,4 +27,4 @@ npx wrangler deploy
 
 After deployment, check the calculator, a guided step and a saved recipe. Reload offline after the service worker has finished installing.
 
-With the local server running and playwright-core installed, run `node --test site/tests/import.cjs` from the repository root. Set `CHROMIUM` to a local Chromium executable if needed.
+With the local server running and playwright-core installed, run `node --test site/tests/*.cjs` from the repository root. Set `CHROMIUM` to a local Chromium executable if needed.

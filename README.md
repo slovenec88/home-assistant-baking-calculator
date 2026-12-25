@@ -30,7 +30,7 @@ Bake works without an account. Recipes, preferences and progress are stored loca
 
 **Web** · [Open Bake](https://bake.juringari.com/) once while online. You can then use it offline in a supported browser or [install it on your home screen](https://juringari.com/bake/#install). Keep the page open for browser reminders. For a wake-up alarm, use your phone’s clock or the Android app.
 
-**Android** · The [Android app](android/README.md) includes the calculator, guide and videos offline. Its alarms can show the current step on the lock screen. **Silence** keeps the instructions open. To hear the reminder again, choose 5, 10 or 15 minutes. Check **Settings → Alarms & test** before relying on alerts.
+**Android** · The [Android app](android/README.md) includes the calculator, guide and videos offline. Timers ring in the background without opening a screen. Tap the notification to see the step in **Baking**. Ringing lasts two minutes by default. Change it in **Settings → Alarm duration**. **Silence** keeps the instructions open. To hear the reminder again, choose 5, 10 or 15 minutes. Check **Settings → Alarms & test** before relying on alerts.
 
 **Settings** · Choose grams or ounces, Celsius or Fahrenheit, a light or dark theme, and separate controls for slider sounds and vibration. Bake speaks English, Slovenian, German, Spanish, French, Italian and Portuguese.
 

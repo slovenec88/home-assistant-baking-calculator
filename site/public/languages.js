@@ -168,7 +168,6 @@ window.BakeWords = {
     "Alarm not set. Check permissions and volume, then start it again.": "Alarm nicht gestellt. Berechtigungen und Lautstärke prüfen und erneut starten.",
     "Alarms & reminders": "Alarme und Erinnerungen",
     "Alarm notifications": "Alarmmeldungen",
-    "Full-screen alarm": "Vollbildalarm",
     "Alarm volume  ": "Alarmlautstärke ",
     "Do Not Disturb · allow alarms": "Nicht stören · Alarme zulassen",
     "Live Updates": "Live-Benachrichtigungen",
@@ -252,7 +251,11 @@ window.BakeWords = {
     "View recipe": "Rezept ansehen",
     "Recipe": "Rezept",
     "Started": "Gestartet",
-    "Other timers": "Weitere Timer"
+    "Other timers": "Weitere Timer",
+    "Alarm duration": "Alarmdauer",
+    "Until silenced": "Bis zum Stummschalten",
+    "Fold done": "Fertig gefaltet",
+    "Stop timer": "Timer beenden"
   },
   "es": {
     "Bread": "Pan",
@@ -423,7 +426,6 @@ window.BakeWords = {
     "Alarm not set. Check permissions and volume, then start it again.": "No se ha programado la alarma. Revisa los permisos y el volumen e inténtalo de nuevo.",
     "Alarms & reminders": "Alarmas y recordatorios",
     "Alarm notifications": "Notificaciones de alarma",
-    "Full-screen alarm": "Alarma a pantalla completa",
     "Alarm volume  ": "Volumen de alarma ",
     "Do Not Disturb · allow alarms": "No molestar · permitir alarmas",
     "Live Updates": "Actualizaciones en directo",
@@ -507,7 +509,11 @@ window.BakeWords = {
     "View recipe": "Ver receta",
     "Recipe": "Receta",
     "Started": "Inicio",
-    "Other timers": "Otros temporizadores"
+    "Other timers": "Otros temporizadores",
+    "Alarm duration": "Duración de la alarma",
+    "Until silenced": "Hasta silenciarla",
+    "Fold done": "Pliegue hecho",
+    "Stop timer": "Detener temporizador"
   },
   "fr": {
     "Bread": "Pain",
@@ -678,7 +684,6 @@ window.BakeWords = {
     "Alarm not set. Check permissions and volume, then start it again.": "Alarme non réglée. Vérifie les autorisations et le volume puis réessaie.",
     "Alarms & reminders": "Alarmes et rappels",
     "Alarm notifications": "Notifications d’alarme",
-    "Full-screen alarm": "Alarme en plein écran",
     "Alarm volume  ": "Volume de l’alarme ",
     "Do Not Disturb · allow alarms": "Ne pas déranger · autoriser les alarmes",
     "Live Updates": "Notifications en direct",
@@ -762,7 +767,11 @@ window.BakeWords = {
     "View recipe": "Voir la recette",
     "Recipe": "Recette",
     "Started": "Début",
-    "Other timers": "Autres minuteurs"
+    "Other timers": "Autres minuteurs",
+    "Alarm duration": "Durée de la sonnerie",
+    "Until silenced": "Jusqu’à l’arrêt",
+    "Fold done": "Rabat terminé",
+    "Stop timer": "Arrêter le minuteur"
   },
   "it": {
     "Bread": "Pane",
@@ -933,7 +942,6 @@ window.BakeWords = {
     "Alarm not set. Check permissions and volume, then start it again.": "Sveglia non impostata. Controlla autorizzazioni e volume e riprova.",
     "Alarms & reminders": "Sveglie e promemoria",
     "Alarm notifications": "Notifiche sveglia",
-    "Full-screen alarm": "Sveglia a schermo intero",
     "Alarm volume  ": "Volume sveglia ",
     "Do Not Disturb · allow alarms": "Non disturbare · consenti sveglie",
     "Live Updates": "Aggiornamenti in tempo reale",
@@ -1017,7 +1025,11 @@ window.BakeWords = {
     "View recipe": "Vedi ricetta",
     "Recipe": "Ricetta",
     "Started": "Inizio",
-    "Other timers": "Altri timer"
+    "Other timers": "Altri timer",
+    "Alarm duration": "Durata suoneria",
+    "Until silenced": "Finché non lo silenzi",
+    "Fold done": "Piega completata",
+    "Stop timer": "Ferma il timer"
   },
   "pt": {
     "Bread": "Pão",
@@ -1188,7 +1200,6 @@ window.BakeWords = {
     "Alarm not set. Check permissions and volume, then start it again.": "Alarme não definido. Verifica as permissões e o volume e tenta novamente.",
     "Alarms & reminders": "Alarmes e lembretes",
     "Alarm notifications": "Notificações de alarme",
-    "Full-screen alarm": "Alarme em ecrã inteiro",
     "Alarm volume  ": "Volume do alarme ",
     "Do Not Disturb · allow alarms": "Não incomodar · permitir alarmes",
     "Live Updates": "Atualizações em direto",
@@ -1272,6 +1283,10 @@ window.BakeWords = {
     "View recipe": "Ver receita",
     "Recipe": "Receita",
     "Started": "Início",
-    "Other timers": "Outros temporizadores"
+    "Other timers": "Outros temporizadores",
+    "Alarm duration": "Duração do alarme",
+    "Until silenced": "Até silenciar",
+    "Fold done": "Dobra concluída",
+    "Stop timer": "Parar o temporizador"
   }
 };

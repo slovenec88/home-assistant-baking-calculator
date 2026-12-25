@@ -403,8 +403,9 @@ Dough.recipes = (() => {
 
 /* Bake: language, theme and version. Settings live in this browser only. */
 window.BK = (() => {
-  const VERSION = "1.22.2";
+  const VERSION = "1.23.0";
   const SL = {
+    "Alarm duration": "Trajanje zvonjenja", "Until silenced": "Do utišanja", "Fold done": "Pregib opravljen", "Stop timer": "Zaključi časovnik",
     "View recipe":"Prikaži recept","Recipe":"Recept","Started":"Začetek","Other timers":"Drugi časovniki",
     "Display":"Prikaz","Baking":"Peka","Weight":"Teža","Temperature":"Temperatura","Sliders":"Drsniki",
     "Delete recipe?":"Izbrišem recept?","Swipe to remove":"Podrsaj za odstranitev","Cancel":"Prekliči",
@@ -647,12 +648,24 @@ window.BK = (() => {
       group("Baking",seg(tr("Weight"),[["g","g"],["oz","oz"]],prefs.mass,v=>preference("mass",v)),
         seg(tr("Temperature"),[["C","°C"],["F","°F"]],prefs.degrees,v=>preference("degrees",v)),kitchen()),
       group("Sliders",toggle("sound","Sound"),toggle("haptics","Haptics")));
+    const duration=document.createElement("label"), seconds=document.createElement("select");
+    duration.className="choice";
+    seconds.id="ring-duration";
+    for(const n of [30,60,120,300,0])seconds.add(new Option(n===0?tr("Until silenced"):n===30?"30 s":n/60+" min",n));
+    seconds.value=window.BakeAndroid?.ringDuration()??prefs.ringSeconds??120;
+    seconds.onchange=()=>{
+      prefs.ringSeconds=Number(seconds.value);save();
+      window.BakeAndroid?.setRingDuration(prefs.ringSeconds);
+    };
+    duration.append(tr("Alarm duration"),seconds);
+    const alarmsGroup=group("Alarm",duration);
+    el.append(alarmsGroup);
     if (window.BakeAndroid) {
       const alarms = document.createElement("button");
       alarms.className = "bake-action";
       alarms.textContent = lang === "sl" ? "Alarmi in preizkus" : tr("Alarms & test");
       alarms.onclick = () => BakeAndroid.settings(lang === "sl");
-      el.append(alarms);
+      alarmsGroup.append(alarms);
     }
     const inst = installRow(); if (inst) el.append(inst);
     const ver = document.createElement("p"); ver.className = "ver"; ver.textContent = `${tr("Version")} ${VERSION}`; el.append(ver);
@@ -700,12 +713,17 @@ window.BK = (() => {
     }
   }
   // the sound of a finished timer: a short run of beeps (and a long vibration), clearly not a tick
+  const beeps=new Set();
+  function hush(){
+    for(const beep of beeps)beep.stop();
+    beeps.clear();
+    try {navigator.vibrate?.(0)}catch{}
+  }
   function ring() {
-    if (prefs.haptics && navigator.vibrate) { try { navigator.vibrate([300, 150, 300, 150, 300]); } catch {} }
-    if (!prefs.sound) return;
-    const a = ensure(); if (!a) return; a.resume();
+    if (navigator.vibrate) { try { navigator.vibrate([300, 150, 300, 150, 300]); } catch {} }
+    const a = ensure(); if (!a || a.state!=="running") return;
     const t0 = a.currentTime + 0.05;
-    for (let i = 0; i < 6; i++) { const o = a.createOscillator(), g = a.createGain(), t = t0 + i * 0.32; o.type = "sine"; o.frequency.value = i % 2 ? 1175 : 880; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.5, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + 0.28); o.connect(g).connect(master); o.start(t); o.stop(t + 0.3); }
+    for (let i = 0; i < 6; i++) { const o = a.createOscillator(), g = a.createGain(), t = t0 + i * 0.32; o.type = "sine"; o.frequency.value = i % 2 ? 1175 : 880; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.5, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + 0.28); o.connect(g).connect(master); beeps.add(o);o.onended=()=>beeps.delete(o);o.start(t); o.stop(t + 0.3); }
   }
   // On a fresh page Chromium grants touch activation at pointerup. Confirm the
   // final position once, without replaying the ticks from the entire drag.
@@ -746,14 +764,14 @@ window.BK = (() => {
   }
   window.__tick = tick;
   // a browser only lets audio start after a gesture it counts as "activation": a mouse press, but on a touch screen only the lifting of the finger. So ask on every one of them.
-  ["pointerdown", "pointerup", "touchend", "click", "keydown"].forEach(ev => addEventListener(ev, () => { if (prefs.sound) { const a = ensure(); if (a && a.state !== "running") a.resume(); } }, { capture: true, passive: true }));
+  ["pointerdown", "pointerup", "touchend", "click", "keydown"].forEach(ev => addEventListener(ev, () => { if (prefs.sound || !window.BakeAndroid) { const a = ensure(); if (a && a.state !== "running") a.resume(); } }, { capture: true, passive: true }));
   setTimeout(() => { if (prefs.sound) ensure(); }, 150);   // made a moment after load, so the first touch only has to wake it
 
   document.querySelectorAll('meta[name="theme-color"]').forEach(m => { if (m.media) m.dataset.media = m.media; });
   if (!window.BakeAndroid && "serviceWorker" in navigator && /^https?:$/.test(location.protocol) && location.pathname === "/" && !embedded) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
   applyTheme(); applyStatic(); drawSettings();
   return { VERSION, weight, temp, get room(){return prefs.room}, get mass(){return prefs.mass},
-    grams:v=>prefs.mass==="oz"?Math.round(v*ounce):v, ring, hint: { done: () => !!prefs.hinted, mark: () => { prefs.hinted = true; save(); } }, tick, tr, loc, g, n, unit, parse, summary, onChange: f => subs.push(f), get lang() { return lang; } };
+    grams:v=>prefs.mass==="oz"?Math.round(v*ounce):v, ring, hush, get ringSeconds(){return prefs.ringSeconds??120}, hint: { done: () => !!prefs.hinted, mark: () => { prefs.hinted = true; save(); } }, tick, tr, loc, g, n, unit, parse, summary, onChange: f => subs.push(f), get lang() { return lang; } };
 })();
 
 function stepIcon(name) {
@@ -1200,7 +1218,7 @@ function removable(row,name,guided,remove) {
   let mem = [];
   const read = () => { try { const a = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(a) ? a : []; } catch { return mem.slice(); } };
   const phone = window.BakeAndroid;
-  const nativeTimers = () => JSON.parse(phone.list()).filter(t => t.id !== "test");
+  const nativeTimers = () => JSON.parse(phone.list());
   let list = phone ? nativeTimers() : read(), timer=0;
   const save = () => { mem = list.slice(); try { localStorage.setItem(KEY, JSON.stringify(list)); } catch {} };
   const p2 = n => String(n).padStart(2, "0");
@@ -1233,7 +1251,7 @@ function removable(row,name,guided,remove) {
     "step:Bake":["Peka","Bake",[10,20,35,45],45]
   };
   const phase = id => id.split("@")[0];
-  const title = id => (sl()?phases[phase(id)]?.[0]:tr(phases[phase(id)]?.[1])) || tr("Timer");
+  const title = id => id==="test"?l("Preizkus alarma","Test alarm"):(sl()?phases[phase(id)]?.[0]:tr(phases[phase(id)]?.[1])) || tr("Timer");
   const phaseLabel = t => title(t.id)+(t.count>1?" "+t.round+"/"+t.count:"");
   const name = t => (t.batch?t.batch+" · ":"")+phaseLabel(t);
   let draft="", expanded=null, matching=[], allSteps=false;
@@ -1560,7 +1578,8 @@ function removable(row,name,guided,remove) {
   const formatTime = n => new Date(n).toLocaleTimeString(BK.lang,{hour:"2-digit",minute:"2-digit"});
   const btn = (text,onclick,attrs={}) => H("button",{type:"button",text,onclick,...attrs});
   const line = (...nodes) => H("div",{class:"line"},...nodes);
-  const ordered = () => list.slice().sort((a,b)=>a.end-b.end);
+  const priority=t=>t.ringing||t.done?(t.muted?1:0):2;
+  const ordered = () => list.slice().sort((a,b)=>priority(a)-priority(b)||a.end-b.end);
   let selected = null, minutes = 0, rounds = 3;
   function select(id) {
     selected = id;
@@ -1672,19 +1691,61 @@ function removable(row,name,guided,remove) {
   function recipeOf(t) {
     try { return t.recipe?JSON.parse(t.recipe):null; } catch { return null; }
   }
+  function respond(t,action){
+    if(phone){phone.respond(t.id,t.end,action);return}
+    if(action===0){stop(t);return}
+    if(action===-2)t.muted=true;
+    else {
+      if(action===-1)t.round++;
+      t.total=action===-1?t.interval:action*60000;
+      t.end=Date.now()+t.total;
+      t.done=t.muted=false;
+    }
+    save();tick();overview();
+  }
+  function alarmCard(t) {
+    const snap=recipeOf(t), pizza=snap?.mode==="pizza";
+    const fold=t.kind==="fold", more=fold && t.round<t.count;
+    const card=H("section",{class:"alarm-card"+(t.muted?" quiet":""),"data-id":t.id});
+    const label=H("div",{class:"alarm-label"},H("i"),t.id==="test"?l("Alarm","Alarm"):phaseLabel(t));
+    if(t.muted)label.append(H("span",{text:l("Utišano","Silenced")}));
+    const titles={
+      "fold:Rest":l("Prepogni testo","Fold the dough"),
+      "step:Autolyse":l("Dodaj droži in sol","Add starter and salt"),
+      "step:Chill":l("Vzemi testo iz hladilnika","Take the dough out of the fridge"),
+      "step:Rest":pizza?l("Oblikuj hlebčke","Shape the dough balls"):l("Preveri testo","Check the dough"),
+      "step:Proof":pizza?l("Raztegni testo","Stretch the dough"):l("Preveri vzhajanje","Check the rise"),
+      "step:Bake":pizza?l("Preveri pico","Check the pizza"):l("Preveri kruh","Check the bread")
+    };
+    const heading=t.title||titles[phase(t.id)]||title(t.id);
+    card.append(label,H("h3",{text:heading}));
+    if(!t.muted)card.append(btn(l("Utišaj","Silence"),()=>respond(t,-2),{class:"silence"}));
+    const clip=t.clip||(!phone && (fold?"fold":t.step==="Proof"?(pizza?"stretch":"poke"):null));
+    if(clip)card.append(methodClip(clip,l,true));
+    const instruction=t.instruction || (fold?l("Z mokro roko dvigni rob testa in ga zapogni čez sredino. Ponovi še na drugih treh straneh.",
+      "Lift one edge with a wet hand and fold it over the centre. Repeat on the other three sides."):"");
+    if(instruction)card.append(H("p",{text:instruction}));
+    const next=more?l("Naslednji pregib","Next fold")+" · "+dur(t.interval):t.next;
+    if(next)card.append(H("strong",{text:next}));
+    const reminders=H("div",{class:"later"});
+    for(const n of [5,10,15])reminders.append(btn(n+" min",()=>respond(t,n)));
+    card.append(H("small",{text:l("Ponovno me opomni čez","Remind me in")}),reminders);
+    card.append(btn(fold?tr("Fold done"):l("Zaključi časovnik","Stop timer"),()=>respond(t,more?-1:0),{class:"complete"}));
+    if(more)card.append(btn(l("Končaj pregibe","End folds"),()=>respond(t,0),{class:"end-folds"}));
+    return card;
+  }
   function active(t,grouped=false) {
+    if(t.ringing || t.done)return alarmCard(t);
     const card=H("div",{class:"active","data-id":t.id});
-    const finished=t.done||t.ringing;
     const confirmStop = e => {
       const b=e.currentTarget;
-      if (b.dataset.confirm || t.done) return stop(t);
+      if (b.dataset.confirm) return stop(t);
       b.dataset.confirm="1"; b.textContent=l("Res?","Sure?");
       setTimeout(()=>{delete b.dataset.confirm;b.textContent=tr("Stop")},3000);
     };
-    const action=t.ringing ? btn(l("Alarm","Alarm"),()=>phone.showAlarm()) :
-      btn(t.done?"OK":tr("Stop"),confirmStop);
+    const action=btn(tr("Stop"),confirmStop);
     const snap=recipeOf(t);
-    const open=expanded===t.id || finished;
+    const open=expanded===t.id;
     const details=btn("",()=>{expanded=open?null:t.id;overview()},{class:"details","aria-expanded":String(open)});
     const label=H("div",{class:"label"},H("b",{text:phaseLabel(t)}),H("small",{text:finish(t.end)}));
     if(grouped && t.batch && t.batch!==snap?.bakeName)label.prepend(H("small",{text:t.batch}));
@@ -1693,8 +1754,7 @@ function removable(row,name,guided,remove) {
     if (open) {
       card.classList.add("expanded");
       const actions=H("div",{class:"actions"});
-      if (!finished) {
-        const extend=btn("+5 min",()=>{
+      const extend=btn("+5 min",()=>{
           if (phone) {
             if (!phone.extend(t.id)) {extend.textContent=l("Ni podaljšano","Not extended");return}
           } else { t.end+=300000;t.total+=300000;save() }
@@ -1702,8 +1762,6 @@ function removable(row,name,guided,remove) {
         });
         actions.append(extend,phone?btn(l("V Uri","Clock"),()=>clock(t.id,t.end-Date.now())):
           btn(tr("Add to calendar"),()=>calendar(t)));
-      }
-      if (t.done && t.round<t.count) actions.append(btn(l("Naslednji pregib","Next fold"),()=>start(t.id,t.interval||t.total,t.count,t.round+1,t.batch,t.recipe)));
       actions.append(action);
       card.append(actions);
     }
@@ -1727,7 +1785,7 @@ function removable(row,name,guided,remove) {
     }
     const cards=[...groups.values()].sort((a,b)=>(a.timers[0]?.end??Infinity)-(b.timers[0]?.end??Infinity))
       .map(g=>bakeCard(g.walk,g.timers));
-    if(cards.length && other.size)cards.push(H("h3",{text:tr("Other timers")}));
+    if(cards.length && other.size && ![...other.values()].some(g=>g.timers.some(t=>t.done||t.ringing)))cards.push(H("h3",{text:tr("Other timers")}));
     for(const {snap,name,timers} of other.values()){
       const section=H("section",{class:"bake-card standalone"});
       if(name||snap)section.append(H("b",{text:name||BakePages.type(snap)}));
@@ -1737,6 +1795,9 @@ function removable(row,name,guided,remove) {
     }
     if (!cards.length) cards.push(H("div",{class:"empty"},hub.querySelector("svg").cloneNode(true),
       H("p",{text:l("Ni aktivnih časovnikov.","No active timers.")})));
+    // Keep an alert with its own recipe, even when it is a standalone timer.
+    const rank=card=>card.querySelector(".alarm-card:not(.quiet)")?0:card.querySelector(".alarm-card")?1:2;
+    cards.sort((a,b)=>rank(a)-rank(b));
     running.replaceChildren(...cards,btn("+ "+l("Dodaj časovnik","Add timer"),()=>begin(),{class:"primary add"}));
     if (!phone) running.append(H("p",{text:l("Za opomnike pusti stran odprto. Za bujenje uporabi alarm v telefonu.","Keep this page open for reminders. Use your phone alarm to wake up.")}));
     paint();
@@ -1808,6 +1869,8 @@ function removable(row,name,guided,remove) {
       card.querySelector("progress").value=Math.max(0,t.end-now);
     }
   }
+  if(phone)addEventListener("bake-timers",tick);
+  let lastBeep=0;
   function tick() {
     let changed=false;
     if (phone) {
@@ -1815,21 +1878,38 @@ function removable(row,name,guided,remove) {
       changed=JSON.stringify(next)!==JSON.stringify(list);
       list=next;
     } else {
-      for (const t of list) if (!t.done && Date.now()>=t.end) {
-        t.done=true; changed=true; save();
-        if (Date.now()-t.end<8000) BK.ring();
+      const now=Date.now();
+      for(const t of list)if(now>=t.end){
+        if(!t.done){t.done=true;changed=true}
+        if(!t.muted && BK.ringSeconds && now-t.end>=BK.ringSeconds*1000){t.muted=true;changed=true}
       }
+      if(changed)save();
+      if(list.some(t=>t.done && !t.muted)){
+        if(now-lastBeep>=4000){BK.ring();lastBeep=now}
+      }else if(lastBeep){BK.hush();lastBeep=0}
     }
-    const done=list.find(x=>x.done);
+    const done=ordered().find(t=>(t.done||t.ringing)&&!t.muted);
     const banner=$("#tdone");
     const key=done?JSON.stringify([done.id,name(done),BK.lang]):"";
-    if (banner.dataset.timer!==key) {
+    const previous=banner.dataset.timer;
+    if (previous!==key) {
       banner.dataset.timer=key;
       if(!done)banner.replaceChildren();
-      else banner.replaceChildren(H("strong",{text:name(done)}),btn(l("Odpri časovnike","View timers"),()=>show()));
+      else banner.replaceChildren(H("strong",{text:name(done)}),btn(l("Odpri časovnike","View timers"),()=>focusTimer(done.id)));
     }
     banner.hidden=!done || !$("#timer-page").inert;
-    if (changed) overview();
+    const alert=sheet.querySelector(".sheet-alert");
+    if(alert && (alert.dataset.key!==key || !done))alert.remove();
+    if(sheet.open && done && !sheet.querySelector(".sheet-alert")){
+      const jump=btn(name(done)+"  ›",()=>focusTimer(done.id),{class:"sheet-alert","data-key":key});
+      sheet.querySelector(".sheet-head")?.append(jump);
+    }
+    if (changed) {
+      overview();
+      if(done && !sheet.open && !$("#timer-page").inert && key!==previous){
+        running.querySelector(".alarm-card:not(.quiet)")?.scrollIntoView({block:"start"});
+      }
+    }
     paint();
     if (!list.length) { clearInterval(timer); timer=0; }
     else if (!timer) timer=setInterval(tick,1000);
@@ -1909,12 +1989,8 @@ function removable(row,name,guided,remove) {
   sheet.addEventListener("close",()=>{clearInterval(previewTimer);selected=null;walk=null;sheet.classList.remove("walk","recipe-view");sheet.setAttribute("aria-label","Bake")});
   $("#timer-page").addEventListener("page-open",overview);
   document.querySelectorAll(".page").forEach(page=>page.addEventListener("page-open",()=>{
-    $("#tdone").hidden=page.id==="timer-page" || !list.some(t=>t.done);
+    $("#tdone").hidden=page.id==="timer-page" || !list.some(t=>(t.done||t.ringing)&&!t.muted);
   }));
-  function show(id) {
-    if (id && !sheet.open) begin(id);
-    else BakePages.go("timer-page");
-  }
   sheet.addEventListener("click",e=>{
     const rect=sheet.getBoundingClientRect();
     if (e.target===sheet && (e.clientY<rect.top || e.clientX<rect.left || e.clientX>rect.right)) dismiss();
@@ -1939,8 +2015,17 @@ function removable(row,name,guided,remove) {
     overview();
   });
   document.addEventListener("visibilitychange",()=>{if (!document.hidden) tick()});
+  function focusTimer(id){
+    for(const dialog of document.querySelectorAll("dialog[open]"))if(dialog!==sheet)dialog.close();
+    if(sheet.open)dismiss();
+    BakePages.go("timer-page");
+    const target=[...running.querySelectorAll("[data-id]")].find(el=>el.dataset.id===id);
+    if(target)target.scrollIntoView({block:"center"});
+    else $("#timer-page").scrollTop=0;
+  }
   function incoming() {
-    if (location.hash==="#timers") {history.replaceState(null,"",location.pathname);if(sheet.open)dismiss();show()}
+    const route=location.hash.match(/^#timers(?:\/(.+))?$/);
+    if(route){history.replaceState(null,"",location.pathname+location.search);tick();focusTimer(route[1])}
   }
   addEventListener("hashchange",incoming);
   tick(); incoming();

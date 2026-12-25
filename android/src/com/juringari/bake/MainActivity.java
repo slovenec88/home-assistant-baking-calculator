@@ -1,4 +1,4 @@
-package io.github.slovenec88.bake;
+package com.juringari.bake;
 
 import android.app.*;
 import android.content.*;
@@ -24,7 +24,6 @@ public final class MainActivity extends Activity {
             web.postDelayed(refreshTimers,60);
         }
     };
-    private final Uri pkg = Uri.parse("package:io.github.slovenec88.bake");
     private static final String ORIGIN = "https://appassets.androidplatform.net";
 
     @Override public void onCreate(Bundle state) {
@@ -125,7 +124,7 @@ public final class MainActivity extends Activity {
         String ok = "✓  ", missing = "!  ";
         if (Build.VERSION.SDK_INT>=31) {
             items.add((store.exact()?ok:missing)+tr("Alarmi in opomniki","Alarms & reminders"));
-            actions.add(()->launch(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,pkg)));
+            actions.add(()->launch(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.fromParts("package",getPackageName(),null))));
         }
         items.add((store.enabled()?ok:missing)+tr("Obvestila o alarmih","Alarm notifications"));
         actions.add(this::notifyPermission);

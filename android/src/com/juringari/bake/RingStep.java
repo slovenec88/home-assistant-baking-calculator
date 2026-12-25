@@ -1,4 +1,4 @@
-package io.github.slovenec88.bake;
+package com.juringari.bake;
 
 // A timer marks the end of a wait. Show the action due now, not the wait's title.
 final class RingStep {

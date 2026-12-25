@@ -1,4 +1,4 @@
-package io.github.slovenec88.bake;
+package com.juringari.bake;
 
 import android.app.*;
 import android.content.*;
@@ -7,7 +7,7 @@ import java.util.*;
 
 final class Countdown {
     static final String CHANNEL = "bake.countdown";
-    static final String OPEN = "io.github.slovenec88.bake.TIMERS";
+    static final String OPEN = "com.juringari.bake.TIMERS";
     static void update(AlarmStore s) {
         synchronized (AlarmStore.class) {
             // Notification settings or OEM behavior must never prevent an alarm.

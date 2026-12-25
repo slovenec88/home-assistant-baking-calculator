@@ -1,4 +1,4 @@
-package io.github.slovenec88.bake;
+package com.juringari.bake;
 
 import android.app.*;
 import android.content.*;
@@ -17,7 +17,7 @@ final class AlarmStore {
     static final String[] IDS = {"step:Rest", "fold:Rest", "step:Chill", "test", "step:Autolyse", "step:Proof", "step:Bake"};
     static final String CHANNEL = "bake.alarms.v1";
     static final int FLAGS = PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT;
-    static final String FIRE = "io.github.slovenec88.bake.FIRE";
+    static final String FIRE = "com.juringari.bake.FIRE";
     final Context ctx;
     final SharedPreferences prefs;
     final AlarmManager manager;

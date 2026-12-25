@@ -1,4 +1,4 @@
-package io.github.slovenec88.bake;
+package com.juringari.bake;
 
 public final class RingStepTest {
     public static void main(String[] args) {

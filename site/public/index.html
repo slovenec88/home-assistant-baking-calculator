@@ -188,7 +188,13 @@
 #recipe-actions, #recipe-dialog footer { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 }
 .bake-action { padding:9px 13px; min-height:44px; border:1px solid var(--line); border-radius:12px; background:var(--bg); color:var(--ink); font:inherit; cursor:pointer }
 #recipe-dialog { background:var(--panel); color:var(--ink); border:none; width:min(360px,92vw); border-radius:20px; padding:20px; overflow-wrap:anywhere; box-sizing:border-box }
-#recipe-dialog::backdrop { background:#1118 }
+#privacy { background:var(--panel); color:var(--ink); width:min(32rem,92vw); border:0; border-radius:20px; padding:20px; box-sizing:border-box }
+#privacy article { max-height:65vh; overflow-y:auto; overscroll-behavior:contain; line-height:1.5; text-align:left; overflow-wrap:anywhere; user-select:text }
+#privacy h1 { font-size:1.4rem; margin:0 }
+#privacy h2 { font-size:1.05rem; margin:1.4rem 0 .4rem }
+#privacy p { margin:.4rem 0 }
+#privacy button { width:100%; margin-top:1rem; background:var(--accent); color:var(--on-accent) }
+#privacy::backdrop, #recipe-dialog::backdrop { background:#1118 }
 #recipe-dialog h2 { margin:0; font-size:1.2rem }
 #recipe-dialog canvas { width:min(100%,32vh); display:block; margin:12px auto; border-radius:10px; image-rendering:pixelated }
 #recipe-dialog input { width:100%; box-sizing:border-box; font:inherit; padding:10px; border-radius:10px; background:var(--bg); color:inherit; border:1px solid var(--line) }
@@ -646,6 +652,7 @@ main.page {padding-top:2px!important}
     </div>
   </div>
 </main>
+<dialog id="privacy" aria-label="Bake"><article></article><button type="button" class="bake-action"></button></dialog>
 <dialog id="remove-item" aria-labelledby="remove-title">
   <h2 id="remove-title"></h2><b></b><p></p>
   <form method="dialog"><button type="button" autofocus></button><button type="button"></button></form>

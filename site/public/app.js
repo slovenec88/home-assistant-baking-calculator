@@ -403,8 +403,9 @@ Dough.recipes = (() => {
 
 /* Bake: language, theme and version. Settings live in this browser only. */
 window.BK = (() => {
-  const VERSION = "1.23.2";
+  const VERSION = "1.24.0";
   const SL = {
+    "Privacy policy": "Zasebnost",
     "Alarm duration": "Trajanje zvonjenja", "Until silenced": "Do utišanja", "Fold done": "Pregib opravljen", "Stop timer": "Zaključi časovnik",
     "View recipe":"Prikaži recept","Recipe":"Recept","Started":"Začetek","Other timers":"Drugi časovniki",
     "Display":"Prikaz","Baking":"Peka","Weight":"Teža","Temperature":"Temperatura","Sliders":"Drsniki",
@@ -668,7 +669,38 @@ window.BK = (() => {
       alarmsGroup.append(alarms);
     }
     const inst = installRow(); if (inst) el.append(inst);
+    const privacy = document.createElement("button");
+    privacy.id = "show-privacy";
+    privacy.className = "bake-action";
+    privacy.textContent = tr("Privacy policy") + (["en","sl"].includes(lang) ? "" : " (EN)");
+    privacy.onclick = showPrivacy;
+    el.append(privacy);
     const ver = document.createElement("p"); ver.className = "ver"; ver.textContent = `${tr("Version")} ${VERSION}`; el.append(ver);
+  }
+  async function showPrivacy() {
+    const dialog = $("#privacy");
+    const content = dialog.querySelector("article");
+    const close = dialog.querySelector("button");
+    const locale = lang === "sl" ? "sl" : "en";
+    close.textContent = locale === "sl" ? "Zapri" : "Close";
+    close.onclick = () => dialog.close();
+    content.lang = locale;
+    content.textContent = "…";
+    dialog.showModal();
+    try {
+      const response = await fetch(window.BakeAndroid ? "/privacy/index.html" : "/privacy/");
+      if (!response.ok) throw Error("Privacy page unavailable");
+      const doc = new DOMParser().parseFromString(await response.text(), "text/html");
+      const section = doc.getElementById(locale);
+      content.replaceChildren(...Array.from(section.children, node => {
+        const part = document.createElement(["H1","H2"].includes(node.tagName) ? node.tagName : "p");
+        part.textContent = node.textContent;
+        return part;
+      }));
+      content.scrollTop = 0;
+    } catch {
+      content.textContent = "https://bake.juringari.com/privacy/";
+    }
   }
   function setLang(v) { lang = v; prefs.lang = v; save(); applyTheme(); applyStatic(); drawSettings(); subs.forEach(f => f()); }
   function setTheme(v) { prefs.theme = v; save(); applyTheme(); drawSettings(); }

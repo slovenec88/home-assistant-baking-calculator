@@ -30,3 +30,11 @@ javac -d build/tests "$src/TimerPlan.java" "$src/RingStep.java" test/*.java
 java -ea -cp build/tests io.github.slovenec88.bake.TimerPlanTest
 java -ea -cp build/tests io.github.slovenec88.bake.RingStepTest
 ```
+
+## Google Play bundle
+
+Set BUNDLETOOL_JAR to the absolute path of Google's bundletool-all JAR (tested with 1.18.3) and BAKE_ALIAS to the signing key alias. With the build environment above, run `bash android/build.sh --bundle`. This builds the APK and a signed, validated `android/build/Bake.aab`. Keep the keystore and its password outside the repository and maintain a secure backup.
+
+Before the first internal release, configure Play App Signing with the existing app signing key if Play should update sideloaded installs. Follow the encrypted key export instructions in Play Console. The bundle signature alone does not determine the certificate on Play-delivered APKs. Compare the app signing certificate SHA-256 with the installed APK before testing an update.
+
+Use https://bake.juringari.com/privacy/ for the privacy policy. The same document ships offline in Settings. On a test phone, save a recipe in the previous APK, update via internal testing, check the recipe, start a timer, lock the phone and verify notification, ringing, snooze and stop. Repeat after a reboot.

@@ -1,5 +1,6 @@
 window.BakeWords = {
   "de": {
+    "Privacy policy": "Datenschutzerklärung",
     "Bread": "Brot",
     "Pizza": "Pizza",
     "Recipes": "Rezepte",
@@ -258,6 +259,7 @@ window.BakeWords = {
     "Stop timer": "Timer beenden"
   },
   "es": {
+    "Privacy policy": "Política de privacidad",
     "Bread": "Pan",
     "Pizza": "Pizza",
     "Recipes": "Recetas",
@@ -516,6 +518,7 @@ window.BakeWords = {
     "Stop timer": "Detener temporizador"
   },
   "fr": {
+    "Privacy policy": "Politique de confidentialité",
     "Bread": "Pain",
     "Pizza": "Pizza",
     "Recipes": "Recettes",
@@ -774,6 +777,7 @@ window.BakeWords = {
     "Stop timer": "Arrêter le minuteur"
   },
   "it": {
+    "Privacy policy": "Informativa sulla privacy",
     "Bread": "Pane",
     "Pizza": "Pizza",
     "Recipes": "Ricette",
@@ -1032,6 +1036,7 @@ window.BakeWords = {
     "Stop timer": "Ferma il timer"
   },
   "pt": {
+    "Privacy policy": "Política de privacidade",
     "Bread": "Pão",
     "Pizza": "Pizza",
     "Recipes": "Receitas",

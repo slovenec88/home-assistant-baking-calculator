@@ -58,7 +58,7 @@ public final class MainActivity extends Activity {
                 Uri u = req.getUrl();
                 String path = u.getPath();
                 if (u.toString().startsWith(ORIGIN+"/") && path!=null &&
-                    (path.equals("/index.html") || path.equals("/app.js") || path.equals("/languages.js") || path.equals("/qr.js") || path.equals("/method.js") || path.matches("/method/(fold|poke|stretch)[.]mp4") || path.equals("/recipes.js") || path.matches("/(fonts|icons)/[A-Za-z0-9._-]+\\.(woff2|png)"))) {
+                    (path.equals("/privacy/index.html") || path.equals("/index.html") || path.equals("/app.js") || path.equals("/languages.js") || path.equals("/qr.js") || path.equals("/method.js") || path.matches("/method/(fold|poke|stretch)[.]mp4") || path.equals("/recipes.js") || path.matches("/(fonts|icons)/[A-Za-z0-9._-]+\\.(woff2|png)"))) {
                     String mime = path.endsWith(".mp4") ? "video/mp4" : path.endsWith(".js") ? "application/javascript" : path.endsWith("png") ? "image/png" : path.endsWith("woff2") ? "font/woff2" : "text/html";
                     try {
                         return new WebResourceResponse(mime,"UTF-8",200,"OK",Collections.singletonMap(

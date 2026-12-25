@@ -8,7 +8,7 @@ Bake is a dough calculator and baking guide for the web and Android. Work out ho
 
 ## Start with the dough
 
-For **bread**, enter the weight of flour. For **pizza**, choose how many 300 g dough balls you want and whether you plan to bake today or tomorrow. Both work with sourdough starter or instant yeast. Drag the scales, tap a preset or type a value to update the ingredient weights.
+For **bread**, choose one, two or three loaves, then fine-tune the flour weight. After the first rise, the guide shows how much dough to weigh for each loaf. For **pizza**, choose the number of dough balls and whether you plan to bake today or tomorrow. Settings → Portions lets you change the flour per loaf (400 g) and dough per pizza (300 g). Both work with sourdough starter or instant yeast. Drag the scales, tap a preset or type a value to update the ingredient weights.
 
 For example, six sourdough pizzas for tomorrow at 64% hydration need **976 g flour, 586 g water, 217 g starter and 22 g salt**. Bake accounts for the flour and water in the starter. The displayed weights are rounded individually.
 

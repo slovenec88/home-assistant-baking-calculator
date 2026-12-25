@@ -4,9 +4,9 @@ const Dough = (() => {
   const STORAGE_KEY = "dough-ratio-assistant:v1";
   const DEFAULTS = {
     mode: "sourdough",
-    sourdough: { flour: 500, hydration: 70, starterPct: 5 },
-    instant: { flour: 500, hydration: 70 },
-    pizza: { balls: 8, hydration: 64, yeastType: "instant", proof: "nextDay", instantYeastPct: { sameDay: 0.5, nextDay: 0.11 } }
+    sourdough: { loaves: 1, flour: 400, hydration: 70, starterPct: 5 },
+    instant: { loaves: 1, flour: 400, hydration: 70 },
+    pizza: { ballWeight: 300, balls: 8, hydration: 64, yeastType: "instant", proof: "nextDay", instantYeastPct: { sameDay: 0.5, nextDay: 0.11 } }
   };
   const PIZZA_BALL_WEIGHT = 300, PIZZA_SALT_PCT = 2, PIZZA_STARTER_PCT = { sameDay: 25, nextDay: 20 };
   const clampNumber = (v, min, max, fb) => { const n = Number(v); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fb; };
@@ -23,13 +23,13 @@ const Dough = (() => {
     const water = flour * hydration / 100, salt = flour * 0.02, yeast = flour * 0.007;
     return { totalDough: flour + water + salt + yeast, water, yeast, salt, finalHydration: hydration };
   }
-  function calculatePizzaInstant({ balls, hydration, yeastPct }) {
-    const target = balls * PIZZA_BALL_WEIGHT, h = hydration / 100, y = yeastPct / 100, s = PIZZA_SALT_PCT / 100;
+  function calculatePizzaInstant({ balls, ballWeight=PIZZA_BALL_WEIGHT, hydration, yeastPct }) {
+    const target = balls * ballWeight, h = hydration / 100, y = yeastPct / 100, s = PIZZA_SALT_PCT / 100;
     const flour = target / (1 + h + s + y);
     return { totalDough: target, flour, water: flour * h, yeast: flour * y, salt: flour * s, finalHydration: hydration };
   }
-  function calculatePizzaSourdough({ balls, hydration, starterPct }) {
-    const target = balls * PIZZA_BALL_WEIGHT, h = hydration / 100, st = starterPct / 100, s = PIZZA_SALT_PCT / 100;
+  function calculatePizzaSourdough({ balls, ballWeight=PIZZA_BALL_WEIGHT, hydration, starterPct }) {
+    const target = balls * ballWeight, h = hydration / 100, st = starterPct / 100, s = PIZZA_SALT_PCT / 100;
     const totalFlour = target / (1 + h + s);
     const starter = totalFlour * st, starterWater = starter / 2, starterFlour = starter / 2;
     const water = Math.max(0, totalFlour * h - starterWater);
@@ -37,8 +37,8 @@ const Dough = (() => {
   }
   function calculatePizza(p) {
     return p.yeastType === "sourdough"
-      ? calculatePizzaSourdough({ balls: p.balls, hydration: p.hydration, starterPct: PIZZA_STARTER_PCT[p.proof] })
-      : calculatePizzaInstant({ balls: p.balls, hydration: p.hydration, yeastPct: p.instantYeastPct[p.proof] });
+      ? calculatePizzaSourdough({ balls: p.balls, ballWeight:p.ballWeight, hydration: p.hydration, starterPct: PIZZA_STARTER_PCT[p.proof] })
+      : calculatePizzaInstant({ balls: p.balls, ballWeight:p.ballWeight, hydration: p.hydration, yeastPct: p.instantYeastPct[p.proof] });
   }
   function bakeManualText(mode, p) {
     if (mode === "pizza") {
@@ -62,6 +62,7 @@ const Dough = (() => {
         instant: { ...DEFAULTS.instant, ...(saved && saved.instant) },
         pizza: {
           ...DEFAULTS.pizza,
+          ballWeight: sp?.ballWeight ?? PIZZA_BALL_WEIGHT,
           balls: sp && sp.balls ? sp.balls : DEFAULTS.pizza.balls,
           yeastType: sp && sp.yeastType ? sp.yeastType : DEFAULTS.pizza.yeastType,
           proof: sp && sp.proof ? sp.proof : DEFAULTS.pizza.proof,
@@ -81,7 +82,7 @@ const Dough = (() => {
 
   /* ---- field specs: what the UI may edit, with limits and presets ---- */
   const SPEC = {
-    flour:          { label: "Flour",        unit: "g", min: 1,    max: 10000, step: 1,    drag: 10,   dec: 0, presets: [800, 1200] },
+    flour:          { label: "Flour",        unit: "g", min: 1,    max: 10000, step: 1,    drag: 10,   dec: 0, presets: [1, 2, 3] },
     hydration:      { label: "Hydration",    unit: "%", min: 40,   max: 100,   step: 1,    drag: 1,    dec: 0, presets: [65, 70] },
     starterPct:     { label: "Starter",      unit: "%", min: 0,    max: 100,   step: 0.5,  drag: 0.5,  dec: 1, presets: [5, 10] },
     balls:          { label: "Dough balls",  unit: "",  min: 1,    max: 48,    step: 1,    drag: 1,    dec: 0, presets: [4, 8, 12] },
@@ -98,6 +99,7 @@ const Dough = (() => {
   function breadValues(source=state) {
     const cur = source[source.mode];
     return {
+      loaves: [2,3].includes(cur.loaves) ? cur.loaves : 1,
       flour: clampNumber(cur.flour, 1, 10000, 500),
       hydration: clampNumber(cur.hydration, 40, 100, 70),
       starterPct: clampNumber(source.sourdough?.starterPct, 0, 100, 5)
@@ -106,6 +108,7 @@ const Dough = (() => {
   function pizzaValues(source=state) {
     const p = source.pizza;
     return {
+      ballWeight: Math.round(clampNumber(p.ballWeight, 50, 1500, PIZZA_BALL_WEIGHT)),
       balls: clampNumber(p.balls, 1, 48, 8),
       hydration: clampNumber(p.hydration, 50, 80, 64),
       yeastType: p.yeastType === "sourdough" ? "sourdough" : "instant",
@@ -130,10 +133,12 @@ const Dough = (() => {
   }
 
   /* Baking plan */
-  function timeline(mode, p) {
+  function timeline(mode, p, loaves) {
     const T = (label, hours, text, fridge, fold) => ({ label, hours: hours || null, text: text || (hours ? hours + " h" : ""), fridge: !!fridge, fold: !!fold });
-    if (mode === "sourdough") return [T("Mix"), T("Rest", 4, "", false, true), T("Basket"), T("Bake", null, "235 °C, 45 min")];
-    if (mode === "instant") return [T("Mix"), T("Rest", 1.5, "1-2 h"), T("Basket"), T("Bake", null, "235 °C, 45 min")];
+    if (mode !== "pizza") {
+      const rest=mode==="sourdough"?T("Rest",4,"",false,true):T("Rest",1.5,"1-2 h");
+      return [T("Mix"),rest,...(loaves>1?[T("Divide")]:[]),T("Basket"),T("Bake",null,"235 °C, 45 min")];
+    }
     const sd = p.yeastType === "sourdough", next = p.proof === "nextDay";
     if (!next) return [T("Mix"), T("Rest", 4, "", false, sd), T("Divide"), T("Double"), T("Bake")];
     if (!sd) return [T("Mix"), T("Chill", 24, "24 h", true), T("Rest", 2), T("Divide"), T("Double"), T("Bake")];
@@ -153,8 +158,8 @@ const Dough = (() => {
     return {
       mode, title: MODE_TITLE[mode], pizza: p, total: r.totalDough, finalHydration: r.finalHydration, parts,
       plan: bakeManualText(mode, p),
-      timeline: timeline(mode, p),
-      pieces: pizza ? p.balls : null
+      timeline: timeline(mode, p, v?.loaves),
+      pieces: pizza ? p.balls : v.loaves
     };
   }
   function model(){
@@ -178,6 +183,14 @@ const Dough = (() => {
     else if (key === "starterPct") state.sourdough.starterPct = val;
     else state[state.mode][key] = val;
     emit();
+  }
+  function pickLoaves(count,grams) {
+    if(state.mode==="pizza" || ![1,2,3].includes(count))return;
+    state[state.mode].loaves=count;
+    set("flour",count*grams);
+  }
+  function portion(model) {
+    return model.total/(model.pieces||1);
   }
   function choose(key, val) {
     if (key === "mode") state.mode = val;
@@ -242,7 +255,7 @@ const Dough = (() => {
   function snapshot() {
     const p = pizzaValues();
     return { mode: state.mode, sourdough: { ...state.sourdough }, instant: { ...state.instant },
-             pizza: { balls: p.balls, hydration: p.hydration, yeastType: p.yeastType, proof: p.proof, instantYeastPct: { ...p.instantYeastPct } } };
+             pizza: { balls: p.balls, ballWeight:p.ballWeight, hydration: p.hydration, yeastType: p.yeastType, proof: p.proof, instantYeastPct: { ...p.instantYeastPct } } };
   }
   function restore(s) {
     if (!s || !["sourdough", "instant", "pizza"].includes(s.mode)) return false;
@@ -253,7 +266,7 @@ const Dough = (() => {
     emit(); return true;
   }
 
-  return { PIZZA_BALL_WEIGHT, PIZZA_STARTER_PCT, model, recipeModel, set, choose, step, snapshot, restore, spec: SPEC, modes: MODES, drag, fmtG, fmtNum, fmtVal, subscribe: fn => { subs.add(fn); fn(model()); },
+  return { PIZZA_BALL_WEIGHT, PIZZA_STARTER_PCT, pickLoaves, portion, model, recipeModel, set, choose, step, snapshot, restore, spec: SPEC, modes: MODES, drag, fmtG, fmtNum, fmtVal, subscribe: fn => { subs.add(fn); fn(model()); },
            api: { calculateSourdough, calculateInstant, calculatePizza } };
 })();
 window.DoughRatioAssistant = Dough.api;
@@ -376,9 +389,9 @@ Dough.recipes = (() => {
     if (s?.mode !== current.mode) return false;
     const a=s[current.mode], b=current[current.mode];
     if (!a || a.hydration!==b.hydration) return false;
-    if (current.mode!=="pizza") return a.flour===b.flour &&
+    if (current.mode!=="pizza") return a.flour===b.flour && (a.loaves??1)===(b.loaves??1) &&
       (current.mode!=="sourdough" || a.starterPct===b.starterPct);
-    return a.balls===b.balls && a.proof===b.proof && a.yeastType===b.yeastType &&
+    return a.balls===b.balls && (a.ballWeight??Dough.PIZZA_BALL_WEIGHT)===(b.ballWeight??Dough.PIZZA_BALL_WEIGHT) && a.proof===b.proof && a.yeastType===b.yeastType &&
       (b.yeastType!=="instant" || a.instantYeastPct?.[b.proof]===b.instantYeastPct[b.proof]);
   }
   function matchingNames() {
@@ -403,8 +416,9 @@ Dough.recipes = (() => {
 
 /* Bake: language, theme and version. Settings live in this browser only. */
 window.BK = (() => {
-  const VERSION = "1.24.0";
+  const VERSION = "1.26.0";
   const SL = {
+    "Portions":"Hlebci in pica", "Flour per loaf":"Moka na hlebec", "Pizza ball weight":"Teža hlebčka za pico", "Per loaf":"Na hlebec",
     "Privacy policy": "Zasebnost",
     "Alarm duration": "Trajanje zvonjenja", "Until silenced": "Do utišanja", "Fold done": "Pregib opravljen", "Stop timer": "Zaključi časovnik",
     "View recipe":"Prikaži recept","Recipe":"Recept","Started":"Začetek","Other timers":"Drugi časovniki",
@@ -426,7 +440,7 @@ window.BK = (() => {
     "Settings": "Nastavitve", "App": "Aplikacija", "Install app": "Namesti aplikacijo", "Installed": "Nameščeno", "In Safari, tap Share → Add to Home Screen, then Add.": "V Safariju tapni Deli → Dodaj na začetni zaslon, nato Dodaj.", "Open the browser menu and choose Install app or Add to Home screen.": "V meniju brskalnika izberi Namesti aplikacijo ali Dodaj na začetni zaslon.", "Drag to adjust": "Povleci za nastavitev", "Sound": "Zvok", "Haptics": "Vibriranje", "On": "Vklopljeno", "Off": "Izklopljeno", "Language": "Jezik", "Theme": "Videz", "System": "Sistem", "Light": "Svetel", "Dark": "Temen", "Version": "Različica"
   };
   const KEY = "dough-ratio-assistant:settings:v1";
-  const prefs = { mass:"g", degrees:"C", room:null, lang: null, theme: "system", sound: true, haptics: true, hinted: false };
+  const prefs = { loafFlour:400, mass:"g", degrees:"C", room:null, lang: null, theme: "system", sound: true, haptics: true, hinted: false };
   try { Object.assign(prefs, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch {}
   const languages={de:"Deutsch",en:"English",es:"Español",fr:"Français",it:"Italiano",pt:"Português",sl:"Slovenščina"};
   const requested=new URLSearchParams(location.search).get("lang");
@@ -456,14 +470,9 @@ window.BK = (() => {
   // typed numbers: "1.200" and "1,5" both mean what a Slovenian reader expects
   const parse = s => { s = String(s).trim().replace(/\s/g, ""); if (s.includes(",")) s = s.replace(/\./g, "").replace(",", "."); else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ""); return parseFloat(s); };
   function summary(snap) {
-    if (lang!=="sl" && lang!=="en") return BakePages.type(snap)+" · "+BakePages.describe(snap);
-    if (lang !== "sl") {
-      const description=Dough.recipes.summary(snap);
-      return snap.mode==="pizza"?description:description.replace(snap[snap.mode].flour+" g",g(snap[snap.mode].flour));
-    }
-    if (snap.mode === "pizza") { const p = snap.pizza, k = p.balls; return `Pica, ${k} ${k % 100 === 1 || (k % 10 === 1 && k > 100) ? "hlebček" : k % 100 === 2 ? "hlebčka" : k % 100 === 3 || k % 100 === 4 ? "hlebčki" : "hlebčkov"}, ${p.hydration} %, ${p.yeastType === "sourdough" ? "droži" : "kvas"}, ${p.proof === "nextDay" ? "naslednji dan" : "isti dan"}`; }
-    const c = snap[snap.mode];
-    return `${snap.mode === "sourdough" ? "Kruh z drožmi" : "Kruh s kvasom"}, ${g(c.flour)}, ${c.hydration} %` + (snap.mode === "sourdough" ? `, ${loc(snap.sourdough.starterPct)} % drož` : "");
+    const v=snap[snap.mode];
+    const flour=v.loaves>1?" · "+g(v.flour)+(lang==="sl"?" moke":tr(" flour")):"";
+    return BakePages.type(snap)+" · "+BakePages.describe(snap)+flour;
   }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch {} };
   const root = document.documentElement;
@@ -621,6 +630,27 @@ window.BK = (() => {
       tr("At {0} the usual times apply. Warmer dough rises faster, cooler dough takes longer. You can always adjust the timer.",temp(22));
     row.append(note);return row;
   }
+  function portionSetting(bread) {
+    const row=document.createElement("label"), pick=document.createElement("select");
+    row.className="choice";
+    pick.id=bread?"loaf-flour":"ball-weight";
+    row.append(tr(bread?"Flour per loaf":"Pizza ball weight"),pick);
+    const current=bread?prefs.loafFlour:Dough.snapshot().pizza.ballWeight;
+    const values=new Set([current]);
+    for(let i=bread?100:50;i<=(bread?1500:1000);i+=25)values.add(i);
+    for(const grams of [...values].sort((a,b)=>a-b))pick.add(new Option(g(grams),String(grams)));
+    pick.value=current;
+    pick.onchange=()=>{
+      const grams=Number(pick.value);
+      if(!bread) {Dough.choose("ballWeight",grams);return}
+      const prev=prefs.loafFlour;
+      prefs.loafFlour=grams;
+      save();
+      const model=Dough.model();
+      if(!model.pizza && model.parts[0].g===prev*model.pieces)Dough.pickLoaves(model.pieces,grams);
+    };
+    return row;
+  }
   function drawSettings() {
     const el=$("#settings");
     const language=document.createElement("label"), pick=document.createElement("select");
@@ -648,6 +678,7 @@ window.BK = (() => {
       group("Display",language,seg(tr("Theme"),["system","light","dark"].map((v,i)=>[v,tr(["System","Light","Dark"][i])]),prefs.theme,setTheme)),
       group("Baking",seg(tr("Weight"),[["g","g"],["oz","oz"]],prefs.mass,v=>preference("mass",v)),
         seg(tr("Temperature"),[["C","°C"],["F","°F"]],prefs.degrees,v=>preference("degrees",v)),kitchen()),
+      group("Portions",portionSetting(true),portionSetting(false)),
       group("Sliders",toggle("sound","Sound"),toggle("haptics","Haptics")));
     const duration=document.createElement("label"), seconds=document.createElement("select");
     duration.className="choice";
@@ -801,8 +832,9 @@ window.BK = (() => {
 
   document.querySelectorAll('meta[name="theme-color"]').forEach(m => { if (m.media) m.dataset.media = m.media; });
   if (!window.BakeAndroid && "serviceWorker" in navigator && /^https?:$/.test(location.protocol) && location.pathname === "/" && !embedded) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+  $("#preferences").addEventListener("page-open",drawSettings);
   applyTheme(); applyStatic(); drawSettings();
-  return { VERSION, weight, temp, get room(){return prefs.room}, get mass(){return prefs.mass},
+  return { VERSION, get loafFlour(){return prefs.loafFlour}, weight, temp, get room(){return prefs.room}, get mass(){return prefs.mass},
     grams:v=>prefs.mass==="oz"?Math.round(v*ounce):v, ring, hush, get ringSeconds(){return prefs.ringSeconds??120}, hint: { done: () => !!prefs.hinted, mark: () => { prefs.hinted = true; save(); } }, tick, tr, loc, g, n, unit, parse, summary, onChange: f => subs.push(f), get lang() { return lang; } };
 })();
 
@@ -827,7 +859,7 @@ function planSteps(model) {
     Mix:["Zamesi","Mix",model.mode==="sourdough"?"Dodaj droži in sol":"Zamesi testo",model.mode==="sourdough"?"Add starter and salt":"Mix the dough",null,""],
     Rest:["Počitek","Rest","Počitek testa","Rest the dough","step:Rest"],
     Basket:["Košarica","Proof","Vzhajanje v košarici","Proof in the basket","step:Proof","60 min"],
-    Divide:["Razdeli","Divide","Oblikuj hlebčke","Shape the balls",null,model.pieces+" × "+BK.g(Dough.PIZZA_BALL_WEIGHT)],
+    Divide:["Razdeli","Divide",pizza?"Oblikuj hlebčke":"Razdeli testo",pizza?"Shape the balls":"Divide the dough",null,model.pieces+" × "+BK.g(Dough.portion(model))],
     Double:["Vzhajaj","Proof","Končno vzhajanje","Final proof","step:Proof","60 min"],
     Chill:["Hladi","Chill","Hladno vzhajanje","Cold proof","step:Chill"],
     Bake:["Peci","Bake","Peka","Bake","step:Bake",pizza?"10 min":"45 min"]
@@ -894,7 +926,11 @@ function planSteps(model) {
       num.append(val, unit);
       const ruler = H("div", { class: "ruler", "aria-hidden": "true" });
       rulerStyle(ruler, f.key);
-      const pre = H("div", { class: "pre" }, ...f.presets.map(p => H("button", { type: "button", "data-p": p, text: f.unit==="g"?BK.g(p):p+BK.unit(f.unit), onclick: () => { Dough.set(f.key, p); BK.tick(f.key, p); } })));
+      const pre = H("div", { class: "pre" }, ...f.presets.map(p => H("button", { type: "button", "data-p": p, text: f.key==="flour"?String(p):p+BK.unit(f.unit), onclick: () => {
+        if(f.key==="flour") Dough.pickLoaves(p,BK.loafFlour);
+        else Dough.set(f.key,p);
+        BK.tick(f.key,p);
+      } })));
       const row = H("div", { class: "in", "data-key": f.key }, H("div", {}, H("div", { class: "lab", text: BK.tr(f.label) }), pre), num, ruler);
       inputs.append(row);
       Dough.drag(row, {
@@ -946,6 +982,10 @@ function planSteps(model) {
   }
   const valueOf = key => m.fields.find(f => f.key === key).value;
 
+  function flourLabel(n) {
+    if(BK.lang==="sl")return ["","Moka za 1 hlebec","Moka za 2 hlebca","Moka za 3 hlebce"][n];
+    return BK.tr(n===1?"Flour for 1 loaf":"Flour for {0} loaves",n);
+  }
   function paint(model) {
     m = model;
     model.fields.forEach(f => {
@@ -960,7 +1000,13 @@ function planSteps(model) {
         num.setAttribute("aria-valuemax",BK.weight(f.max));
       }
       rulerPos(row, f);
-      row.querySelectorAll(".pre button").forEach(b => b.setAttribute("aria-pressed", String(Number(b.dataset.p) === f.value)));
+      const bread=f.key==="flour";
+      if(bread)row.querySelector(".lab").textContent=flourLabel(model.pieces);
+      row.querySelectorAll(".pre button").forEach(b=>{
+        const count=Number(b.dataset.p);
+        if(bread)b.setAttribute("aria-label",flourLabel(count)+" · "+BK.g(count*BK.loafFlour));
+        b.setAttribute("aria-pressed",String(count===(bread?model.pieces:f.value)));
+      });
     });
     groupsOf(model).forEach(g => document.querySelectorAll(`#choices [role=group][aria-label="${BK.tr(g.label)}"] button`).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === g.value))));
 
@@ -981,12 +1027,12 @@ function planSteps(model) {
     out.dataset.small = String((rest.length + 1) % 3 === 0 ? 3 : 2);
     hero.forEach(p => out.append(H("div", { class: "cell hero", "data-id": p.id }, H("small", { text: BK.tr(p.label) }), H("b", { text: BK.g(p.g) }))));
     rest.forEach(p => out.append(H("div", { class: p.id === "salt" ? "cell hero sm" : "cell", "data-id": p.id }, H("small", { text: BK.tr(p.label === "Yeast" ? "Instant yeast" : p.label) }), H("b", { text: BK.g(p.g) }))));
-    out.append(H("div", { class: "cell total" }, H("small", { text: BK.tr("Total dough") }), H("b", { text: BK.g(model.total) })));
+    out.append(H("div", { class: "cell total" }, H("small", { text: BK.tr("Per loaf") }), H("b", { text: BK.g(Dough.portion(model)) })));
     // the big cards share one text size; if the widest amount does not fit, they all shrink together
     const bigs = [...out.querySelectorAll(".cell.hero:not(.sm) b")]; let fs = innerHeight<=690 ? (innerHeight<=610?21:25) : model.mode==="pizza" ? 36 : 52;
     bigs.forEach(b => b.style.setProperty("font-size", fs + "px", "important"));
     while (fs > 16 && bigs.some(b => b.scrollWidth > b.clientWidth || b.parentElement.scrollWidth>b.parentElement.clientWidth)) { fs -= 1; bigs.forEach(b => b.style.setProperty("font-size", fs + "px", "important")); }
-    $(".batch-total").textContent=model.mode==="pizza"?BK.g(model.total):"";
+    $(".batch-total").textContent=BK.g(model.total);
   }
 
   // First visit only: a quiet hint that the cards are wheels. The ruler of the first wheel drifts a little each way and a small caption fades in; the first touch ends it.
@@ -1054,7 +1100,8 @@ const BakePages = (() => {
   function describe(s,includeDay=true) {
     const sl=BK.lang==="sl", x=s[s.mode], pizza=s.mode==="pizza";
     const yeast=pizza?x.yeastType==="instant":s.mode==="instant";
-    const amount=pizza?x.balls+" × "+BK.g(Dough.PIZZA_BALL_WEIGHT):BK.g(x.flour)+(sl?" moke":BK.tr(" flour"));
+    const model=Dough.recipeModel(s);
+    const amount=model.pieces+" × "+BK.g(Dough.portion(model));
     const hydration=BK.loc(x.hydration)+(sl?" % vode":BK.tr("% hydration"));
     const pct=pizza?(yeast?x.instantYeastPct[x.proof]:Dough.PIZZA_STARTER_PCT[x.proof]):x.starterPct;
     const leaven=pct==null?BK.tr("Instant yeast"):BK.loc(pct)+(sl?(yeast?" % kvasa":" % droži"):(yeast?BK.tr("% yeast"):BK.tr("% starter")));
@@ -1363,6 +1410,7 @@ function removable(row,name,guided,remove) {
         }
         body.append(parts);
       }
+      if(step.label==="Divide" && !model.pizza)body.append(portions(walk));
       appendDirections(body,step,model);
       const times=H("div",{class:"walk-times"});
       if(step.timer)times.append(btn(tr("Timer")+" · "+step.caption,()=>begin(step.timer)));
@@ -1413,6 +1461,27 @@ function removable(row,name,guided,remove) {
   }
 
   // Recipe previews never write to the calculator. Only the explicit Load action does.
+  function portions(bake) {
+    const {total,pieces}=bake.model;
+    const block=H("div",{class:"loaf-parts"});
+    // Divide in whole scale units so the displayed pieces add up to the batch.
+    const scale=BK.mass==="oz"?100:1;
+    const units=Math.round(BK.weight(total)*scale);
+    for(let i=0;i<pieces;i++){
+      const id="loaf-"+i;
+      const weight=(Math.floor(units/pieces)+(i<units%pieces?1:0))/scale;
+      const label=scale===1?BK.g(weight):BK.loc(weight)+" oz";
+      const part=btn("",()=>{
+        if(bake.checked.includes(id))bake.checked=bake.checked.filter(k=>k!==id);
+        else bake.checked.push(id);
+        part.setAttribute("aria-pressed",String(bake.checked.includes(id)));
+        keepWalk();
+      },{"aria-pressed":String(bake.checked.includes(id)),"aria-label":(i+1)+" / "+pieces+" · "+label});
+      part.append($("#identity .mark").cloneNode(true),H("b",{text:label}));
+      block.append(part);
+    }
+    return block;
+  }
   function ingredients(bake,onChange){
     const block=H("div",{class:"ingredients"});
     for(const part of bake.model.parts){
@@ -1438,7 +1507,7 @@ function removable(row,name,guided,remove) {
     const model=Dough.recipeModel(snap);
     const preview={snap,model,checked:[]};
     const suggested=saved?.name||BakePages.type(snap)+" · "+(model.pizza?
-      model.pieces+" × "+BK.g(Dough.PIZZA_BALL_WEIGHT):BK.g(model.parts[0].g));
+      model.pieces+" × "+BK.g(Dough.portion(model)):BK.g(model.parts[0].g));
     const input=H("input",{maxlength:40,class:"recipe-name",value:suggested,"aria-label":tr("Recipe name")});
     const recipeName=()=>input.value.trim()||suggested;
     const head=line(H("h2",{text:l("Recept","Recipe")}),btn("",dismiss,{class:"leave","aria-label":l("Zapri","Close")}));
@@ -1563,9 +1632,14 @@ function removable(row,name,guided,remove) {
       case "Chill":return sd?
         l("Hlebčke razporedi v posodo s prostorom med njimi, da se med vzhajanjem ne sprimejo. Dobro pokrij in postavi v hladilnik.","Space the balls apart in a container so they can expand without sticking together. Cover tightly and refrigerate."):
         l("Testo prestavi v posodo, v kateri bo imelo dovolj prostora za vzhajanje. Dobro jo pokrij in postavi v hladilnik, da se na testu ne naredi skorjica.","Put the dough in a container with room to rise. Cover tightly to keep the surface soft and refrigerate.");
-      case "Divide":return l(
-        `Testo razdeli na porcije (${model.pieces} × ${BK.g(Dough.PIZZA_BALL_WEIGHT)}). Robove vsake porcije spodvihaj in spodaj stisni skupaj. Z dlanjo jo v majhnih krogih povaljaj po pultu, da nastane gladek hlebček. Hlebčke pokrij.`,
-        "Portion the dough ({0} × {1}). Tuck the edges under and pinch the seam closed. Cup your hand around each piece and roll it in small circles on the counter until smooth. Cover the balls.",model.pieces,BK.g(Dough.PIZZA_BALL_WEIGHT));
+      case "Divide":if(!pizza) {
+        const mass=BK.g(Dough.portion(model));
+        return l(`Testo zvrni na rahlo pomokan pult. S strgalom ga razdeli na ${model.pieces===2?"dva dela":"tri dele"}. Vsak naj tehta približno ${mass}. Kose nežno zaokroži, pokrij in pusti počivati 15 minut. Nato oblikuj vsak hlebec posebej.`,
+          "Turn the dough onto a lightly floured counter. Use a scraper to divide it into {0} pieces of about {1} each. Round them gently, cover and rest for 15 minutes. Shape each loaf separately.",model.pieces,mass);
+      }
+      return l(
+        `Testo razdeli na porcije (${model.pieces} × ${BK.g(Dough.portion(model))}). Robove vsake porcije spodvihaj in spodaj stisni skupaj. Z dlanjo jo v majhnih krogih povaljaj po pultu, da nastane gladek hlebček. Hlebčke pokrij.`,
+        "Portion the dough ({0} × {1}). Tuck the edges under and pinch the seam closed. Cup your hand around each piece and roll it in small circles on the counter until smooth. Cover the balls.",model.pieces,BK.g(Dough.portion(model)));
       case "Double":return l(
         "Pokrite hlebčke pusti na sobni temperaturi, da približno podvojijo prostornino. Če se testo pri raztegovanju krči nazaj, ga spet pokrij in mu daj še malo časa.",
         "Leave the balls covered at room temperature until roughly doubled. If the dough springs back as you stretch it, cover it again and give it a little longer.");

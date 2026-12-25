@@ -256,7 +256,15 @@ window.BakeWords = {
     "Alarm duration": "Alarmdauer",
     "Until silenced": "Bis zum Stummschalten",
     "Fold done": "Fertig gefaltet",
-    "Stop timer": "Timer beenden"
+    "Stop timer": "Timer beenden",
+    "Portions": "Portionen",
+    "Flour per loaf": "Mehl pro Laib",
+    "Pizza ball weight": "Gewicht pro Pizzakugel",
+    "Per loaf": "Pro Laib",
+    "Flour for 1 loaf": "Mehl für 1 Laib",
+    "Flour for {0} loaves": "Mehl für {0} Laibe",
+    "Divide the dough": "Teig teilen",
+    "Turn the dough onto a lightly floured counter. Use a scraper to divide it into {0} pieces of about {1} each. Round them gently, cover and rest for 15 minutes. Shape each loaf separately.": "Den Teig auf die leicht bemehlte Arbeitsfläche geben. Mit der Teigkarte in {0} Stücke zu je etwa {1} teilen. Locker rund formen, abdecken und 15 Minuten ruhen lassen. Danach jeden Laib einzeln formen."
   },
   "es": {
     "Privacy policy": "Política de privacidad",
@@ -515,7 +523,15 @@ window.BakeWords = {
     "Alarm duration": "Duración de la alarma",
     "Until silenced": "Hasta silenciarla",
     "Fold done": "Pliegue hecho",
-    "Stop timer": "Detener temporizador"
+    "Stop timer": "Detener temporizador",
+    "Portions": "Porciones",
+    "Flour per loaf": "Harina por hogaza",
+    "Pizza ball weight": "Peso de cada bola de pizza",
+    "Per loaf": "Por hogaza",
+    "Flour for 1 loaf": "Harina para 1 hogaza",
+    "Flour for {0} loaves": "Harina para {0} hogazas",
+    "Divide the dough": "Divide la masa",
+    "Turn the dough onto a lightly floured counter. Use a scraper to divide it into {0} pieces of about {1} each. Round them gently, cover and rest for 15 minutes. Shape each loaf separately.": "Vuelca la masa sobre la mesa ligeramente enharinada. Con una rasqueta, divídela en {0} porciones de unos {1} cada una. Bolea suavemente, cubre y deja reposar 15 minutos. Forma cada hogaza por separado."
   },
   "fr": {
     "Privacy policy": "Politique de confidentialité",
@@ -774,7 +790,15 @@ window.BakeWords = {
     "Alarm duration": "Durée de la sonnerie",
     "Until silenced": "Jusqu’à l’arrêt",
     "Fold done": "Rabat terminé",
-    "Stop timer": "Arrêter le minuteur"
+    "Stop timer": "Arrêter le minuteur",
+    "Portions": "Portions",
+    "Flour per loaf": "Farine par pain",
+    "Pizza ball weight": "Poids du pâton à pizza",
+    "Per loaf": "Par pain",
+    "Flour for 1 loaf": "Farine pour 1 pain",
+    "Flour for {0} loaves": "Farine pour {0} pains",
+    "Divide the dough": "Divise la pâte",
+    "Turn the dough onto a lightly floured counter. Use a scraper to divide it into {0} pieces of about {1} each. Round them gently, cover and rest for 15 minutes. Shape each loaf separately.": "Dépose la pâte sur le plan de travail légèrement fariné. Avec un coupe-pâte, divise-la en {0} pâtons d’environ {1} chacun. Boule-les délicatement, couvre et laisse reposer 15 minutes. Façonne chaque pain séparément."
   },
   "it": {
     "Privacy policy": "Informativa sulla privacy",
@@ -1033,7 +1057,15 @@ window.BakeWords = {
     "Alarm duration": "Durata suoneria",
     "Until silenced": "Finché non lo silenzi",
     "Fold done": "Piega completata",
-    "Stop timer": "Ferma il timer"
+    "Stop timer": "Ferma il timer",
+    "Portions": "Porzioni",
+    "Flour per loaf": "Farina per pagnotta",
+    "Pizza ball weight": "Peso del panetto per pizza",
+    "Per loaf": "Per pagnotta",
+    "Flour for 1 loaf": "Farina per 1 pagnotta",
+    "Flour for {0} loaves": "Farina per {0} pagnotte",
+    "Divide the dough": "Dividi l’impasto",
+    "Turn the dough onto a lightly floured counter. Use a scraper to divide it into {0} pieces of about {1} each. Round them gently, cover and rest for 15 minutes. Shape each loaf separately.": "Rovescia l’impasto sul piano leggermente infarinato. Con un tarocco dividilo in {0} porzioni da circa {1} ciascuna. Arrotondale delicatamente, copri e lascia riposare 15 minuti. Forma ogni pagnotta separatamente."
   },
   "pt": {
     "Privacy policy": "Política de privacidade",
@@ -1292,6 +1324,14 @@ window.BakeWords = {
     "Alarm duration": "Duração do alarme",
     "Until silenced": "Até silenciar",
     "Fold done": "Dobra concluída",
-    "Stop timer": "Parar o temporizador"
+    "Stop timer": "Parar o temporizador",
+    "Portions": "Porções",
+    "Flour per loaf": "Farinha por pão",
+    "Pizza ball weight": "Peso da bola de pizza",
+    "Per loaf": "Por pão",
+    "Flour for 1 loaf": "Farinha para 1 pão",
+    "Flour for {0} loaves": "Farinha para {0} pães",
+    "Divide the dough": "Divide a massa",
+    "Turn the dough onto a lightly floured counter. Use a scraper to divide it into {0} pieces of about {1} each. Round them gently, cover and rest for 15 minutes. Shape each loaf separately.": "Coloca a massa na bancada ligeiramente enfarinhada. Com uma espátula, divide-a em {0} porções de cerca de {1} cada. Forma bolas sem apertar, cobre e deixa repousar 15 minutos. Molda cada pão separadamente."
   }
 };

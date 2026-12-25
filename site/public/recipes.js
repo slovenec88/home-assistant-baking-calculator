@@ -24,6 +24,9 @@ const BakeRecipes = (() => {
     const parts = s.mode === "pizza"
       ? ["p",p.balls,p.hydration,p.yeastType,p.proof,p.instantYeastPct[p.proof]]
       : s.mode === "instant" ? ["i",p.flour,p.hydration] : ["s",p.flour,p.hydration,p.starterPct];
+    // Keep the original format for recipes that older clients can reproduce.
+    if(s.mode==="pizza" && p.ballWeight && p.ballWeight!==Dough.PIZZA_BALL_WEIGHT) parts.push("w"+p.ballWeight);
+    if(s.mode!=="pizza" && p.loaves>1) parts.push("l"+p.loaves);
     if (!validName(name)) throw Error();
     return prefix + parts.join(",") + (name ? "&n="+encodeURIComponent(name) : "");
   }
@@ -35,6 +38,13 @@ const BakeRecipes = (() => {
     if (!validName(name)) throw Error();
     const fields = data.split(",");
     const [kind,,,yeastType,proof] = fields;
+    let loaves=1,ballWeight=Dough.PIZZA_BALL_WEIGHT;
+    if(kind==="p" && fields.length===7 && /^w[1-9]\d{1,3}$/.test(fields[6])) {
+      ballWeight=Number(fields.pop().slice(1));
+      if(ballWeight<50 || ballWeight>1500)throw Error();
+    }
+    if(((kind==="s" && fields.length===5)||(kind==="i" && fields.length===4)) && /^l[23]$/.test(fields.at(-1)))
+      loaves=Number(fields.pop().slice(1));
     function number(i,key) {
       const v = Number(fields[i]), spec = Dough.spec[key];
       if (!/^\d+(\.\d+)?$/.test(fields[i]) || !Number.isFinite(v) || v<spec.min || v>spec.max ||
@@ -44,11 +54,11 @@ const BakeRecipes = (() => {
     const s = Dough.snapshot();
     if (kind==="p" && fields.length===6 && ["instant","sourdough"].includes(yeastType) && ["sameDay","nextDay"].includes(proof)) {
       s.mode = "pizza";
-      s.pizza = {balls:number(1,"balls"), hydration:number(2,"pizzaHydration"), yeastType, proof,
+      s.pizza = {ballWeight,balls:number(1,"balls"), hydration:number(2,"pizzaHydration"), yeastType, proof,
         instantYeastPct:{...s.pizza.instantYeastPct,[proof]:number(5,"yeastPct")}};
     } else if ((kind==="i" && fields.length===3) || (kind==="s" && fields.length===4)) {
       s.mode = kind==="i" ? "instant" : "sourdough";
-      s[s.mode] = {flour:number(1,"flour"), hydration:number(2,"hydration")};
+      s[s.mode] = {loaves,flour:number(1,"flour"), hydration:number(2,"hydration")};
       if (kind==="s") s.sourdough.starterPct = number(3,"starterPct");
     } else throw Error();
     return {s,name};

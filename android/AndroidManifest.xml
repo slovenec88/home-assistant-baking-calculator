@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.slovenec88.bake"
-    android:versionCode="28" android:versionName="1.23.1">
+    android:versionCode="29" android:versionName="1.23.2">
     <uses-sdk android:minSdkVersion="27" android:targetSdkVersion="36" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>

@@ -28,3 +28,7 @@ npx wrangler deploy
 After deployment, check the calculator, a guided step and a saved recipe. Reload offline after the service worker has finished installing.
 
 With the local server running and playwright-core installed, run `node --test site/tests/*.cjs` from the repository root. Set `CHROMIUM` to a local Chromium executable if needed.
+
+## Baking demonstrations
+
+The three silent clips in [method](public/method/) are rendered 3D demonstrations. The hand geometry and joint weights are adapted from [MakeHuman's CC0 assets](https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.ASSETS.md). The app only needs the finished videos for offline playback.

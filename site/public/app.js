@@ -403,7 +403,7 @@ Dough.recipes = (() => {
 
 /* Bake: language, theme and version. Settings live in this browser only. */
 window.BK = (() => {
-  const VERSION = "1.23.1";
+  const VERSION = "1.23.2";
   const SL = {
     "Alarm duration": "Trajanje zvonjenja", "Until silenced": "Do utišanja", "Fold done": "Pregib opravljen", "Stop timer": "Zaključi časovnik",
     "View recipe":"Prikaži recept","Recipe":"Recept","Started":"Začetek","Other timers":"Drugi časovniki",

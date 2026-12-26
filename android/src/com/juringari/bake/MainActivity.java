@@ -130,7 +130,36 @@ public final class MainActivity extends Activity {
         return store.exact() && store.enabled() && store.volume()>0;
     }
 
+    // Only intercept Back while a web picker is above the current recipe or settings.
+    private boolean picking;
+    private Runnable removePickerBack;
+    private void closePicker() {
+        web.evaluateJavascript("document.getElementById('choice-sheet').close()",null);
+    }
+    private void setPicking(boolean open) {
+        if (isDestroyed() || picking == open) return;
+        picking = open;
+        if (Build.VERSION.SDK_INT >= 33) {
+            if (open) {
+                android.window.OnBackInvokedCallback callback = this::closePicker;
+                getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_OVERLAY, callback);
+                removePickerBack = () -> getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(callback);
+            } else {
+                removePickerBack.run();
+                removePickerBack = null;
+            }
+        }
+    }
+    @Override public void onBackPressed() {
+        if (picking) closePicker();
+        else super.onBackPressed();
+    }
+
     public final class Timers {
+        @JavascriptInterface public void pickerOpen(boolean open) {
+            runOnUiThread(() -> setPicking(open));
+        }
         @JavascriptInterface public String alarmAccess() {
             Map<String,Object> state = new HashMap<>();
             state.put("notifications",store.notices.areNotificationsEnabled());

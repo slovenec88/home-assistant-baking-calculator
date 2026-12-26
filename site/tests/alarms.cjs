@@ -22,8 +22,9 @@ test("web reminders auto-silence separately and snoozing preserves the fold inte
   const page = await setup(t);
   await page.goto(url);
   await page.click("#sb");
-  assert.equal(await page.inputValue("#ring-duration"),"120");
-  await page.selectOption("#ring-duration","30");
+  assert.equal(await page.textContent("#ring-duration"),"2 min");
+  await page.click("#ring-duration");
+  await page.getByRole("button",{name:"30 s",exact:true}).click();
   await page.click("#rail button:first-child");
   await page.click("#view-recipe");
   await page.evaluate(({key,fold})=>{

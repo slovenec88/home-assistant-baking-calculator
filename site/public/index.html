@@ -180,7 +180,6 @@
 #running .alarm-card strong {display:block;margin-top:10px;font-size:15px}
 #running .alarm-card small {display:block;font-size:14px;margin:16px 0 6px}
 .alarm-card .later {display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-#settings .choice select {max-width:100%}
 #tdone strong {overflow-wrap:anywhere}
 #tdone {top:auto;bottom:calc(82px + env(safe-area-inset-bottom))}
 #tdone button {flex:none}
@@ -375,11 +374,6 @@ main.page { min-height:0; padding-bottom:10px!important }
 #settings .seg button { height:43px; color:var(--subtle) }
 #settings .seg button[aria-pressed=true] { color:var(--bg) }
 #settings .bake-action { background:var(--accent); color:var(--on-accent); font-weight:600; min-height:50px }
-#settings .kitchen {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.kitchen label {font-weight:600;width:100%}
-.kitchen select {flex:1;min-width:0}
-.kitchen select,.kitchen button {font:inherit;background:var(--bg);color:var(--ink);border:0;border-radius:12px;padding:0 10px;min-height:44px}
-.kitchen p {margin:0;font-size:14px;line-height:1.35;color:var(--subtle)}
 #inputs.ounces [data-key=flour] .pre button {padding:0 6px!important;font-size:13px!important}
 #inputs.ounces .num[data-key=flour] {font-size:clamp(26px,8.5vw,36px)!important;gap:3px}
 #settings .ver { text-align:center; color:var(--subtle); padding:10px }
@@ -643,12 +637,10 @@ main.page {padding-top:2px!important}
 #settings .seg {min-width:46%;background:var(--bg)}
 #settings .seg button{padding:0 10px;min-width:0;white-space:normal;height:auto;min-height:40px}
 #settings .seg:has(button:nth-child(3)){width:100%}
-#settings .choice select {background:var(--bg);color:var(--ink);font:inherit;border:0;border-radius:12px;padding:0 10px;height:44px}
 #settings .choice input {appearance:none;width:50px;height:30px;border-radius:18px;background:var(--bg);padding:4px;cursor:pointer;margin:4px 0}
 #settings .choice input:before {content:"";display:block;width:22px;height:22px;border-radius:50%;background:var(--subtle);transition:translate .16s}
 #settings .choice input:checked{background:var(--accent)}
 #settings .choice input:checked:before{translate:20px;background:var(--on-accent)}
-#settings .kitchen p{font-weight:400}
 #dlist li:not(.empty){grid-template-columns:repeat(2,minmax(0,1fr))}
 #dlist,#running {overflow-x:clip;min-width:0}
 .removable,.removable button {touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
@@ -732,6 +724,37 @@ main.page {padding-top:2px!important}
 .toss .shelf {transform-box:fill-box;transform-origin:center}
 #preferences:not([inert]) #settings section {animation:oven-in 290ms cubic-bezier(.2,.8,.2,1) backwards;animation-delay:var(--arrival)}
 @keyframes oven-in {from {transform:translateY(10px);opacity:.35}}
+
+#settings .choice-trigger,#timersheet .choice-trigger {
+  display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:44px;
+  max-width:100%;padding:8px 14px;border:0;border-radius:14px;font:inherit;
+  background:var(--bg);color:var(--ink);text-align:left;
+}
+.choice-trigger:after {content:"";flex:none;width:7px;height:7px;border:solid var(--subtle);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+.recipe-room {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin:12px 0;
+  background:var(--panel);padding:7px 8px 7px 14px;border-radius:17px;font-size:14px;font-weight:600}
+#choice-sheet {position:fixed;inset:auto 0 0;margin:auto;width:min(100%,480px);max-width:100%;max-height:88dvh;
+  border:none;border-radius:28px 28px 0 0;padding:0 14px calc(14px + env(safe-area-inset-bottom,0px));
+  color:var(--ink);background:var(--bg);overflow:hidden}
+#choice-sheet[open] {display:flex;flex-direction:column;animation:pick-in 240ms cubic-bezier(.16,.85,.27,1)}
+#choice-sheet::backdrop {background:#0d0b095e;backdrop-filter:blur(3px);animation:shade-in 180ms ease-out}
+@keyframes pick-in {from {transform:translateY(100%)}}
+#choice-sheet header {position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:22px 4px 12px 6px;touch-action:none;user-select:none}
+#choice-sheet header:before {content:"";position:absolute;top:10px;left:50%;transform:translateX(-50%);height:4px;width:38px;border-radius:3px;background:var(--mid);opacity:.55}
+#choice-title {margin:0;letter-spacing:-.03em;font-size:22px;line-height:1.15}
+#choice-sheet header button {display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:var(--panel);border:none}
+#choice-list {position:relative;overflow:auto;overscroll-behavior:contain;border-radius:20px;background:var(--panel);padding:5px}
+#choice-list button {width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;
+  min-height:52px;font-weight:550;font-size:17px;border:none;border-radius:16px;background:none;text-align:left;transition:transform 140ms,background-color 140ms}
+#choice-list button:active {transform:scale(.98);background:var(--bg)}
+#choice-list button[aria-pressed=true] {background:var(--dough);color:var(--on-dough);font-weight:650}
+#choice-list button[aria-pressed=true]:after {content:"";width:7px;height:14px;border:solid currentColor;border-width:0 2.5px 2.5px 0;transform:translateY(-2px) rotate(45deg);margin-right:5px}
+#choice-sheet button:focus-visible {outline:2px solid currentColor;outline-offset:-4px}
+#choice-list.temperatures {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+#choice-list.temperatures button {justify-content:center;padding:8px 2px;font-size:16px}
+#choice-list.temperatures button:first-child {grid-column:1/-1}
+#choice-list.temperatures button:not(:first-child):after {display:none}
+#choice-list.temperatures button:not(:first-child)[aria-pressed=true] {box-shadow:inset 0 0 0 2px var(--crust)}
 </style>
 </head>
 <body>
@@ -798,6 +821,10 @@ main.page {padding-top:2px!important}
     </div>
   </div>
 </main>
+<dialog id="choice-sheet" aria-labelledby="choice-title">
+  <header><h2 id="choice-title"></h2><button type="button"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M6 18 18 6"/></svg></button></header>
+  <div id="choice-list"></div>
+</dialog>
 <dialog id="privacy" aria-label="Bake"><article></article><button type="button" class="bake-action"></button></dialog>
 <dialog id="remove-item" aria-labelledby="remove-title">
   <h2 id="remove-title"></h2><b></b><p></p>

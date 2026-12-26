@@ -229,7 +229,7 @@
 #timersheet .sheet-head:active { cursor:grabbing }
 #timersheet .sheet-head::before { content:""; position:absolute; top:10px; left:50%; transform:translateX(-50%); width:40px; height:5px; background:var(--mid); opacity:.6; border-radius:4px }
 #timersheet button { cursor:pointer; padding:0 10px; min-height:44px; border:0; border-radius:13px; font:inherit; color:inherit; background:var(--panel); font-weight:600 }
-#timersheet button:active { transform:scale(.97) }
+#timersheet button:not(.weigh):active { transform:scale(.97) }
 #timersheet button:disabled { opacity:.42 }
 #timersheet .line { display:flex; align-items:center; justify-content:space-between; gap:6px }
 #timersheet h2 { font-size:23px; margin:0 4px; letter-spacing:-.03em }
@@ -476,9 +476,20 @@ main.page {padding-top:2px!important}
 #timersheet .walk-body .method-clip:not([hidden]) {display:block;position:relative;width:100%;aspect-ratio:12/5;overflow:hidden;padding:0;color:white;background:#211912}
 #timersheet .weigh {width:100%;display:flex;gap:12px;align-items:center;text-align:left;background:var(--panel);margin:6px 0;padding:13px 15px;min-height:62px;font-size:17px}
 #timersheet .weigh b {font-weight:400;font-size:26px;letter-spacing:-.8px;margin-left:auto}
-.weigh:before {content:"";width:23px;height:23px;box-sizing:border-box;border-radius:50%;border:1.5px solid var(--mid);display:grid;place-items:center;flex:none}
-#timersheet .weigh[aria-pressed=true] {background:var(--dough);color:var(--on-dough)}
-.weigh[aria-pressed=true]:before {background:#39261d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12l5 5L19 7' stroke='%23fff4db' stroke-width='2.5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E") center/20px no-repeat;border-color:#39261d}
+/* Keep ingredient names and weights fixed while the check responds to a tap. */
+#timersheet .weigh {transition:background-color 130ms ease-out,color 110ms ease-out}
+#timersheet .weigh[aria-pressed=true] {background-color:var(--dough);color:var(--on-dough)}
+.weigh-mark {width:23px;height:23px;flex:none;position:relative;display:grid;place-items:center;
+  border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--mid);transition:transform 130ms ease-out}
+.weigh.touching .weigh-mark {transform:scale(.86);transition-duration:65ms}
+.weigh-mark::before,.weigh-mark::after {content:"";position:absolute;opacity:0;
+  transition:transform 115ms ease-out,opacity 90ms linear}
+.weigh-mark::before {inset:0;border-radius:50%;background:#39261d;transform:scale(.64)}
+.weigh-mark::after {width:6px;height:11px;border:solid #fff4db;border-width:0 2.5px 2.5px 0;
+  transform:translateY(-1px) rotate(45deg) scale(.5)}
+.weigh[aria-pressed=true] .weigh-mark::before {opacity:1;transform:scale(1)}
+.weigh[aria-pressed=true] .weigh-mark::after {opacity:1;transform:translateY(-1px) rotate(45deg) scale(1);
+  transition:transform 165ms cubic-bezier(.2,.8,.25,1.3),opacity 95ms ease-out}
 .walk-body .sum {padding:9px 15px;font-size:16px}
 #timersheet .walk-times {display:flex;gap:7px;margin:12px 0}
 #timersheet .walk-times button {flex:1;min-height:50px;background:var(--dough);color:var(--on-dough)}

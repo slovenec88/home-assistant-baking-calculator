@@ -419,7 +419,7 @@ Dough.recipes = (() => {
 
 /* Bake: language, theme and version. Settings live in this browser only. */
 window.BK = (() => {
-  const VERSION = "1.27.0";
+  const VERSION = "1.27.1";
   const SL = {
     "Loaves":"Število hlebcev", "One fewer loaf":"En hlebec manj", "One more loaf":"En hlebec več",
     "Portions":"Hlebci in pica", "Flour per loaf":"Moka na hlebec", "Pizza ball weight":"Teža hlebčka za pico", "Per loaf":"Na hlebec",
@@ -1441,9 +1441,12 @@ function removable(row,name,guided,remove) {
     $("#ingredients-title").textContent=l("Sestavine","Ingredients");
     $("#view-recipe span").textContent=tr("View recipe");
   }
-  function keepWalk(){
+  function saveWalks(){
     try {localStorage.setItem(walkKey,JSON.stringify(walks));canSave=true}
     catch {canSave=false}
+  }
+  function keepWalk(){
+    saveWalks();
     walkLabels();
     overview();
   }
@@ -1478,7 +1481,7 @@ function removable(row,name,guided,remove) {
     body.append(count,title);
     if(!canSave)body.append(H("p",{text:l("Napredek bo na voljo samo do zaprtja aplikacije.","Progress is available only until you close the app.")}));
     if(!step){
-      body.append(ingredients(walk,keepWalk));
+      body.append(ingredients(walk,saveWalks));
     }else{
       const model={...walk.model,timeline:steps};
       if(step.label==="Autolyse" || step.label==="Mix"){
@@ -1558,7 +1561,7 @@ function removable(row,name,guided,remove) {
         if(bake.checked.includes(id))bake.checked=bake.checked.filter(k=>k!==id);
         else bake.checked.push(id);
         part.setAttribute("aria-pressed",String(bake.checked.includes(id)));
-        keepWalk();
+        saveWalks();
       },{"aria-pressed":String(bake.checked.includes(id)),"aria-label":(i+1)+" / "+pieces+" · "+label});
       part.append($("#identity .mark").cloneNode(true),H("b",{text:label}));
       block.append(part);
@@ -1575,6 +1578,13 @@ function removable(row,name,guided,remove) {
         row.setAttribute("aria-pressed",String(bake.checked.includes(id)));
         onChange();
       },{class:"weigh","aria-pressed":String(bake.checked.includes(id))});
+      row.prepend(H("span",{class:"weigh-mark","aria-hidden":"true"}));
+      // Preview contact immediately. Only a click commits, so a scroll never checks an item.
+      row.addEventListener("pointerdown",e=>{
+        if(e.isPrimary && e.button===0)row.classList.add("touching");
+      });
+      const release=()=>row.classList.remove("touching");
+      for(const event of ["pointerup","pointercancel","pointerleave"])row.addEventListener(event,release);
       row.append(H("b",{text:BK.g(part.g)}));
       block.append(row);
     }

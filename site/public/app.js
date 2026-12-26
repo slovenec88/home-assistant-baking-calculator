@@ -419,7 +419,7 @@ Dough.recipes = (() => {
 
 /* Bake: language, theme and version. Settings live in this browser only. */
 window.BK = (() => {
-  const VERSION = "1.27.1";
+  const VERSION = "1.28.0";
   const SL = {
     "Loaves":"Število hlebcev", "One fewer loaf":"En hlebec manj", "One more loaf":"En hlebec več",
     "Portions":"Hlebci in pica", "Flour per loaf":"Moka na hlebec", "Pizza ball weight":"Teža hlebčka za pico", "Per loaf":"Na hlebec",
@@ -879,7 +879,12 @@ window.BK = (() => {
 
   document.querySelectorAll('meta[name="theme-color"]').forEach(m => { if (m.media) m.dataset.media = m.media; });
   if (!window.BakeAndroid && "serviceWorker" in navigator && /^https?:$/.test(location.protocol) && location.pathname === "/" && !embedded) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
-  $("#preferences").addEventListener("page-open",drawSettings);
+  // Loading a recipe can change the pizza weight while settings are hidden.
+  $("#preferences").addEventListener("page-open",()=>{
+    const field=$("#ball-weight");
+    if(field.value!==loc(weight(Dough.snapshot().pizza.ballWeight)))
+      field.closest(".portion-setting").replaceWith(portionSetting(false));
+  });
   applyTheme(); applyStatic(); drawSettings();
   return { VERSION, get loafFlour(){return prefs.loafFlour}, weight, temp, get room(){return prefs.room}, get mass(){return prefs.mass},
     grams:v=>prefs.mass==="oz"?Math.round(v*ounce):v, ring, hush, get ringSeconds(){return prefs.ringSeconds??120}, hint: { done: () => !!prefs.hinted, mark: () => { prefs.hinted = true; save(); } }, tick, tr, loc, g, n, unit, parse, summary, onChange: f => subs.push(f), get lang() { return lang; } };
@@ -938,13 +943,21 @@ function planSteps(model) {
     ruler.style.backgroundImage = "linear-gradient(90deg, var(--ink) 0 1px, transparent 1px), linear-gradient(90deg, var(--ink) 0 2px, transparent 2px)";
     ruler.style.backgroundSize = `${px * mi}px 55%, ${px * ma}px 100%`; ruler.style.backgroundRepeat = "repeat-x";
   }
+  // The percentage in background-position is relative to the free space,
+  // so add half the tile width to anchor both tick patterns at the centre.
+  function rulerPosition(key,x){
+    const px=PX[key]||10;
+    return RL[key].map(period=>"calc(50% + "+(x+period*px/2)+"px) 100%").join(", ");
+  }
   function rulerPos(row, f) {
-    const ruler = row.querySelector(".ruler"), px = PX[f.key] || 10, x = (ruler.clientWidth || 300) / 2 - (f.value / f.drag + (frac[f.key] || 0)) * px;
-    // a jump of more than a screen (a preset that resets the value) lands in place instead of sliding past every tick
-    const far = ruler._x != null && Math.abs(x - ruler._x) > (ruler.clientWidth || 300) * 0.9; ruler._x = x;
-    if (far) ruler.style.transition = "none";
-    ruler.style.backgroundPosition = `${x}px 100%, ${x}px 100%`;
-    if (far) { void ruler.offsetWidth; ruler.style.transition = ""; }
+    const ruler=row.querySelector(".ruler");
+    const x=-(f.value/f.drag+(frac[f.key]||0))*PX[f.key];
+    if(ruler._x===x)return;
+    const far=ruler._x!=null && Math.abs(x-ruler._x)>300;
+    ruler._x=x;
+    if(far)ruler.style.transition="none";
+    ruler.style.backgroundPosition=rulerPosition(f.key,x);
+    if(far)requestAnimationFrame(()=>{ruler.style.transition=""});
   }
   let m = null, structKey = "";
   Dough.a11y();
@@ -955,13 +968,19 @@ function planSteps(model) {
     return [{ label: "Leavening", options: [["sourdough", "Sourdough"], ["instant", "Yeast"]], value: model.mode, apply: v => switchBread(v) }];
   }
   function switchBread(to) {
-    const f0 = Dough.model().fields, flour = f0.find(x => x.key === "flour").value, hyd = f0.find(x => x.key === "hydration").value;
-    const count=Dough.model().pieces;
-    Dough.choose("mode", to); Dough.pickLoaves(count); Dough.set("flour", flour); Dough.set("hydration", hyd);   // keep your numbers when the leavening changes
+    const snap=Dough.snapshot();
+    if(snap.mode===to)return;
+    const {flour,hydration,loaves}=snap[snap.mode];
+    snap[to]={...snap[to],flour,hydration,loaves};
+    Dough.restore({...snap,mode:to});
   }
   function goTop(v) {
     const cur = Dough.model();
-    if (v === "pizza" && cur.mode !== "pizza") { Dough.choose("yeastType", cur.mode === "sourdough" ? "sourdough" : "instant"); Dough.choose("mode", "pizza"); }
+    if (v === "pizza" && cur.mode !== "pizza") {
+      const snap=Dough.snapshot();
+      snap.pizza.yeastType=cur.mode;
+      Dough.restore({...snap,mode:"pizza"});
+    }
     if (v === "bread" && cur.mode === "pizza") Dough.choose("mode", cur.pizza.yeastType === "sourdough" ? "sourdough" : "instant");
   }
   function build(model) {
@@ -1071,48 +1090,71 @@ function planSteps(model) {
     model.parts.forEach((p, i) => { const s = bar.children[i]; s.style.flexGrow = p.g; s.style.flexBasis = "0"; s.textContent = p.g / model.total > 0.07 ? BK.tr(p.label) : ""; });
 
     // outputs
-    const out = $("#out"); out.replaceChildren();
+    const out = $("#out");
     // Water, starter or yeast, and salt are what you pour and scoop, so they are highlighted; water and the leavening lead. Total comes last.
     const shown = model.parts.filter(p => model.mode === "pizza" || p.id !== "flour");
     const big = p => p.id === "water" || p.id === "starter" || p.id === "yeast" || (model.mode === "pizza" && p.id === "flour");   // pizza also leads with its flour
     const hero = shown.filter(big).sort((a, b) => (a.id === "flour") - (b.id === "flour")), rest = shown.filter(p => !hero.includes(p));
-    out.dataset.hero = String(hero.length);
-    out.dataset.small = String((rest.length + 1) % 3 === 0 ? 3 : 2);
-    hero.forEach(p => out.append(H("div", { class: "cell hero", "data-id": p.id }, H("small", { text: BK.tr(p.label) }), H("b", { text: BK.g(p.g) }))));
-    rest.forEach(p => out.append(H("div", { class: p.id === "salt" ? "cell hero sm" : "cell", "data-id": p.id }, H("small", { text: BK.tr(p.label === "Yeast" ? "Instant yeast" : p.label) }), H("b", { text: BK.g(p.g) }))));
+    const layout=[model.mode,BK.lang,...shown.map(p=>p.id)].join("/");
+    if(out.dataset.layout!==layout){
+      out.dataset.layout=layout;
+      out.replaceChildren();
+      out.dataset.hero = String(hero.length);
+      out.dataset.small = String((rest.length + 1) % 3 === 0 ? 3 : 2);
+      hero.forEach(p => out.append(H("div", { class: "cell hero", "data-id": p.id }, H("small", { text: BK.tr(p.label) }), H("b", { text: BK.g(p.g) }))));
+      rest.forEach(p => out.append(H("div", { class: p.id === "salt" ? "cell hero sm" : "cell", "data-id": p.id }, H("small", { text: BK.tr(p.label === "Yeast" ? "Instant yeast" : p.label) }), H("b", { text: BK.g(p.g) }))));
+      if(!model.pizza){
+        const counter=H("div",{class:"loaf-count",role:"group","aria-label":BK.tr("Loaves")});
+        const adjust=delta=>{
+          const button=H("button",{type:"button",text:delta<0?"−":"+",
+            "aria-label":BK.tr(delta<0?"One fewer loaf":"One more loaf"),
+            onclick:()=>{
+              const count=m.pieces+delta;
+              const keyboard=button.matches(":focus-visible");
+              Dough.pickLoaves(count);
+              BK.tick("balls",count);
+              if(keyboard){
+                const controls=out.querySelectorAll(".loaf-count button");
+                const next=controls[delta<0?0:1];
+                (next.disabled?out.querySelector(".loaf-count button:enabled"):next).focus({preventScroll:true});
+              }
+            }});
+          return button;
+        };
+        counter.append(adjust(-1),H("span",{text:model.pieces}),adjust(1));
+        out.append(H("div",{class:"cell total"},H("div",{class:"loaf-mass"},
+          H("small",{text:BK.tr("Per loaf")}),H("b",{text:BK.g(Dough.portion(model))})),counter));
+      }
+    }
+    function updateText(node,value){
+      if(node.textContent!==value)node.textContent=value;
+    }
+    for(const part of shown)updateText(out.querySelector('[data-id="'+part.id+'"] b'),BK.g(part.g));
     if(!model.pizza){
-      const counter=H("div",{class:"loaf-count",role:"group","aria-label":BK.tr("Loaves")});
-      const adjust=delta=>{
-        const count=model.pieces+delta;
-        const button=H("button",{type:"button",text:delta<0?"−":"+",
-          "aria-label":BK.tr(delta<0?"One fewer loaf":"One more loaf"),
-          disabled:!Dough.validLoaves(count),onclick:()=>{
-            const keyboard=button.matches(":focus-visible");
-            Dough.pickLoaves(count);
-            BK.tick("balls",count);
-            if(keyboard){
-              const controls=out.querySelectorAll(".loaf-count button");
-              const next=controls[delta<0?0:1];
-              (next.disabled?out.querySelector(".loaf-count button:enabled"):next).focus({preventScroll:true});
-            }
-          }});
-        return button;
-      };
-      counter.append(adjust(-1),H("span",{text:model.pieces}),adjust(1));
-      out.append(H("div",{class:"cell total"},H("div",{class:"loaf-mass"},
-        H("small",{text:BK.tr("Per loaf")}),H("b",{text:BK.g(Dough.portion(model))})),counter));
+      const counter=out.querySelector(".loaf-count");
+      updateText(counter.querySelector("span"),String(model.pieces));
+      counter.firstChild.disabled=model.pieces===1;
+      counter.lastChild.disabled=!Dough.validLoaves(model.pieces+1);
+      updateText(out.querySelector(".loaf-mass b"),BK.g(Dough.portion(model)));
     }
-    const portion=out.querySelector(".loaf-mass b");
-    if(portion){
-      let size=parseFloat(getComputedStyle(portion).fontSize);
-      while(size>12 && portion.scrollWidth>portion.clientWidth)
-        portion.style.setProperty("font-size",--size+"px","important");
-    }
-    // the big cards share one text size; if the widest amount does not fit, they all shrink together
-    const bigs = [...out.querySelectorAll(".cell.hero:not(.sm) b")]; let fs = innerHeight<=690 ? (innerHeight<=610?21:25) : model.mode==="pizza" ? 36 : 52;
-    bigs.forEach(b => b.style.setProperty("font-size", fs + "px", "important"));
-    while (fs > 16 && bigs.some(b => b.scrollWidth > b.clientWidth || b.parentElement.scrollWidth>b.parentElement.clientWidth)) { fs -= 1; bigs.forEach(b => b.style.setProperty("font-size", fs + "px", "important")); }
-    $(".batch-total").textContent=BK.g(model.total);
+    updateText($(".batch-total"),BK.g(model.total));
+    // A drag can deliver several samples before a frame. Fit the last values once.
+    if(!fitFrame)fitFrame=requestAnimationFrame(fitAmounts);
+  }
+  let fitFrame=0;
+  function fitAmounts(){
+    fitFrame=0;
+    const out=$("#out"),portion=out.querySelector(".loaf-mass b");
+    const bigs=[...out.querySelectorAll(".cell.hero:not(.sm) b")];
+    const max=innerHeight<=690?(innerHeight<=610?21:25):m.pizza?36:52;
+    if(portion)portion.style.removeProperty("font-size");
+    for(const b of bigs)b.style.setProperty("font-size",max+"px","important");
+    const ratio=b=>b.clientWidth/Math.max(1,b.scrollWidth);
+    const scale=Math.min(...bigs.map(ratio));
+    const perLoaf=portion && ratio(portion);
+    const base=perLoaf && perLoaf<1?parseFloat(getComputedStyle(portion).fontSize):0;
+    if(base)portion.style.setProperty("font-size",Math.max(12,Math.floor(base*perLoaf))+"px","important");
+    if(scale && scale<1)for(const b of bigs)b.style.setProperty("font-size",Math.max(16,Math.floor(max*scale))+"px","important");
   }
 
   // First visit only: a quiet hint that the cards are wheels. The ruler of the first wheel drifts a little each way and a small caption fades in; the first touch ends it.
@@ -1125,7 +1167,7 @@ function planSteps(model) {
     requestAnimationFrame(() => tip.classList.add("on"));
     const ruler = row.querySelector(".ruler"); let anim = null;
     if (ruler && ruler.animate && ruler._x != null && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const at = d => { const x = ruler._x + d; return `${x}px 100%, ${x}px 100%`; };
+      const at = d => rulerPosition(row.dataset.key,ruler._x+d);
       anim = ruler.animate([{ backgroundPosition: at(0) }, { backgroundPosition: at(-26) }, { backgroundPosition: at(26) }, { backgroundPosition: at(0) }], { duration: 2200, delay: 500, easing: "ease-in-out" });
     }
     let timer = 0;
@@ -1138,10 +1180,14 @@ function planSteps(model) {
   Dough.subscribe(model => {
     // only a change in which wheels exist rebuilds them; picking Same day or Kvas just updates the values, so the other wheels stay still
     const key = model.mode + "|" + model.fields.map(f => f.key).join();
-    const fresh = key !== structKey;
+    const fresh = key !== structKey, switching=fresh && !!structKey;
     if (fresh) { structKey = key; $("#inputs").classList.add("fresh"); build(model); }
     paint(model);
     if (!hintTimer) hintTimer = setTimeout(hintOnce, 1000);
+    if(switching && !$("#dough").inert){
+      $("#inputs").getAnimations().forEach(anim=>anim.cancel());
+      $("#inputs").animate([{opacity:.5,transform:"translateY(5px)"},{opacity:1,transform:"none"}],{duration:160,easing:"ease-out"});
+    }
     if (fresh) requestAnimationFrame(() => requestAnimationFrame(() => $("#inputs").classList.remove("fresh")));
   });
   BK.onChange(() => { if (m) { build(m); paint(m); } });
@@ -1151,18 +1197,50 @@ function planSteps(model) {
 const BakePages = (() => {
   const tabs=[...document.querySelectorAll("#rail button")];
   const pages=tabs.map(t=>document.getElementById(t.getAttribute("aria-controls")));
+  let current=pages.findIndex(p=>!p.inert);
+  // Let a gesture settle even if the user taps another tab midway through it.
+  function animateIcon(tab) {
+    const svg=tab.querySelector("svg");
+    if(!svg.animate || svg.getAnimations?.({subtree:true}).length)return;
+    const move=(part,frames,duration,delay=0)=>svg.querySelector(part).animate(
+      frames.map(([offset,transform,opacity=1])=>({offset,transform,opacity,easing:"ease-in-out"})),
+      {duration,delay}
+    );
+    switch(tab.getAttribute("aria-controls")){
+      case "dough":
+        move(".loaf",[[0,"scale(1)"],[.21,"scale(1.09,.83)"],[.58,"scale(.95,1.16)"],
+          [.83,"scale(1.02,.97)"],[1,"scale(1)"]],490);
+        move(".scores",[[0,"translateY(0)"],[.4,"translateY(1px)",.45],[1,"translateY(0)"]],340);
+        break;
+      case "drawer":
+        svg.querySelector(".leaf").animate({
+          transform:["scaleX(1)","scaleX(-1)"],
+          opacity:[0,1,1,1,0]
+        },{duration:480,easing:"ease-in-out"});
+        break;
+      case "timer-page":
+        move(".crown",[[0,"translateY(0)"],[.44,"translateY(2px)"],[1,"translateY(0)"]],210);
+        move(".hand",[[0,"rotate(0deg)"],[.78,"rotate(378deg)"],[1,"rotate(360deg)"]],465,75);
+        break;
+      case "preferences":
+        move("path",[[0,"rotate(0deg)"],[.66,"rotate(99deg)"],[.86,"rotate(88deg)"],
+          [1,"rotate(90deg)"]],510);
+        move("circle",[[0,"scale(1)"],[.42,"scale(.68)"],[1,"scale(1)"]],370);
+    }
+  }
   function go(id) {
-    const next=pages.find(p=>p.id===id);
-    if (!next) return;
-    const change=next.inert;
+    const index=pages.findIndex(p=>p.id===id);
+    if(index<0 || index===current)return;
+    const previous=pages[current],next=pages[index];
     const controls=document.querySelector(".dough-sr");
-    if (controls) controls.inert=id!=="dough";
-    pages.forEach((p,i)=>{
-      p.inert=p!==next;
-      if (p===next) tabs[i].setAttribute("aria-current","page");
-      else tabs[i].removeAttribute("aria-current");
-    });
-    if (change) next.animate([{opacity:.55,transform:"translateY(5px)"},{opacity:1,transform:"none"}],{duration:160,easing:"ease-out"});
+    if(controls)controls.inert=id!=="dough";
+    // CSS reverses an interrupted transition from its current position.
+    previous.inert=true;
+    tabs[current].removeAttribute("aria-current");
+    next.inert=false;
+    tabs[index].setAttribute("aria-current","page");
+    current=index;
+    pages.forEach((page,i)=>page.style.setProperty("--offset",i<index?"-14px":"14px"));
     identity();
     next.dispatchEvent(new Event("page-open"));
   }
@@ -1175,7 +1253,10 @@ const BakePages = (() => {
     });
     document.querySelector("#rail").setAttribute("aria-label",sl?"Glavni meni":BK.tr("Main navigation"));
   }
-  tabs.forEach(t=>t.onclick=()=>go(t.getAttribute("aria-controls")));
+  tabs.forEach(t=>t.onclick=()=>{
+    animateIcon(t);
+    go(t.getAttribute("aria-controls"));
+  });
   const type=s=>s.mode==="pizza"?BK.tr("Pizza"):BK.tr(s.mode==="instant"?"Instant yeast bread":"Sourdough bread");
   function describe(s,includeDay=true) {
     const sl=BK.lang==="sl", x=s[s.mode], pizza=s.mode==="pizza";
@@ -1313,25 +1394,34 @@ function removable(row,name,guided,remove) {
   const $ = s => document.querySelector(s), vib = p => { try { navigator.vibrate?.(p); } catch {} };
   let flash=0;
   $("#drawer").addEventListener("recipe-applied",()=>BakePages.go("dough"));
-  $("#drawer").addEventListener("page-open",()=>draw(Dough.recipes.list()));
+  $("#drawer").addEventListener("page-open",markCurrent);
+  addEventListener("storage",e=>{
+    if(e.key==="dough-ratio-assistant:recipes:v1" || e.key===null)draw(Dough.recipes.list());
+  });
   $("#dsave").addEventListener("submit", e => {
     e.preventDefault(); const m = Dough.model();
     if (!$("#dname").value.trim() && Dough.recipes.matchingNames().length) { $("#dname").focus(); return; }
     const name = $("#dname").value.trim() || (BK.tr(m.title) + ", " + BK.loc(Dough.fmtVal(m.fields[0])));
     Dough.recipes.save(name); $("#dname").value = ""; vib(10);
-    $("#dl").textContent = BK.tr(Dough.recipes.persistent() ? "Saved" : "Saved for this session"); clearTimeout(flash); flash = setTimeout(() => draw(Dough.recipes.list()), 1500);
+    $("#dl").textContent = BK.tr(Dough.recipes.persistent() ? "Saved" : "Saved for this session"); clearTimeout(flash); flash = setTimeout(() => { $("#dl").textContent=recipeCount(visibleRecipes.length); }, 1500);
   });
-  function draw(list) {
-    const snap=Dough.snapshot();
-    const matched=Dough.recipes.matchingNames()[0];
+  const recipeCount=n=>(BK.lang==="sl"?"Shranjeni recepti":BK.tr("Saved recipes"))+(n?" · "+n:"");
+  let visibleRecipes=[];
+  function markCurrent(){
+    const snap=Dough.snapshot(),matched=Dough.recipes.matchingNames()[0];
     $("#dname").placeholder=matched?(BK.lang==="sl"?"Ime nove kopije":BK.tr("Name a copy")):BK.tr("Name this recipe");
-    $("#dl").textContent = (BK.lang==="sl"?"Shranjeni recepti":BK.tr("Saved recipes"))+(list.length?" · "+list.length:"");
+    for(const {li,r} of visibleRecipes)
+      li.classList.toggle("current",r.name===matched && Dough.recipes.matches(r.snap,snap));
+  }
+  function draw(list) {
+    visibleRecipes=[];
+    $("#dl").textContent = recipeCount(list.length);
     $("#dnote").hidden = Dough.recipes.persistent();
     const ul = $("#dlist"); ul.replaceChildren();
-    if (!list.length) { const li = document.createElement("li"); li.className = "empty"; li.textContent = BK.tr("No saved recipes."); ul.append(li); return; }
+    if (!list.length) { markCurrent(); const li = document.createElement("li"); li.className = "empty"; li.textContent = BK.tr("No saved recipes."); ul.append(li); return; }
     list.forEach(r => {
       const li = document.createElement("li");
-      if (r.name===matched && Dough.recipes.matches(r.snap,snap)) li.className="current";
+      visibleRecipes.push({li,r});
       const t = document.createElement("div"); const b = document.createElement("b"); b.textContent = r.name; const s = document.createElement("span"); s.textContent = BakePages.describe(r.snap);
       const when = r.at ? document.createElement("span") : null;
       if (when) {when.className="when";when.textContent=BK.tr("Saved")+" · "+BakePages.stamp(r.at)}
@@ -1344,6 +1434,7 @@ function removable(row,name,guided,remove) {
       view.onclick=()=>$("#drawer").dispatchEvent(new CustomEvent("preview",{detail:r}));
       li.append(t,load,view); ul.append(removable(li,r.name,false,()=>Dough.recipes.remove(r.id)));
     });
+    markCurrent();
   }
   Dough.recipes.subscribe(draw);
   BK.onChange(() => draw(Dough.recipes.list()));
@@ -1466,6 +1557,7 @@ function removable(row,name,guided,remove) {
     selected=null;
     const steps=planSteps(walk.model);
     index=Math.max(0,Math.min(index,steps.length));
+    const direction=Math.sign(index-walk.index);
     walk.index=index;
     if(persist)keepWalk();
     const step=steps[index-1],last=index===steps.length;
@@ -1518,6 +1610,8 @@ function removable(row,name,guided,remove) {
     if(!step)body.append(reset);
     sheet.classList.add("walk");
     sheet.replaceChildren(head,track,body,nav);
+    if(direction)body.animate([{opacity:.4,transform:"translateX("+direction*12+"px)"},{opacity:1,transform:"none"}],
+      {duration:185,easing:"cubic-bezier(.2,.8,.2,1)"});
     sheet.scrollTop=0;
     sheet.setAttribute("aria-label",l("Vodena peka","Guided bake"));
     title.focus({preventScroll:true});
@@ -1800,6 +1894,7 @@ function removable(row,name,guided,remove) {
       save();
     }
     selected=null; expanded=null; draft="";
+    if(!phone && !walk)overview();
     tick();
     if (walk && sheet.open) {walkStep(walk.index);return}
     if (sheet.open) dismiss();
@@ -1945,27 +2040,35 @@ function removable(row,name,guided,remove) {
     };
     const action=btn(tr("Stop"),confirmStop);
     const snap=recipeOf(t);
-    const open=expanded===t.id;
-    const details=btn("",()=>{expanded=open?null:t.id;overview()},{class:"details","aria-expanded":String(open)});
+    const details=btn("",()=>{
+      expanded=expanded===t.id?null:t.id;
+      for(const row of running.querySelectorAll(".active")){
+        const show=row.dataset.id===expanded;
+        if(show===row.classList.contains("expanded"))continue;
+        row.classList.toggle("expanded",show);
+        row.querySelector(".details").setAttribute("aria-expanded",String(show));
+        row.querySelector(".timer-tools").inert=!show;
+        const stopButton=row.querySelector("[data-confirm]");
+        if(stopButton){delete stopButton.dataset.confirm;stopButton.textContent=tr("Stop")}
+      }
+    },{class:"details","aria-expanded":String(expanded===t.id)});
     const label=H("div",{class:"label"},H("b",{text:phaseLabel(t)}),H("small",{text:finish(t.end)}));
     if(grouped && t.batch && t.batch!==snap?.bakeName)label.prepend(H("small",{text:t.batch}));
     details.append(label,H("output"));
     card.append(details,H("progress",{max:t.total,value:0}));
-    if (open) {
-      card.classList.add("expanded");
-      const actions=H("div",{class:"actions"});
-      const extend=btn("+5 min",()=>{
-          if (phone) {
-            if (window.BakePermissions?.needed(() => extend.click(),0)) return;
-            if (!phone.extend(t.id)) {extend.textContent=l("Ni podaljšano","Not extended");return}
-          } else { t.end+=300000;t.total+=300000;save() }
-          tick(); render();
-        });
-        actions.append(extend,phone?btn(l("V Uri","Clock"),()=>clock(t.id,t.end-Date.now())):
-          btn(tr("Add to calendar"),()=>calendar(t)));
-      actions.append(action);
-      card.append(actions);
-    }
+    const open=expanded===t.id;
+    card.classList.toggle("expanded",open);
+    const extend=btn("+5 min",()=>{
+      if (phone) {
+        if (window.BakePermissions?.needed(() => extend.click(),0)) return;
+        if (!phone.extend(t.id)) {extend.textContent=l("Ni podaljšano","Not extended");return}
+      } else { t.end+=300000;t.total+=300000;save() }
+      tick(); render();
+    });
+    const extra=phone?btn(l("V Uri","Clock"),()=>clock(t.id,t.end-Date.now())):
+      btn(tr("Add to calendar"),()=>calendar(t));
+    const actions=H("div",{class:"actions"},extend,extra,action);
+    card.append(H("div",{class:"timer-tools",inert:!open},H("div",{},actions)));
     return card;
   }
   function clock(id,ms) {
@@ -2188,7 +2291,10 @@ function removable(row,name,guided,remove) {
   sheet.addEventListener("cancel",e=>{e.preventDefault();dismiss()});
   let previewTimer;
   sheet.addEventListener("close",()=>{clearInterval(previewTimer);selected=null;walk=null;sheet.classList.remove("walk","recipe-view");sheet.setAttribute("aria-label","Bake")});
-  $("#timer-page").addEventListener("page-open",overview);
+  $("#timer-page").addEventListener("page-open",()=>{
+    if(!running.childElementCount)overview();
+    else paint();
+  });
   document.querySelectorAll(".page").forEach(page=>page.addEventListener("page-open",()=>{
     $("#tdone").hidden=page.id==="timer-page" || !list.some(t=>(t.done||t.ringing)&&!t.muted);
   }));

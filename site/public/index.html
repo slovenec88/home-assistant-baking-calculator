@@ -47,6 +47,7 @@
   #tabs button[aria-selected="true"] { background: var(--ink); color: var(--bg); }
   #tabs button[aria-selected="true"]::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-right: 8px; vertical-align: 1px; }
   #bar { display: flex; height: 8px; gap: 3px; margin: 2px 4px; }
+  #calculator:has(.in.live) #bar span {transition:none}
   #bar span { font-size: 0; padding: 0; border-radius: 4px; min-width: 4px; transition: flex-grow 150ms ease-out; }
   #bar span[data-id="flour"] { background: var(--ink); } #bar span[data-id="water"] { background: var(--accent); }
   #bar span[data-id="starter"], #bar span[data-id="yeast"] { background: var(--mid); } #bar span[data-id="salt"] { background: var(--line); }
@@ -229,7 +230,22 @@
 #timersheet .sheet-head:active { cursor:grabbing }
 #timersheet .sheet-head::before { content:""; position:absolute; top:10px; left:50%; transform:translateX(-50%); width:40px; height:5px; background:var(--mid); opacity:.6; border-radius:4px }
 #timersheet button { cursor:pointer; padding:0 10px; min-height:44px; border:0; border-radius:13px; font:inherit; color:inherit; background:var(--panel); font-weight:600 }
-#timersheet button:not(.weigh):active { transform:scale(.97) }
+#timersheet button:not(.weigh,.method-clip),#running .active .actions button,.loaf-count button,
+.portion-presets button,#inputs .pre button,#choices button,#settings .seg button,#tabs button,
+#view-recipe,#dlist .load,#running .add,.bake-action {
+  transition:transform 145ms ease-out,background-color 130ms ease-out,color 110ms ease-out,border-color 130ms ease-out
+}
+#timersheet button:not(.weigh,.method-clip):active,#view-recipe:active,#dlist .load:active,#running .add:active,
+.portion-presets button:active,#choices button:active,#settings .seg button:active,#tabs button:active,
+.bake-action:active,.loaf-count button:enabled:active {transform:scale(.982);transition-duration:65ms}
+#running .active {transition:background-color 140ms ease-out,color 120ms ease-out}
+#running .details::after {transition:transform 180ms ease-out,margin-top 180ms ease-out}
+.timer-tools {display:grid;grid-template-rows:1fr;transition:grid-template-rows 180ms cubic-bezier(.2,.8,.2,1),opacity 135ms ease-out}
+.timer-tools[inert] {grid-template-rows:0fr;opacity:0;pointer-events:none}
+.timer-tools>div {min-height:0;overflow:hidden}
+#privacy[open],#recipe-dialog[open],#remove-item[open] {animation:dialog-in 180ms cubic-bezier(.2,.8,.2,1)}
+@keyframes dialog-in {from {transform:translateY(9px) scale(.99);opacity:.35}}
+#settings .choice input {transition:background-color .15s ease-out}
 #timersheet button:disabled { opacity:.42 }
 #timersheet .line { display:flex; align-items:center; justify-content:space-between; gap:6px }
 #timersheet h2 { font-size:23px; margin:0 4px; letter-spacing:-.03em }
@@ -302,7 +318,10 @@
 <style>
 :root { --rail:calc(70px + env(safe-area-inset-bottom,0px)); --subtle:color-mix(in srgb,var(--ink) 70%,var(--panel)) }
 .page { width:min(100%,480px); margin:auto; position:fixed; inset:0 0 var(--rail); overflow-y:auto; overscroll-behavior:contain; padding:16px 12px 24px; scrollbar-width:thin }
-.page[inert] { visibility:hidden; pointer-events:none }
+/* Let the old tab fade out but hand input to the new one immediately. */
+.page {transition:opacity 150ms ease-out,transform 205ms cubic-bezier(.2,.8,.2,1),visibility 0s}
+.page[inert] {visibility:hidden;pointer-events:none;opacity:0;transform:translateX(var(--offset,14px));
+  transition:opacity 90ms ease-out,transform 150ms ease-out,visibility 0s 90ms}
 main.page > * {flex-shrink:0}
 @media (max-height:785px) {
   main.page:has(#install-banner:not([hidden])) #inputs .num {font-size:35px!important; min-height:36px!important}
@@ -326,14 +345,28 @@ main.page { min-height:0; padding-bottom:10px!important }
 #toprow { grid-template-columns:1fr }
 #rail { position:fixed; inset:auto 0 0; width:min(100%,480px); margin:auto; display:flex; background:var(--panel); height:var(--rail); padding:5px 4px calc(5px + env(safe-area-inset-bottom,0px)); border-top:1px solid var(--line); z-index:20 }
 #rail button { display:flex; flex:1; min-width:0; flex-direction:column; justify-content:center; align-items:center; gap:4px; background:none; padding:0; border:0; font-size:clamp(11px,3.55vw,14px); font-weight:600 }
-#rail i { font-style:normal; display:flex; position:relative; gap:4px; align-items:center; justify-content:center; border-radius:20px; min-width:54px; height:30px; padding:0 7px; transition:background .16s }
+#rail i { font-style:normal; display:flex; position:relative; gap:4px; align-items:center; justify-content:center; border-radius:20px; min-width:54px; height:30px; padding:0 7px; isolation:isolate;transition:color 105ms ease-out,transform 150ms ease-out }
 #rail svg { width:21px;height:21px }
 #rail .running i { background:var(--dough); color:var(--on-dough); font-size:13px }
 #rail .running svg { width:16px;height:16px }
-#rail [aria-current] i { background:var(--ink); color:var(--bg) }
-#rail .running[aria-current] i { background:#312620;color:#ffe082 }
+#rail i::before {content:"";position:absolute;inset:0;z-index:-1;background:var(--ink);border-radius:inherit;
+  transform:scale(.62,.85);opacity:0;transition:opacity 100ms ease-out,transform 185ms cubic-bezier(.2,.85,.25,1)}
+#rail [aria-current] i {color:var(--bg)}
+#rail [aria-current] i::before {opacity:1;transform:scale(1)}
+#rail .running i::before {background:#312620}
+#rail svg {overflow:visible}
+#rail svg path,#rail svg circle,#rail svg g {transform-origin:12px 12px}
+#rail .loaf {transform-origin:12px 19px}
+#rail .leaf {opacity:0;vector-effect:non-scaling-stroke}
+#rail .hand {transform-origin:12px 14px}
+#rail button b {transition:opacity 150ms ease-out}
+#rail button:not([aria-current]) b {opacity:.76}
+#rail button:active i {transition-duration:65ms}
+#recipe-link:disabled span {animation:title-in 170ms ease-out}
+@keyframes title-in {from {transform:translateY(3px);opacity:.5}}
+#rail .running[aria-current] i {color:#ffe082}
 #rail .long svg,#rail span:empty {display:none}
-#rail button:active i {transform:scale(.94)}
+#rail button:active i {transform:scale(.96)}
 #rail .running span { font-variant-numeric:tabular-nums!important }
 #rail b {font-weight:600}
 #dbody,#settings { display:grid; gap:10px }
@@ -744,9 +777,9 @@ main.page {padding-top:2px!important}
 <section class="page" id="timer-page" inert><div id="running"></div></section>
 <section class="page" id="preferences" inert><div id="settings"></div></section>
 <nav id="rail">
-  <button aria-controls="dough" aria-current="page"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 11Q3 4 12 4T21 11V16Q21 19 18 19H6Q3 19 3 16Z M8 9l2 4m2-5 2 4m2-3 1 3"/></svg></i><b></b></button>
-  <button aria-controls="drawer"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10 1V5q-5-2-10 1v15"/></svg></i><b></b></button>
-  <button aria-controls="timer-page" id="timers"><i><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="14" r="8"/><path d="M10 2h4M12 14V9M18 7l2-2"/></svg><span></span></i><b></b></button>
+  <button aria-controls="dough" aria-current="page"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><g class="loaf"><path d="M3 11Q3 4 12 4T21 11V16Q21 19 18 19H6Q3 19 3 16Z"/><path class="scores" d="M8 9l2 4m2-5 2 4m2-3 1 3"/></g></svg></i><b></b></button>
+  <button aria-controls="drawer"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10 1V5q-5-2-10 1v15"/><path class="leaf" d="M12 6q5-3 10-1v15q-5-2-10 1"/></svg></i><b></b></button>
+  <button aria-controls="timer-page" id="timers"><i><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="14" r="8"/><path d="M18 7l2-2"/><path class="crown" d="M10 2h4"/><path class="hand" d="M12 14V9"/></svg><span></span></i><b></b></button>
   <button aria-controls="preferences" id="sb"><i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></i><b></b></button>
 </nav>
 

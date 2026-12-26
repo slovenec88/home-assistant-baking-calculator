@@ -419,7 +419,7 @@ Dough.recipes = (() => {
 
 /* Bake: language, theme and version. Settings live in this browser only. */
 window.BK = (() => {
-  const VERSION = "1.28.0";
+  const VERSION = "1.29.0";
   const SL = {
     "Loaves":"Število hlebcev", "One fewer loaf":"En hlebec manj", "One more loaf":"En hlebec več",
     "Portions":"Hlebci in pica", "Flour per loaf":"Moka na hlebec", "Pizza ball weight":"Teža hlebčka za pico", "Per loaf":"Na hlebec",
@@ -506,7 +506,26 @@ window.BK = (() => {
     const wrap = document.createElement("div"); wrap.className = "set";
     const l = document.createElement("div"); l.className = "lab"; l.textContent = label;
     const grp = document.createElement("div"); grp.className = "seg"; grp.setAttribute("role", "group"); grp.setAttribute("aria-label", label); grp.style.setProperty("--n", options.length);
-    options.forEach(([v, t]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.setAttribute("aria-pressed", String(v === current)); b.onclick = () => pick(v); grp.append(b); });
+    const themes=pick===setTheme;
+    grp.classList.add(themes?"themes":"units");
+    for(const [v,t] of options){
+      const button=document.createElement("button");
+      button.type="button";
+      if(themes){
+        const art=ovenArt();
+        art.classList.add(v);
+        button.append(art);
+      }
+      button.append(t);
+      button.setAttribute("aria-pressed",String(v===current));
+      button.onclick=()=>{
+        if(v===current)return;
+        current=v;
+        for(const item of grp.children)item.setAttribute("aria-pressed",String(item===button));
+        pick(v);
+      };
+      grp.append(button);
+    }
     wrap.append(l, grp); return wrap;
   }
   // ---- install as an app ----
@@ -603,7 +622,12 @@ window.BK = (() => {
   displayMode.addEventListener("change", drawSettings);
   function preference(key,value) {
     prefs[key]=value;
-    save();drawSettings();subs.forEach(f=>f());
+    save();
+    if(key==="mass"){
+      $("#loaf-flour").closest(".portion-setting").replaceWith(portionSetting(true));
+      $("#ball-weight").closest(".portion-setting").replaceWith(portionSetting(false));
+    }else $("#settings .kitchen").replaceWith(kitchen());
+    subs.forEach(f=>f());
   }
   function kitchen() {
     const row=document.createElement("div"), label=document.createElement("label"), pick=document.createElement("select");
@@ -698,6 +722,30 @@ window.BK = (() => {
     row.append(head,slider,presets);
     return row;
   }
+  function ovenArt(){
+    return $("#oven-art").content.firstElementChild.cloneNode(true);
+  }
+  function bakeryMark(){
+    const button=document.createElement("button"), art=ovenArt();
+    button.className="toss";
+    button.setAttribute("aria-label","Bake");
+    button.append(art);
+    button.onclick=()=>{
+      if(!art.animate || art.getAnimations?.({subtree:true}).length)return;
+      const toss=(part,frames)=>art.querySelector(part).animate(frames,{duration:760});
+      toss(".bun",[
+        {transform:"none",offset:0},
+        {transform:"translateY(3px) scale(1.12,.76)",offset:.15,easing:"ease-out"},
+        {transform:"translateY(-31px) rotate(175deg)",offset:.48,easing:"ease-in"},
+        {transform:"translateY(2px) rotate(360deg) scale(1.12,.78)",offset:.8,easing:"ease-out"},
+        {transform:"translateY(-2px) rotate(360deg) scale(.98,1.06)",offset:.91},
+        {transform:"rotate(360deg)"}
+      ]);
+      toss(".shelf",{transform:["none","scaleX(.55)","none"],opacity:[1,.45,1]});
+      toss(".steam",{opacity:[.65,0,0,0,.65],transform:["none","translateY(-9px)","translateY(4px)","none"]});
+    };
+    return button;
+  }
   function drawSettings() {
     const el=$("#settings");
     const language=document.createElement("label"), pick=document.createElement("select");
@@ -752,7 +800,8 @@ window.BK = (() => {
     privacy.className = "bake-action";
     privacy.textContent = tr("Privacy policy") + (["en","sl"].includes(lang) ? "" : " (EN)");
     privacy.onclick = showPrivacy;
-    el.append(privacy);
+    el.append(privacy,bakeryMark());
+    el.querySelectorAll("section").forEach((section,i)=>section.style.setProperty("--arrival",i*35+"ms"));
     const ver = document.createElement("p"); ver.className = "ver"; ver.textContent = `${tr("Version")} ${VERSION}`; el.append(ver);
   }
   async function showPrivacy() {
@@ -781,7 +830,7 @@ window.BK = (() => {
     }
   }
   function setLang(v) { lang = v; prefs.lang = v; save(); applyTheme(); applyStatic(); drawSettings(); subs.forEach(f => f()); }
-  function setTheme(v) { prefs.theme = v; save(); applyTheme(); drawSettings(); }
+  function setTheme(v) { prefs.theme = v; save(); applyTheme(); }
   /* ---- clicks: a short mechanical tick for every step of a wheel, a heavier one on the round numbers ---- */
   let ac = null, last = 0, iosSwitch = null;   // ac: null = not made yet, false = not available
   const MAJOR = { flour: 100, hydration: 5, pizzaHydration: 5, starterPct: 1, balls: 4, yeastPct: 0.2 };

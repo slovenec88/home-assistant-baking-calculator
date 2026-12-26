@@ -72,3 +72,31 @@ test("fast tab changes reuse controls, keep scroll and leave only the last page 
   if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+"/timers.png"});
   assert.deepEqual(errors,[]);
 });
+
+test("settings keep focus and animate the selected theme, units and loaf",async t=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({locale:"sl",viewport:{width:320,height:680},serviceWorkers:"block"});
+  const errors=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  await page.goto("http://127.0.0.1:8000/");
+  await page.click("#sb");
+  const theme=page.locator(".themes button").last();
+  await theme.press("Enter");
+  assert(await theme.evaluate(el=>document.activeElement===el && el.querySelector(".bun").getAnimations().length===1));
+  assert.equal(await page.getAttribute("html","data-theme"),"dark");
+  for(const row of await page.locator(".units").all()){
+    await row.locator("button").last().click();
+    assert.equal(await row.locator("button").last().getAttribute("aria-pressed"),"true");
+  }
+  assert.equal(await page.inputValue("#loaf-flour"),"14,11");
+  assert.match(await page.locator("#room-temp").textContent(),/°F/);
+  await page.click(".toss");
+  await page.evaluate(async()=>{
+    const motions=document.querySelector(".toss svg").getAnimations({subtree:true});
+    if(motions.length!==3)throw Error("Missing loaf animation");
+    await Promise.all(motions.map(a=>a.finished));
+  });
+  assert(await page.locator("#preferences").evaluate(el=>el.scrollWidth===el.clientWidth));
+  assert.deepEqual(errors,[]);
+});

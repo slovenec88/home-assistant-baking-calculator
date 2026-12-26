@@ -779,7 +779,6 @@ main.page {padding-top:2px!important}
 .planner time {grid-column:1/-1;color:var(--crust);font-size:13px}
 #timersheet .planner li small {padding:0}
 #timersheet .reset-draft {background:none;color:var(--subtle);font-size:14px;min-height:36px;margin:0 auto}
-#timersheet .reset-draft:not([hidden]) {display:block;position:absolute;right:0;top:50%;transform:translateY(-50%);padding-inline:6px}
 #timersheet.recipe-view h3 {position:relative}
 #timersheet .planner small[hidden] {display:none}
 #timersheet .walk-body .walk-times .live,#running .alarm-card .continue-step {background:var(--dough);color:var(--on-dough);font-variant-numeric:tabular-nums}
@@ -807,6 +806,45 @@ main.page {padding-top:2px!important}
 #journal dl {display:grid;grid-template-columns:1fr auto;gap:6px;font-size:14px;margin:0 0 14px}
 #journal dd {margin:0;font-variant-numeric:tabular-nums}
 .bake-notes textarea,#journal textarea {resize:vertical;margin-bottom:10px}
+#finish-choice{width:min(380px,92vw);border:0;border-radius:26px;padding:22px;background:var(--panel);color:var(--ink);overflow-wrap:anywhere}
+#finish-choice::backdrop{background:#12110eca}
+#finish-choice h2{margin:0 0 12px;font-size:25px;line-height:1.12}
+#finish-choice .line,.alarm-amounts .line{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0}
+#finish-choice .line{color:var(--subtle)}
+#finish-choice button{display:block;width:100%;margin-top:8px;min-height:50px;border-radius:16px;border:0;background:var(--bg);color:inherit;font:inherit;font-weight:600}
+#finish-choice button.primary{background:var(--dough);color:var(--on-dough)}
+#finish-choice button:last-child{background:none}
+#running .alarm-card .silence,#running .alarm-card.quiet .continue-step{background:#39261d;color:#fff8e6;margin:10px 0 0}
+#running .alarm-card .complete{background:transparent;color:inherit;margin:2px 0 -8px;font-size:15px}
+#running .alarm-card.quiet:not(:has(.continue-step)) .complete{background:#39261d;color:#fff8e6;margin:10px 0 0}
+.alarm-amounts .line{padding:3px 0;font-size:18px}
+.alarm-amounts b{font-size:21px}
+#running .bake-card:not(.standalone) .alert-batch{display:none}
+#timersheet .walk-times{flex-direction:column}
+#timersheet .walk-times .line{margin:0}
+#timersheet .walk-body .walk-times .edit-time{flex:0 0 auto;min-width:64px;max-width:38%;padding:8px}
+#timersheet .walk-body .walk-times [data-live]:not(.live){background:var(--dough);color:var(--on-dough)}
+#timersheet .walk-body .walk-times .live{background:var(--panel);color:var(--ink)}
+#timersheet .walk-body button[hidden],#timersheet .sheet-head button[hidden]{display:none}
+#timersheet .planner.late summary,#timersheet .planner.late [role=status]{color:var(--crust)}
+#timersheet .planner summary small{padding:4px 0 0}
+#timersheet .planner .meal-slots{display:flex;gap:6px;margin:8px 0 14px}
+#timersheet .planner .meal-slots button{flex:1;background:var(--bg);min-height:44px;padding:6px}
+#timersheet .planner .line:has(button:first-child[hidden]):has(button:last-child[hidden]){display:none}
+#timersheet .recipe-tools{flex-wrap:wrap}
+#timersheet .recipe-tools .save-copy{flex-basis:100%}
+#timersheet .saved-date{overflow-wrap:anywhere;white-space:pre-line}
+#timersheet .sheet-head .reset-draft{min-height:44px;margin-left:auto;max-width:48%;line-height:1.1}
+#calculator #out .split-control small{text-align:center;margin:0 0 2px}
+#calculator #out .split-control{min-width:0}
+#calculator #out .loaf-count{justify-content:space-between}
+.portion-setting>small{display:block;color:var(--subtle);line-height:1.35;margin-top:8px}
+@media(prefers-reduced-motion:no-preference){
+  #finish-choice[open]{animation:dialog-in 180ms ease-out}
+  .meal-slots button,.walk-times button,.alarm-actions button,.save-copy{transition:transform 150ms cubic-bezier(.2,1.35,.4,1)}
+  :is(.meal-slots,.walk-times,.alarm-actions) button:is(:active,:focus-visible),.save-copy:active{transform:scale(.97)}
+  @media(hover:hover){.meal-slots button:hover,.walk-times button:hover,.alarm-actions button:hover,.save-copy:hover{transform:translateY(-1px)}}
+}
 </style>
 </head>
 <body>
@@ -886,6 +924,7 @@ main.page {padding-top:2px!important}
   <header><h2 id="journal-heading"></h2><button type="button"></button></header><article></article>
 </dialog>
 <div id="recipe-undo" role="status" hidden></div>
+<dialog id="finish-choice" aria-labelledby="finish-title"></dialog>
 <dialog id="remove-item" aria-labelledby="remove-title">
   <h2 id="remove-title"></h2><b></b><p></p>
   <form method="dialog"><button type="button" autofocus></button><button type="button"></button></form>

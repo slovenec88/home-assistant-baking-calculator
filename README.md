@@ -8,7 +8,7 @@ Bake is a dough calculator and baking guide for the web and Android. Work out ho
 
 ## Start with the dough
 
-For **bread**, tap a flour preset for one, two or three loaves, or enter any flour weight. Use − and + beside Per loaf to divide the same dough into up to 48 loaves without changing the ingredients. After the first rise, the guide shows how much dough to weigh for each loaf. For **pizza**, choose the number of dough balls and whether you plan to bake today or tomorrow. Settings → Portions lets you change the flour per loaf (400 g) and dough per pizza (300 g). Both work with sourdough starter or instant yeast. Drag the scales, tap a preset or type a value to update the ingredient weights.
+For **bread**, tap a flour preset for one, two or three loaves, or enter any flour weight. Use − and + under Split into to divide the same dough into up to 48 loaves without changing the ingredients. After the first rise, the guide shows how much dough to weigh for each loaf. For **pizza**, choose the number of dough balls and whether you plan to bake today or tomorrow. Settings → Portions lets you change the flour per loaf (400 g) and dough per pizza (300 g). Both work with sourdough starter or instant yeast. Drag the scales, tap a preset or type a value to update the ingredient weights.
 
 For example, six sourdough pizzas for tomorrow at 64% hydration need **976 g flour, 586 g water, 217 g starter and 22 g salt**. Bake accounts for the flour and water in the starter. The displayed weights are rounded individually.
 
@@ -16,15 +16,15 @@ For example, six sourdough pizzas for tomorrow at 64% hydration need **976 g flo
 
 Select **View recipe** beside the ingredients to read the method. Choose **Start guided bake** to work through one step at a time. Starting a bake saves its recipe automatically. Check off ingredients as you weigh them. Short videos show how to fold dough, test a loaf with a fingertip and stretch a pizza.
 
-- **Adjust the timing.** Set the room temperature for an estimate of how long the dough will take to rise. The default is 22 °C. Pick a serving time for an approximate start time, or set each timer yourself.
-- **Run timers together.** Start a four-hour rest and a 30-minute fold reminder for the same loaf. Confirm a fold when you finish it. The next interval starts then, while the rest timer keeps running.
+- **Adjust the timing.** Set the room temperature for an estimate of how long the dough will take to rise. The default is 22 °C. Pick a serving time for an approximate start time. The guide estimates the finish from your current step and timer. It flags targets you can no longer reach.
+- **Run timers together.** Tap a duration to start it, or use **Edit** for a different length or fold count. Start a four-hour rest and a 30-minute fold reminder for the same loaf. Confirm a fold when you finish it. The next interval starts then, while the rest timer keeps running.
 - **Switch batches.** Check tomorrow’s pizza quantities without losing your place in today’s loaf. Each batch in **Baking** has its own start time, progress and timers. Choose **Resume baking** to return to the original ingredients and step. Swipe the entry sideways and confirm to discard progress. Active timers keep running.
 
-Finished bakes appear in your local history with notes and time spent on each step. Bake measures wall time between step changes, including time away from the app. Unfinished recipe checklists stay in the current tab.
+When you finish with timers still running, choose whether to stop or keep them. The choice only affects this batch. Finished bakes appear in your local history with notes and time spent on each step. Bake measures wall time between step changes, including time away from the app. Unfinished recipe checklists stay in the current tab.
 
 ## Keep a recipe or send it to someone
 
-Open **Recipes**, give the dough a name and choose **Save**. Share a link or QR code to send the recipe to another device. The recipient can preview the ingredients before loading or saving the recipe. Links include the recipe name, quantities and room temperature. Notes, timers and bake history stay on your device.
+Open **Recipes**, give the dough a name and choose **Save**. After changing a saved name or room temperature, choose **Update recipe** or **Save as copy**. Use **Share draft** in the preview to share changes before saving them. **Share saved recipe** sends the original. Share a link or QR code to send the recipe to another device. The recipient can preview the ingredients before loading or saving the recipe. Links include the recipe name, quantities and room temperature. Notes, timers and bake history stay on your device.
 
 Bake works without an account. Recipes, preferences and progress are stored locally. The browser, Android app and embedded dashboards can have separate storage. Use a recipe link to move a favourite between them.
 

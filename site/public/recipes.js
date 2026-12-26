@@ -162,14 +162,26 @@ const BakeRecipes = (() => {
         show(tr("Uvozi recept","Import recipe"),[field],[button(tr("Predogled","Preview"),()=>preview(field.value.trim()))]);
       }));
   }
+  function shareLabel(){
+    const saved=BakePages.savedRecipe();
+    document.querySelector("#recipe-actions button").textContent=BK.tr(
+      saved?.id && !document.querySelector("#dname").value.trim()?"Share saved recipe":"Share current dough");
+  }
+  document.querySelector("#drawer").addEventListener("page-open",shareLabel);
+  document.querySelector("#dname").addEventListener("input",shareLabel);
+  document.querySelector("#dsave").addEventListener("submit",shareLabel);
   function incoming() {
     if (!location.hash.startsWith("#r1=")) return;
     const link = location.hash.length<=800 ? prefix + location.hash.slice(4) : "";
     history.replaceState(null,"",location.pathname + location.search);
     preview(link);
   }
-  BK.onChange(draw);
+  BK.onChange(()=>{draw();shareLabel()});
   draw();
+  Dough.recipes.subscribe(shareLabel);
+  addEventListener("storage",e=>{
+    if(e.key===null || e.key==="dough-ratio-assistant:recipes:v1")shareLabel();
+  });
   addEventListener("hashchange",incoming);
   incoming();
   return {share};

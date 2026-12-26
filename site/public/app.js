@@ -460,7 +460,7 @@ Dough.recipes = (() => {
 
 /* Bake: language, theme and version. Settings live in this browser only. */
 window.BK = (() => {
-  const VERSION = "1.33.0";
+  const VERSION = "1.34.0";
   const SL = {
     "Loaves":"Število hlebcev", "One fewer loaf":"En hlebec manj", "One more loaf":"En hlebec več",
     "Portions":"Hlebci in pica", "Flour per loaf":"Moka na hlebec", "Pizza ball weight":"Teža hlebčka za pico", "Per loaf":"Na hlebec",
@@ -1671,7 +1671,11 @@ function removable(row,name,guided,remove) {
     $("#dl").textContent = recipeCount(list.length);
     $("#dnote").hidden = Dough.recipes.persistent();
     const ul = $("#dlist"); ul.replaceChildren();
-    if (!list.length) { markCurrent(); const li = document.createElement("li"); li.className = "empty"; li.textContent = BK.tr("No saved recipes."); ul.append(li); return; }
+    if (!list.length) { markCurrent(); const li = document.createElement("li"); li.className = "empty"; li.textContent = BK.tr("No saved recipes.");
+      const view=document.createElement("button");
+      view.textContent=BK.tr("View current recipe");
+      view.onclick=()=>$("#view-recipe").click();
+      li.append(view);ul.append(li);return; }
     list.forEach(r => {
       const li = document.createElement("li");
       visibleRecipes.push({li,r});
@@ -1835,7 +1839,7 @@ function removable(row,name,guided,remove) {
         // proof start so recomputing the schedule never restarts the oven.
         const earliest=bake.index && i===first+1?(bake.entered||now):now;
         const at=Math.max(earliest,cursor-1800000);
-        rows.push({title:tr("Preheat"),minutes:30,at});
+        rows.push({preheat:true,title:tr("Preheat"),minutes:30,at});
         cursor=at+1800000;
       }
       rows.push({title:step.title,minutes,at:cursor});
@@ -1853,6 +1857,49 @@ function removable(row,name,guided,remove) {
   function localDate(at){
     const d=new Date(at);
     return new Date(at-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+  }
+  // Calendar events carry only a localized action and time, never private batch data.
+  function addReminder(at,label){
+    if(phone?.calendar){phone.calendar(at,label);return}
+    const stamp=ms=>new Date(ms).toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");
+    const text=label.replace(/[\\;,]/g,c=>"\\"+c).replace(/[\r\n]/g," ");
+    const event=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Bake//Guide//EN","BEGIN:VEVENT",
+      "UID:"+newBakeId()+"@bake.juringari.com","DTSTAMP:"+stamp(Date.now()),"DTSTART:"+stamp(at),
+      "DTEND:"+stamp(at+5*60000),"SUMMARY:Bake · "+text,"BEGIN:VALARM","ACTION:DISPLAY",
+      "DESCRIPTION:"+text,"TRIGGER:PT0S","END:VALARM","END:VEVENT","END:VCALENDAR",""].join("\r\n");
+    const url=URL.createObjectURL(new Blob([event],{type:"text/calendar;charset=utf-8"}));
+    const a=H("a",{href:url,download:"bake-reminder.ics"});
+    document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),4000);
+  }
+  function oven(model){
+    return model.pizza?BK.tr("Home oven · {0}. Preheat a tray on the middle rack. For a pizza oven, follow its heat and timing guide.",BK.temp(250)):
+      BK.tr("Preheat the oven to {0} with a tray on the middle rack.",BK.temp(235));
+  }
+  function timingCue(bake){
+    const box=H("aside",{class:"timing-cue"});
+    const heading=H("b"),detail=H("small");
+    let at,label;
+    const remind=btn(tr("Add to calendar"),()=>{
+      box.update();
+      if(!box.hidden && at>Date.now())addReminder(at,label);
+    });
+    box.append(heading,detail,remind);
+    box.update=()=>{
+      const now=Date.now(),steps=planSteps(bake.model),step=steps[bake.index-1];
+      const preheat=step?.timer==="step:Proof";
+      if(!preheat && (step || !bake.target)){box.hidden=true;return}
+      const {rows,duration}=forecast(bake,now);
+      at=preheat?rows.find(r=>r.preheat).at:bake.target-duration;
+      box.hidden=!preheat && at<=now;
+      if(box.hidden)return;
+      label=preheat?tr("Preheat"):steps[0].title;
+      heading.textContent=label+" · "+(at<=now?tr("Now"):when(at));
+      detail.textContent=preheat?oven(bake.model):tr("Serve at")+" · "+when(bake.target);
+      remind.hidden=at<=now;
+    };
+    box.update();
+    return box;
   }
   function planner(bake,save){
     const box=H("details",{class:"planner"});
@@ -1878,12 +1925,14 @@ function removable(row,name,guided,remove) {
       const late=bake.target && bake.target<end-60000;
       const active=!!bake.index;
       const target=bake.target;
-      const shift=target && !late && !active?Math.max(0,target-end):0;
-      const eta=tr("Estimated finish")+" · "+when(end);
+      const shift=target && !late && !active?Math.max(0,target-(now+duration)):0;
+      const eta=tr(bake.model.pizza?"First pizza ready":"Estimated finish")+" · "+when(end);
       const requested=target?tr("Serve at")+" · "+when(target):"";
+      box.closest(".walk")?.querySelector(".timing-cue")?.update();
       heading.textContent=late?tr("Target missed")+" · "+when(end):
-        active?eta:requested||tr("When do you want to eat?")+" · ≈ "+dur(duration);
+        active?eta:target && bake.model.pizza?tr("First pizza ready")+" · "+when(target):requested||tr("When do you want to eat?")+" · ≈ "+dur(duration);
       if(late || (active && target))heading.append(H("small",{text:requested}));
+      if(!active && bake.model.pizza && !target)heading.append(H("small",{text:eta}));
       box.classList.toggle("late",!!late);
       if(document.activeElement!==field)field.value=target?localDate(target):"";
       for(const b of slots.children){
@@ -1952,7 +2001,8 @@ function removable(row,name,guided,remove) {
       btn(tr("Stop timers and finish"),()=>decide(true),{class:"primary"}),
       btn(tr("Keep timers and finish"),()=>decide(false)),cancel);
     dialog.showModal();
-  }  function completeWalk(stopTimers=[]){
+  }
+  function completeWalk(stopTimers=[]){
     const at=Date.now();
     const finished={...walk,elapsed:{...walk.elapsed}};
     trackStep(finished,-1,at);
@@ -2034,6 +2084,63 @@ function removable(row,name,guided,remove) {
     keepWalk();
     dismiss();
   }
+  function currentTimers(owner,phaseId){
+    list=phone?nativeTimers():read();
+    return list.filter(t=>phase(t.id)===phaseId && recipeOf(t)?.bakeId===owner.id);
+  }
+  function previewStep(owner,steps,index){
+    const dialog=$("#finish-choice"),step=steps[index-1],next=steps[index];
+    const pending=step?.timer?currentTimers(owner,step.timer):[];
+    const valid=()=>walk===owner && sheet.open && walk.index===index;
+    const close=btn(tr("Back"),()=>dialog.close());
+    const intro=H("small",{text:tr("Preview")+" · "+(index+2)+" / "+(steps.length+1)});
+    const directions=H("div",{class:"preview-copy"});
+    appendDirections(directions,next,{...owner.model,timeline:steps},dialog);
+    dialog.replaceChildren(intro,H("h2",{id:"finish-title",text:next.title}),directions);
+    if(pending.length){
+      dialog.append(H("b",{text:step.title+" · "+pending.map(t=>finish(t.end)).join(", ")}));
+      dialog.append(btn(tr("End timer and continue"),()=>{
+        dialog.close();
+        if(!valid())return;
+        const live=currentTimers(owner,step.timer);
+        if(live.length!==pending.length || live.some(t=>!pending.some(p=>p.id===t.id && p.end===t.end)))
+          return previewStep(owner,steps,index);
+        const running=live.filter(t=>t.end>Date.now() && !t.done && !t.ringing);
+        for(const t of live)stop(t);
+        const previous={entered:owner.entered,elapsed:{...owner.elapsed}};
+        walkStep(index+1);
+        if(running.length)offerUndo(owner,index,previous,running);
+      },{class:"primary end-phase"}));
+    }
+    dialog.append(close);
+    dialog.showModal();
+    dialog.scrollTop=0;
+    close.focus({preventScroll:true});
+  }
+  function offerUndo(owner,index,previous,timers){
+    const nav=sheet.querySelector(".walk-nav");
+    const undo=btn(tr("Undo"),()=>{
+      if(walk!==owner || walk.index!==index+1)return;
+      list=phone?nativeTimers():read();
+      let restored=true;
+      for(const t of timers){
+        const left=t.end-Date.now();
+        if(left<1000 || find(t.id)){restored=false;continue}
+        if(phone){
+          if(!phone.schedule(t.id,left,sl(),1,t.batch||"",t.recipe||""))restored=false;
+        }else list.push(t);
+      }
+      if(!phone)save();
+      Object.assign(owner,previous,{index});
+      walkStep(index);
+      tick();
+      if(!restored)sheet.querySelector(".walk-nav").prepend(H("small",{role:"alert",text:tr("Check the timer. It could not be restored.")}));
+    });
+    const row=line(H("small",{text:tr("Timer stopped")}),undo);
+    row.classList.add("undo-phase");
+    nav.prepend(row);
+    setTimeout(()=>row.remove(),10000);
+  }
   function walkStep(index,persist=true){
     selected=null;
     const steps=planSteps(walk.model);
@@ -2052,9 +2159,14 @@ function removable(row,name,guided,remove) {
     const body=H("div",{class:"walk-body"});
     const count=H("div",{class:"count",text:l("Korak ","Step ")+(index+1)+l(" od "," of ")+(steps.length+1)});
     const title=H("h2",{tabindex:"-1",text:step?step.title:l("Stehtaj sestavine","Weigh ingredients")});
-    body.append(count,title);
+    if(!last){
+      const look=btn(tr("Preview"),()=>previewStep(walk,steps,index),{class:"look-ahead"});
+      body.append(line(count,look));
+    }else body.append(count);
+    body.append(title);
     if(!canSave)body.append(H("p",{text:l("Napredek bo na voljo samo do zaprtja aplikacije.","Progress is available only until you close the app.")}));
     const plan=planner(walk,saveWalks);
+    if(step?.timer==="step:Proof")body.append(timingCue(walk));
     if(!step){
       body.append(BK.roomChoice(walk.model,()=>{plan.recalculate();keepWalk()}),plan,ingredients(walk,saveWalks));
     }else{
@@ -2087,14 +2199,30 @@ function removable(row,name,guided,remove) {
       }
       if(step.timer)live(step.timer,tr("Start")+" · "+dur(defaultMinutes(step.timer,walk.model)*60000));
       if(step.fold)live("fold:Rest",l("Pregibi","Folds")+" · 3 × 30 min");
-      if(times.childElementCount)body.append(times);
+      if(times.childElementCount){
+        if(!phone)body.append(H("small",{class:"web-reminder",text:tr("Keep this page open for reminders. Use your phone alarm to wake up.")}));
+        body.append(times);
+      }
     }
     if(step)body.append(plan);
     const notes=H("details",{class:"bake-notes"},H("summary",{text:tr("Notes")}),notesFor(walk,saveWalks));
     body.append(notes);
     const nav=H("div",{class:"walk-nav"});
     const status=btn("",()=>{dismiss();BakePages.go("timer-page")},{class:"quiet walk-status"});
-    const next=btn(last?l("Zaključi peko","Finish bake"):l("Naprej","Next")+" · "+steps[index].short,()=>last?finishWalk():walkStep(index+1),{class:"primary"});
+    const next=btn(last?l("Zaključi peko","Finish bake"):l("Naprej","Next")+" · "+steps[index].short,()=>{
+      if(last)return finishWalk();
+      if(step?.timer && currentTimers(walk,step.timer).length)return previewStep(walk,steps,index);
+      walkStep(index+1);
+    },{class:"primary"});
+    if(!step){
+      const cue=timingCue(walk);
+      const update=cue.update;
+      cue.update=()=>{
+        update();
+        next.textContent=(cue.hidden?l("Naprej","Next"):tr("Start now"))+" · "+steps[index].short;
+      };
+      cue.update();nav.append(cue);
+    }
     const back=btn(index?l("Nazaj","Back"):l("Zapri","Close"),()=>index?walkStep(index-1):dismiss());
     bindStationaryTap(next);
     bindStationaryTap(back);
@@ -2204,7 +2332,7 @@ function removable(row,name,guided,remove) {
     const {s,name,room}=e.detail;
     Dough.recipes.useShared({snap:s,name,room,imported:true,source:newBakeId()});
   });
-  function previewRecipe(saved){
+  function previewRecipe(saved,immediate=false){
     if(closing || sheet.open)return;
     const source=saved?.snap||BakePages.snapshot();
     const replay=saved && !saved.id?saved:null;
@@ -2234,6 +2362,7 @@ function removable(row,name,guided,remove) {
       temperature.replaceWith(temperature=roomControl());
       weights.replaceWith(weights=ingredients(preview,remember));
       schedule.replaceWith(schedule=planner(preview,remember));
+      schedule.recalculate();
       refresh();renderMethod();
     },{class:"reset-draft"});
     function refresh(){
@@ -2317,7 +2446,7 @@ function removable(row,name,guided,remove) {
     }
     temperature=roomControl();
     renderMethod();
-    const beginBake=btn(l("Začni vodeno peko","Start guided bake"),()=>{
+    function startGuide(){
       // Starting a batch must not overwrite an existing recipe's kitchen settings.
       detach();
       const recipe=saved||saveRecipe();
@@ -2332,12 +2461,14 @@ function removable(row,name,guided,remove) {
       BakePages.go("timer-page");
       $("#timer-page").scrollTop=0;
       openWalk(bake);
-    },{class:"primary",id:"guided"});
+    }
+    if(immediate){startGuide();return}
+    const beginBake=btn(l("Začni vodeno peko","Start guided bake"),startGuide,{class:"primary",id:"guided"});
     bindStationaryTap(beginBake);
     const body=H("div",{class:"walk-body"},identity,temperature,schedule,H("h3",{text:l("Sestavine","Ingredients")}),
       weights,H("h3",{text:l("Postopek","Method")}),method);
     sheet.classList.add("walk","recipe-view");
-    sheet.replaceChildren(head,body,H("div",{class:"walk-nav"},beginBake));
+    sheet.replaceChildren(head,body,H("div",{class:"walk-nav"},timingCue(preview),beginBake));
     sheet.setAttribute("aria-label",l("Recept","Recipe"));
     openSheet();
     sheet.scrollTop=0;
@@ -2345,18 +2476,19 @@ function removable(row,name,guided,remove) {
   $("#view-recipe").onclick=()=>previewRecipe(BakePages.savedRecipe());
   $("#drawer").addEventListener("preview",e=>previewRecipe(e.detail));
 
-  function appendDirections(item,s,model){
+  function appendDirections(item,s,model,previewRoot=null){
     const scene=s.fold?"fold":s.label==="Basket"?"poke":model.mode==="pizza" && s.label==="Bake"?"stretch":null;
-    if (scene) item.append(methodClip(scene,l));
+    if (scene) item.append(methodClip(scene,l,false,previewRoot));
     let copy=instructions(s,model);
-    if(walk && s.label==="Autolyse")copy=l(
+    if(walk && !previewRoot && s.label==="Autolyse")copy=l(
       "Zmešaj moko in vodo. Z dna sklede poberi še zadnje suhe koščke moke. Skledo pokrij in pusti počivati na sobni temperaturi.",
       "Mix the flour and water. Scrape the bottom of the bowl to work in any dry patches. Cover and rest at room temperature.");
-    if(walk && s.label==="Mix")copy=model.mode==="sourdough"?l(
+    if(walk && !previewRoot && s.label==="Mix")copy=model.mode==="sourdough"?l(
       "Po testu razporedi aktivne droži in dodaj sol. Z mokro roko stiskaj in prepogibaj testo, dokler se droži ne porazdelijo enakomerno. Zdaj se začne prvo vzhajanje.",
       "Spread the active starter over the dough and add the salt. With a wet hand, squeeze and fold until the starter is evenly mixed in. Bulk fermentation starts now."):
       l("Zmešaj vse štiri sestavine. Gneti, dokler ni testo gladko. Če se lepi na roke, jih rahlo zmoči.",
         "Mix all four ingredients. Knead until smooth. If the dough sticks to your hands, dampen them slightly.");
+    if(s.label==="Bake" && model.pizza)copy=oven(model)+"\n\n"+copy;
     if(s.roomRise){
       const room=model.room==null?"":BK.temp(model.room);
       copy+="\n\n"+(room?
@@ -2420,8 +2552,8 @@ function removable(row,name,guided,remove) {
         "Pokrite hlebčke pusti na sobni temperaturi, da približno podvojijo prostornino. Če se testo pri raztegovanju krči nazaj, ga spet pokrij in mu daj še malo časa.",
         "Leave the balls covered at room temperature until roughly doubled. If the dough springs back as you stretch it, cover it again and give it a little longer.");
       case "Bake":return pizza?l(
-        "Pečico dobro segrej. Na pomokani površini s konicami prstov potiskaj zrak od sredine proti robu. Pusti ozek rob nedotaknjen, da se rob med peko napihne.\n\nPico obloži in peci, dokler rob ne porjavi. Privzdigni jo in preveri, ali je zapečena tudi spodaj.",
-        "Preheat the oven thoroughly. On a floured surface, press outwards from the centre with your fingertips. Leave a narrow rim untouched so the rim can puff up.\n\nAdd toppings and bake until the rim browns. Lift an edge to check the underside has browned too."):
+        "Na pomokani površini s konicami prstov potiskaj zrak od sredine proti robu. Pusti ozek rob nedotaknjen, da se rob med peko napihne.\n\nPico obloži in peci, dokler rob ne porjavi. Privzdigni jo in preveri, ali je zapečena tudi spodaj.",
+        "On a floured surface, press outwards from the centre with your fingertips. Leave a narrow rim untouched so the rim can puff up.\n\nAdd toppings and bake until the rim browns. Lift an edge to check the underside has browned too."):
         l("Pečico segrej na "+BK.temp(235)+". Hlebec zvrni na papir za peko, da bo spoj spodaj. Z ostrim rezilom ga po dolžini zareži, da se bo med peko tam odprl.\n\nPeci približno 45 minut. Pred rezanjem naj se kruh na rešetki povsem ohladi.",
           "Preheat the oven to {0}. Turn the loaf onto baking paper, seam down. Score lengthwise with a sharp blade to give it room to expand.\n\nBake for about 45 minutes. Cool completely on a rack before slicing.",BK.temp(235));
     }
@@ -2750,7 +2882,8 @@ function removable(row,name,guided,remove) {
       cards.push(section);
     }
     if (!cards.length) cards.push(H("div",{class:"empty"},hub.querySelector("svg").cloneNode(true),
-      H("p",{text:l("Ni aktivnih časovnikov.","No active timers.")})));
+      H("p",{text:l("Ni aktivnih časovnikov.","No active timers.")}),
+      btn(l("Začni vodeno peko","Start guided bake"),()=>previewRecipe(BakePages.savedRecipe(),true),{class:"empty-guide"})));
     // Keep an alert with its own recipe, even when it is a standalone timer.
     const rank=card=>card.querySelector(".alarm-card:not(.quiet)")?0:
       pin && [...card.querySelectorAll(".alarm-card")].some(el=>el.dataset.id===pin.id)?1:card.querySelector(".active")?2:3;

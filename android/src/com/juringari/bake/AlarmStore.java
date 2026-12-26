@@ -141,7 +141,8 @@ final class AlarmStore {
     }
     boolean schedule(String id,long ms,int round,int count,long interval,String batch,String recipe) {
         synchronized (AlarmStore.class) {
-            if (!exact() || ms < 30000 || ms > 259200000 || round<1 || count<round || count>6 || (count>1 && !"fold:Rest".equals(phase(id)))) return false;
+            // Undo can restore a running timer with less than 30 seconds remaining.
+            if (!exact() || ms < 1000 || ms > 259200000 || round<1 || count<round || count>6 || (count>1 && !"fold:Rest".equals(phase(id)))) return false;
             long deadline = System.currentTimeMillis()+ms;
             try {
                 arm(id,deadline);

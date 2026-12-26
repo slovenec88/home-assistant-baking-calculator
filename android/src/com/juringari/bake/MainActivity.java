@@ -282,6 +282,18 @@ public final class MainActivity extends Activity {
             if (store.ringing(id)) runOnUiThread(()->startService(RingService.action(MainActivity.this,store,id,0)));
             else store.cancel(id);
         }
+        // User confirms in their calendar app. No calendar read/write permission.
+        @JavascriptInterface public void calendar(long at, String action) {
+            if (at<=System.currentTimeMillis() || action==null || action.length()>100) return;
+            Intent event = new Intent(Intent.ACTION_INSERT, android.provider.CalendarContract.Events.CONTENT_URI)
+                .putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, at)
+                .putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME, at+300000L)
+                .putExtra(android.provider.CalendarContract.Events.TITLE, "Bake · "+action);
+            runOnUiThread(()->{
+                try { startActivity(event); }
+                catch (RuntimeException e) { toast(tr("Koledar ni na voljo.", "No calendar app available.")); }
+            });
+        }
         @JavascriptInterface public void clock(String id, long duration) {
             if (duration<1000 || duration>86400000) return;
             runOnUiThread(()->launch(new Intent(AlarmClock.ACTION_SET_TIMER)

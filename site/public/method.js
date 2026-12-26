@@ -1,6 +1,6 @@
 // Fetch each local clip as a whole. A blob allows reliable seeking even when the
 // offline cache or the Android asset handler can't answer byte range requests.
-function methodClip(scene,l,alarm=false) {
+function methodClip(scene,l,alarm=false,root=null) {
   const button=document.createElement("button"), video=document.createElement("video");
   button.type="button";
   button.className="method-clip";
@@ -18,7 +18,7 @@ function methodClip(scene,l,alarm=false) {
     video.currentTime=0;
     video.play().catch(()=>{});
   };
-  const sheet=document.getElementById(alarm?"running":"timersheet");
+  const sheet=root||document.getElementById(alarm?"running":"timersheet");
   let url, frame;
   // Let the finished fold rest in the guide. Only looping cards need a cut
   // between the finished dough and the unworked dough at the start.

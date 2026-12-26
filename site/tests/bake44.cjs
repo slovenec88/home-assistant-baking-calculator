@@ -21,22 +21,27 @@ async function shot(p,n){
   }
 }
 const timers=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('dough-ratio-assistant:timers:v1')));
-async function start(p,name){
+async function start(p,name,fold=false){
   await p.click("#rail button:first-child");
   await p.click("#view-recipe");
   await p.fill(".recipe-name",name);
   await p.click("#guided");
   await p.click(".walk-nav .primary");
-  await p.click("[data-live]");
+  if(fold){
+    // Use a parallel reminder. The guide now resolves a running phase before advancing.
+    await p.click(".walk-nav .primary");
+    await p.click(".walk-nav .primary");
+    await p.click('[data-live="fold:Rest"]');
+  }else await p.click("[data-live]");
 }
 test("a finish decision belongs only to its own batch",async t=>{
   const p=await setup(t);
-  await start(p,"First");
+  await start(p,"First",true);
   await p.click(".leave");
   await p.waitForSelector("#timersheet",{state:"hidden"});
-  await start(p,"Second");
+  await start(p,"Second",true);
   assert.equal((await timers(p)).length,2);
-  for(let i=0;i<5;i++)await p.click(".walk-nav .primary");
+  for(let i=0;i<3;i++)await p.click(".walk-nav .primary");
   await shot(p,"finish44");
   await p.keyboard.press("Escape");
   assert.equal((await timers(p)).length,2);
@@ -46,7 +51,7 @@ test("a finish decision belongs only to its own batch",async t=>{
   assert.deepEqual((await timers(p)).map(t=>t.batch),["First"]);
   await p.click("#journal header button");
   await p.click(".batch-resume");
-  for(let i=0;i<5;i++)await p.click(".walk-nav .primary");
+  for(let i=0;i<3;i++)await p.click(".walk-nav .primary");
   await p.click("#finish-choice .primary + button");
   await p.waitForSelector("#journal[open]");
   assert.deepEqual((await timers(p)).map(t=>t.batch),["First"]);
@@ -119,8 +124,8 @@ test("silencing keeps the recipe visible and gives the pill to the other timer",
 
 test("returning to an earlier step elsewhere invalidates the finish prompt",async t=>{
   const p=await setup(t);
-  await start(p,"Sunday");
-  for(let i=0;i<5;i++)await p.click(".walk-nav .primary");
+  await start(p,"Sunday",true);
+  for(let i=0;i<3;i++)await p.click(".walk-nav .primary");
   await p.waitForSelector("#finish-choice[open]");
   const other=await p.context().newPage();
   await other.goto("http://127.0.0.1:8000/");

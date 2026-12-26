@@ -845,6 +845,32 @@ main.page {padding-top:2px!important}
   :is(.meal-slots,.walk-times,.alarm-actions) button:is(:active,:focus-visible),.save-copy:active{transform:scale(.97)}
   @media(hover:hover){.meal-slots button:hover,.walk-times button:hover,.alarm-actions button:hover,.save-copy:hover{transform:translateY(-1px)}}
 }
+#dlist .empty button,#running .empty-guide{display:block;width:100%;margin-top:14px;padding:12px;min-height:48px;font:inherit;font-weight:600;background:var(--panel);color:var(--ink);border:0;border-radius:15px}
+#running .empty-guide{background:var(--dough);color:var(--on-dough)}
+#timersheet .timing-cue:not([hidden]){display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 8px;padding:12px;background:var(--panel);border-radius:16px;margin:6px 0 12px}
+#timersheet .timing-cue small{grid-column:1;color:var(--subtle);line-height:1.32}
+#timersheet .timing-cue button{grid-column:2;grid-row:1/3;max-width:112px;background:var(--bg);color:var(--crust);font-size:14px}
+#timersheet .walk-body .timing-cue:not([hidden]){display:block}
+#timersheet .walk-body .timing-cue small{display:block;margin:6px 0}
+#timersheet .walk-body .timing-cue button{max-width:none;width:100%}
+#timersheet .timing-cue button[hidden]{display:none}
+#timersheet .look-ahead{font-size:14px;padding-inline:14px}
+#timersheet .undo-phase{margin:0 0 8px;padding-left:12px}
+#timersheet .web-reminder{display:block;line-height:1.35;color:var(--subtle);margin:8px 0}
+#finish-choice{max-height:88dvh;overscroll-behavior:contain}
+#finish-choice .preview-copy p{color:inherit;white-space:pre-line}
+#finish-choice .method-clip:not([hidden]){display:block;height:auto;position:relative;overflow:hidden;padding:0;aspect-ratio:12/5}
+#finish-choice .method-clip[hidden]{display:none}
+#finish-choice .method-clip video{width:100%;height:100%;object-fit:cover}
+#finish-choice small{display:block;color:var(--subtle);margin-bottom:6px}
+@media(prefers-reduced-motion:no-preference){
+  #dlist .empty button,#running .empty-guide,.end-phase{transition:transform 150ms cubic-bezier(.2,1.3,.4,1)}
+  :is(#dlist .empty button,#running .empty-guide,.end-phase):is(:active,:focus-visible){transform:scale(.98)}
+  @media(hover:hover){:is(#dlist .empty button,#running .empty-guide,.end-phase,.look-ahead,.timing-cue button):hover{transform:translateY(-1px)}}
+}
+@media(prefers-reduced-motion:reduce){
+  #timersheet button:is(.look-ahead,.timing-cue button,.undo-phase button):active{transform:none}
+}
 </style>
 </head>
 <body>

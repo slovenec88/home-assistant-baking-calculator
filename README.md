@@ -22,6 +22,10 @@ Select **View recipe** beside the ingredients to read the method. Choose **Start
 
 When you finish with timers still running, choose whether to stop or keep them. The choice only affects this batch. Finished bakes appear in your local history with notes and time spent on each step. Bake measures wall time between step changes, including time away from the app. Unfinished recipe checklists stay in the current tab.
 
+Use **Preview** to read the next step without advancing. If the current step has a timer, **Next** opens that same preview. Ending the timer advances the guide. You can undo for up to ten seconds while time remains. Fold reminders run independently.
+
+For a future meal, the guide shows when to begin. During final proof it shows when to preheat. **Add to calendar** opens an event draft on Android or downloads a calendar file in a browser. Save or import the event and check its alert in your calendar. Recreate it if the schedule changes. The pizza estimate is for the first pizza in a home oven.
+
 ## Keep a recipe or send it to someone
 
 Open **Recipes**, give the dough a name and choose **Save**. After changing a saved name or room temperature, choose **Update recipe** or **Save as copy**. Use **Share draft** in the preview to share changes before saving them. **Share saved recipe** sends the original. Share a link or QR code to send the recipe to another device. The recipient can preview the ingredients before loading or saving the recipe. Links include the recipe name, quantities and room temperature. Notes, timers and bake history stay on your device.

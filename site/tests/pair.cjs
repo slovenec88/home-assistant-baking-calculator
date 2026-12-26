@@ -29,7 +29,7 @@ test("same-name copies keep their own temperature and selection",async t=>{
   });
   assert.equal(await p.locator("#dlist li.current").count(),1);
   await p.click("#view-recipe");
-  assert.equal(await p.textContent("#room-temp"),"19 °C");
+  assert.equal(await p.textContent("#room-temp b"),"19 °C");
   await p.click(".leave");
   await p.waitForSelector("#timersheet",{state:"hidden"});
   await p.click("#timers");
@@ -74,11 +74,9 @@ test("a second tab changing the bake cannot detach the temperature picker",async
   await other.goto(base);
   await other.click("#timers");
   await other.click(".batch-resume");
-  await other.click("#room-temp");
-  await other.click('#choice-list button:text-is("25 °C")');
-  await p.waitForFunction(()=>document.querySelector("#room-temp").textContent==="25 °C",null,{timeout:1500});
-  await p.click("#room-temp");
-  await p.click('#choice-list button:text-is("18 °C")');
+  for(let i=0;i<3;i++)await other.press("#room-temp","ArrowRight");
+  await p.waitForFunction(()=>document.querySelector("#room-temp b").textContent==="25 °C",null,{timeout:1500});
+  for(let i=0;i<7;i++)await p.press("#room-temp","ArrowLeft");
   assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem("bake:guided:v1"))[0].model.room),18);
 });
 

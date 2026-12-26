@@ -429,7 +429,7 @@ Dough.recipes = (() => {
 
 /* Bake: language, theme and version. Settings live in this browser only. */
 window.BK = (() => {
-  const VERSION = "1.30.3";
+  const VERSION = "1.31.0";
   const SL = {
     "Loaves":"Število hlebcev", "One fewer loaf":"En hlebec manj", "One more loaf":"En hlebec več",
     "Portions":"Hlebci in pica", "Flour per loaf":"Moka na hlebec", "Pizza ball weight":"Teža hlebčka za pico", "Per loaf":"Na hlebec",
@@ -667,8 +667,7 @@ window.BK = (() => {
   picker.onclose=()=>{if(!picker.open)window.BakeAndroid?.pickerOpen?.(false)};
   choices.onkeydown=e=>{
     const i=[...choices.children].indexOf(document.activeElement);
-    const cols=choices.classList.contains("temperatures")?4:1;
-    const target={ArrowDown:i+cols,ArrowUp:i-cols,ArrowLeft:i-1,
+    const target={ArrowDown:i+1,ArrowUp:i-1,ArrowLeft:i-1,
       ArrowRight:i+1,Home:0,End:choices.childElementCount-1}[e.key];
     if(typeof target==="number"){e.preventDefault();choices.children[target]?.focus()}
   };
@@ -686,7 +685,6 @@ window.BK = (() => {
     button.onclick=()=>{
       $("#choice-title").textContent=title;
       grip.querySelector("button").setAttribute("aria-label",lang==="sl"?"Zapri":tr("Close"));
-      choices.classList.toggle("temperatures",id==="room-temp");
       choices.replaceChildren();
       for(const [key,text] of options){
         const item=document.createElement("button");
@@ -711,19 +709,85 @@ window.BK = (() => {
     };
     return button;
   }
+  // The number previews while dragging. Only a completed gesture changes a recipe.
+  function ruler(slider,{title,min,max,step,spacing=12,key,format,preview,commit}){
+    slider.tabIndex=0;
+    slider.setAttribute("role","slider");
+    slider.setAttribute("aria-label",title);
+    slider.style.setProperty("--tick",spacing+"px");
+    let current,drag;
+    const clamp=n=>Math.max(Math.min(min,current),Math.min(Math.max(max,current),n));
+    function position(n){
+      slider.style.setProperty("--shift",-(n/step*spacing)+"px");
+    }
+    function display(n){
+      slider.setAttribute("aria-valuemin",Math.min(min,n));
+      slider.setAttribute("aria-valuemax",Math.max(max,n));
+      slider.setAttribute("aria-valuenow",n);
+      slider.setAttribute("aria-valuetext",format(n));
+      position(n);
+      preview(n);
+    }
+    function set(n){
+      current=n;
+      display(n);
+    }
+    slider.onpointerdown=e=>{
+      if(!e.isPrimary || e.button!==0)return;
+      if(document.activeElement?.matches("input"))document.activeElement.blur();
+      slider.setPointerCapture(e.pointerId);
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,value:current,moved:false};
+    };
+    slider.onpointermove=e=>{
+      if(!drag || drag.id!==e.pointerId)return;
+      const dx=e.clientX-drag.x;
+      if(!drag.moved && (Math.abs(dx)<8 || Math.abs(dx)<Math.abs(e.clientY-drag.y)))return;
+      drag.moved=true;
+      const raw=dx/spacing;
+      const next=clamp(current+Math.round(raw)*step);
+      if(next!==drag.value){
+        drag.value=next;
+        display(next);
+        tick(key,next);
+      }
+      position(clamp(current+raw*step));
+    };
+    slider.onpointerup=slider.onpointercancel=slider.onlostpointercapture=e=>{
+      if(!drag || drag.id!==e.pointerId)return;
+      const value=drag.value;
+      drag=null;
+      if(e.type==="pointerup" && value!==current){set(value);commit(value)}
+      else display(current);
+    };
+    slider.onkeydown=e=>{
+      const target={ArrowRight:current+step,ArrowUp:current+step,ArrowLeft:current-step,
+        ArrowDown:current-step,PageUp:current+10*step,PageDown:current-10*step,Home:min,End:max}[e.key];
+      if(typeof target!=="number")return;
+      e.preventDefault();
+      const next=clamp(target);
+      if(next!==current){set(next);commit(next);tick(key,next)}
+    };
+    return set;
+  }
   function roomChoice(model,update){
     const title=lang==="sl"?"Sobna temperatura":tr("Room temperature");
-    const values=new Map();
-    for(let i=15;i<=30;i++)values.set(temp(i),i);
-    if(prefs.degrees==="F")for(let f=59;f<=86;f++){
-      const c=(f-32)/1.8;
-      if(!values.has(temp(c)))values.set(temp(c),c);
-    }
-    if(model.room!=null)values.set(temp(model.room),model.room);
-    const options=[...values].sort((a,b)=>a[1]-b[1]).map(([label,c])=>[c,label]);
-    const row=document.createElement("div");
+    const fahrenheit=prefs.degrees==="F";
+    const row=document.createElement("div"),value=document.createElement("b");
     row.className="recipe-room";
-    row.append(title,choice("room-temp",title,options,model.room,c=>{model.room=c;update()}));
+    row.id="room-temp";
+    row.append(title,value);
+    const format=n=>n+(fahrenheit?" °F":" °C");
+    const set=ruler(row,{
+      title,min:fahrenheit?59:15,max:fahrenheit?86:30,step:1,spacing:16,key:"temperature",format,
+      preview:n=>value.textContent=format(n),
+      commit:n=>{
+        // Keep whole Celsius equivalents exact when switching between units.
+        const c=fahrenheit?(n-32)/1.8:n;
+        model.room=temp(Math.round(c))===format(n)?Math.round(c):c;
+        update();
+      }
+    });
+    set(Math.round(fahrenheit?model.room*1.8+32:model.room));
     return row;
   }
   function portionSetting(bread) {
@@ -741,26 +805,16 @@ window.BK = (() => {
     number.onfocus=()=>number.select();
     unitText.textContent=prefs.mass;
     head.append(title,number,unitText);
-    const min=bread?250:180, max=bread?750:400, step=5, spacing=12;
     slider.className="scale";
-    slider.tabIndex=0;
-    slider.setAttribute("role","slider");
-    slider.setAttribute("aria-label",title);
     presets.className="portion-presets";
-    function position(grams){
-      slider.style.backgroundPosition="calc(50% - "+(grams/step*spacing)+"px) bottom";
-    }
-    function display(grams){
-      number.value=loc(weight(grams));
-      // A typed custom weight may be outside the usual drag range.
-      slider.setAttribute("aria-valuemin",Math.min(min,grams));
-      slider.setAttribute("aria-valuemax",Math.max(max,grams));
-      slider.setAttribute("aria-valuenow",grams);
-      slider.setAttribute("aria-valuetext",g(grams));
-      position(grams);
-      for(const [i,button] of Array.from(presets.children).entries())
-        button.setAttribute("aria-pressed",String(choices[i]===grams));
-    }
+    const display=ruler(slider,{
+      title,min:bread?250:180,max:bread?750:400,step:5,key:"flour",format:g,commit,
+      preview:grams=>{
+        number.value=loc(weight(grams));
+        for(const [i,button] of Array.from(presets.children).entries())
+          button.setAttribute("aria-pressed",String(choices[i]===grams));
+      }
+    });
     function commit(grams){
       if(!Number.isFinite(grams) || grams<(bread?100:50) || grams>1500)grams=current;
       display(grams);
@@ -781,44 +835,6 @@ window.BK = (() => {
     number.onkeydown=e=>{
       if(e.key==="Escape")display(current);
       if(e.key==="Enter" || e.key==="Escape")number.blur();
-    };
-    const clamp=g=>Math.max(Math.min(min,current),Math.min(Math.max(max,current),g));
-    let drag;
-    slider.onpointerdown=e=>{
-      if(!e.isPrimary || e.button!==0)return;
-      number.blur();
-      slider.setPointerCapture(e.pointerId);
-      drag={id:e.pointerId,x:e.clientX,y:e.clientY,value:current,moved:false};
-    };
-    slider.onpointermove=e=>{
-      if(!drag || drag.id!==e.pointerId)return;
-      const dx=e.clientX-drag.x;
-      if(!drag.moved && (Math.abs(dx)<8 || Math.abs(dx)<Math.abs(e.clientY-drag.y)))return;
-      drag.moved=true;
-      const raw=dx/spacing;
-      const next=clamp(current+Math.round(raw)*step);
-      if(next!==drag.value){
-        drag.value=next;
-        display(next);
-        tick("flour",next);
-      }
-      // Move the ruler continuously between ticks, save only on release.
-      position(clamp(current+raw*step));
-    };
-    slider.onpointerup=slider.onpointercancel=slider.onlostpointercapture=e=>{
-      if(!drag || drag.id!==e.pointerId)return;
-      const value=drag.value;
-      drag=null;
-      if(e.type==="pointerup")commit(value);
-      else display(current);
-    };
-    slider.onkeydown=e=>{
-      const target={ArrowRight:current+step,ArrowUp:current+step,ArrowLeft:current-step,
-        ArrowDown:current-step,PageUp:current+50,PageDown:current-50,Home:min,End:max}[e.key];
-      if(typeof target!=="number")return;
-      e.preventDefault();
-      const next=clamp(target);
-      if(next!==current){commit(next);tick("flour",next)}
     };
     for(const grams of choices){
       const button=document.createElement("button");
@@ -937,7 +953,7 @@ window.BK = (() => {
   function setTheme(v) { prefs.theme = v; save(); applyTheme(); }
   /* ---- clicks: a short mechanical tick for every step of a wheel, a heavier one on the round numbers ---- */
   let ac = null, last = 0, iosSwitch = null;   // ac: null = not made yet, false = not available
-  const MAJOR = { flour: 100, hydration: 5, pizzaHydration: 5, starterPct: 1, balls: 4, yeastPct: 0.2 };
+  const MAJOR = { temperature: 5, flour: 100, hydration: 5, pizzaHydration: 5, starterPct: 1, balls: 4, yeastPct: 0.2 };
   let master = null, lastBody = 0;
   // Real speakers (desktop, laptop) play the low body of the click as a thud. A phone speaker cannot, and there the body is what makes the click feel deep, so only a touch screen gets it.
   const deep = () => matchMedia("(pointer: coarse)").matches;
@@ -1469,9 +1485,13 @@ const BakePages = (() => {
 // A vertical gesture belongs to the page, including when it starts on a button.
 // Touch browsers can suppress the first synthesized click after a swipe.
 // Only accept a fresh, stationary tap that starts and ends on the same button.
-for(const button of document.querySelectorAll("#remove-item button")){
+function bindStationaryTap(button){
   let start;
   button.addEventListener("touchstart",e=>{start=e.touches.length===1?e.touches[0]:null},{passive:true});
+  button.addEventListener("touchmove",e=>{
+    const point=e.touches[0];
+    if(start && (e.touches.length!==1 || Math.hypot(point.clientX-start.clientX,point.clientY-start.clientY)>=10))start=null;
+  },{passive:true});
   button.addEventListener("touchcancel",()=>{start=null});
   button.addEventListener("touchend",e=>{
     const from=start,to=e.changedTouches[0];
@@ -1482,6 +1502,7 @@ for(const button of document.querySelectorAll("#remove-item button")){
        document.elementFromPoint(to.clientX,to.clientY)===button)button.click();
   },{passive:false});
 }
+document.querySelectorAll("#remove-item button").forEach(bindStationaryTap);
 function removable(row,name,guided,remove) {
   const title=BK.tr(guided?"Discard guided bake":"Delete recipe?");
   row.classList.add("removable");
@@ -1762,6 +1783,8 @@ function removable(row,name,guided,remove) {
     const status=btn("",()=>{dismiss();BakePages.go("timer-page")},{class:"quiet walk-status"});
     const next=btn(last?l("Zaključi peko","Finish bake"):l("Naprej","Next")+" · "+steps[index].short,()=>last?endWalk():walkStep(index+1),{class:"primary"});
     const back=btn(index?l("Nazaj","Back"):l("Zapri","Close"),()=>index?walkStep(index-1):dismiss());
+    bindStationaryTap(next);
+    bindStationaryTap(back);
     nav.append(status,line(back,next));
     const reset=btn(l("Opusti vodeno peko","Discard guided bake"),()=>{
       const note=H("p",{text:l("Izbrišem napredek? Časovniki ostanejo vključeni.","Discard progress? Timers will keep running.")});
@@ -1916,6 +1939,7 @@ function removable(row,name,guided,remove) {
       $("#timer-page").scrollTop=0;
       openWalk(bake);
     },{class:"primary",id:"guided"});
+    bindStationaryTap(beginBake);
     const body=H("div",{class:"walk-body"},identity,temperature,H("h3",{text:l("Sestavine","Ingredients")}),
       ingredients(preview,()=>{}),H("h3",{text:l("Postopek","Method")}),method);
     sheet.classList.add("walk","recipe-view");
@@ -2113,7 +2137,7 @@ function removable(row,name,guided,remove) {
     const go=btn("",()=>create(id,minutes*60000,fold?rounds:1),{class:"primary"});
     card.updateFinish=()=>{ if (card.isConnected) refresh(); };
     function refresh() {
-      scale.style.backgroundPosition="calc(50% - "+(minutes/unit*12)+"px) bottom";
+      scale.style.setProperty("--shift",-(minutes/unit*12)+"px");
       scale.setAttribute("aria-valuenow",minutes);
       scale.setAttribute("aria-valuetext",dur(minutes*60000));
       go.disabled=minutes<1 || minutes>4320;
@@ -2155,8 +2179,16 @@ function removable(row,name,guided,remove) {
     card.append(picks,H("div",{class:"digits"},hours,"h",mins,"min"),scale);
     if (fold) {
       const qty=H("b");
-      const change=by=>{rounds=Math.max(1,Math.min(6,rounds+by));qty.textContent=rounds;refresh()};
-      const control=line(l("Serije pregibov","Sets of folds"),line(btn("−",()=>change(-1)),qty,btn("+",()=>change(1))));
+      const fewer=btn("−",()=>change(-1)),more=btn("+",()=>change(1));
+      function change(by){
+        rounds=Math.max(1,Math.min(6,rounds+by));
+        fewer.disabled=rounds===1;
+        more.disabled=rounds===6;
+        qty.textContent=rounds;
+        if(by)BK.tick("balls",rounds);
+        refresh();
+      }
+      const control=line(l("Serije pregibov","Sets of folds"),line(fewer,qty,more));
       control.classList.add("quantity"); card.append(control); change(0);
     }
     fill();
@@ -2438,7 +2470,7 @@ function removable(row,name,guided,remove) {
   }
   function grab(e,point) {
     const header=e.target.closest(".sheet-head");
-    if (closing || e.target.closest("input,.scale") || (!header && sheet.scrollTop>0) ||
+    if (closing || e.target.closest("input,[role=slider]") || (!header && sheet.scrollTop>0) ||
         point.clientY<sheet.getBoundingClientRect().top) return;
     drag={x:point.clientX,y:point.clientY,last:0,time:e.timeStamp,speed:0,active:false};
   }

@@ -411,11 +411,17 @@ main.page { min-height:0; padding-bottom:10px!important }
 #running .empty {background:var(--panel);padding:24px 12px;text-align:center;border-radius:20px;margin-bottom:12px}
 #running .empty svg {width:40px;height:40px;color:var(--crust)}
 #running .empty p {margin-bottom:0}
-#timersheet .scale,.portion-setting .scale { height:42px; margin:0 0 12px; position:relative; touch-action:none; cursor:ew-resize; user-select:none;
- background:repeating-linear-gradient(90deg,var(--mid) 0 1px,transparent 1px 12px) center bottom / 120px 14px repeat-x,
- repeating-linear-gradient(90deg,var(--mid) 0 1px,transparent 1px 60px) center bottom / 120px 26px repeat-x;
- mask-image:linear-gradient(90deg,transparent,#000 15% 85%,transparent) }
-#timersheet .scale::after,.portion-setting .scale::after { content:""; position:absolute; bottom:0; left:50%; width:3px; height:34px; background:var(--accent);border-radius:3px }
+#timersheet .scale,.portion-setting .scale,.recipe-room {position:relative;touch-action:pan-y;cursor:ew-resize;user-select:none;--tick:12px}
+#timersheet .scale,.portion-setting .scale {height:44px;margin:0 0 12px}
+.scale::before,.recipe-room::before {content:"";position:absolute;inset:auto 0 0;height:var(--marks,26px);
+ background:linear-gradient(90deg,var(--mid) 1px,transparent 1px) left bottom / var(--tick) 54% repeat-x,
+ linear-gradient(90deg,var(--mid) 1.5px,transparent 1.5px) left bottom / calc(5 * var(--tick)) 100% repeat-x;
+ background-position:calc(50% + var(--tick) * .5 + var(--shift,0px)) bottom,calc(50% + var(--tick) * 2.5 + var(--shift,0px)) bottom;
+ mask-image:linear-gradient(90deg,transparent,#000 15% 85%,transparent)}
+.scale::after,.recipe-room::after {content:"";position:absolute;bottom:0;left:calc(50% - 1px);width:3px;height:var(--marker,34px);background:var(--accent);border-radius:3px}
+#timersheet .quantity .line {border-radius:24px;background:var(--bg);gap:0}
+#timersheet .quantity button {border-radius:50%;font-size:21px;padding:0}
+#timersheet .quantity button:enabled:active {background:var(--dough);color:var(--on-dough)}
 #timersheet .digits {margin:4px 0 0}
 #timersheet .dough-context b {display:block;font-size:18px;color:var(--ink);overflow-wrap:anywhere;margin-bottom:4px}
 #timersheet .dough-context {font-size:13px;line-height:1.35}
@@ -618,8 +624,8 @@ main.page {padding-top:2px!important}
 .portion-setting label {display:flex;align-items:center;gap:4px;font-weight:550}
 .portion-setting label span {color:var(--subtle);font-size:14px}
 .portion-setting label input {width:5ch;min-width:5ch;margin-left:auto;text-align:right;font-size:26px;letter-spacing:-.03em;font-weight:420;color:inherit;background:none;border:0;padding:4px 0}
-.portion-setting .scale {touch-action:pan-y;height:46px;margin:0 0 12px}
-.portion-setting .scale:focus-visible {outline:2px solid var(--crust);outline-offset:2px}
+.portion-setting .scale {height:46px}
+[role=slider]:focus-visible {outline:2px solid var(--crust);outline-offset:2px}
 .portion-presets {display:flex;gap:8px}
 .portion-presets button {flex:1;min-height:38px;white-space:nowrap;border:1px solid var(--line);border-radius:24px;padding:0 4px;background:none;color:var(--subtle);font-size:14px}
 .portion-presets button[aria-pressed=true] {background:var(--ink);color:var(--bg);border-color:transparent}
@@ -722,14 +728,16 @@ main.page {padding-top:2px!important}
 #preferences:not([inert]) #settings section {animation:oven-in 290ms cubic-bezier(.2,.8,.2,1) backwards;animation-delay:var(--arrival)}
 @keyframes oven-in {from {transform:translateY(10px);opacity:.35}}
 
-#settings .choice-trigger,#timersheet .choice-trigger {
+#settings .choice-trigger {
   display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:44px;
   max-width:100%;padding:8px 14px;border:0;border-radius:14px;font:inherit;
   background:var(--bg);color:var(--ink);text-align:left;
 }
 .choice-trigger:after {content:"";flex:none;width:7px;height:7px;border:solid var(--subtle);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
-.recipe-room {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin:12px 0;
-  background:var(--panel);padding:7px 8px 7px 14px;border-radius:17px;font-size:14px;font-weight:600}
+.recipe-room {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0;
+  background:var(--panel);padding:7px 14px 28px;border-radius:17px;font-size:14px;font-weight:600;
+  --marks:17px;--marker:23px}
+.recipe-room b {font-weight:450;font-size:24px;letter-spacing:-.03em;white-space:nowrap;font-variant-numeric:tabular-nums}
 #choice-sheet {position:fixed;inset:auto 0 0;margin:auto;width:min(100%,480px);max-width:100%;max-height:88dvh;
   border:none;border-radius:28px 28px 0 0;padding:0 14px calc(14px + env(safe-area-inset-bottom,0px));
   color:var(--ink);background:var(--bg);overflow:hidden}
@@ -747,10 +755,6 @@ main.page {padding-top:2px!important}
 #choice-list button[aria-pressed=true] {background:var(--dough);color:var(--on-dough);font-weight:650}
 #choice-list button[aria-pressed=true]:after {content:"";width:7px;height:14px;border:solid currentColor;border-width:0 2.5px 2.5px 0;transform:translateY(-2px) rotate(45deg);margin-right:5px}
 #choice-sheet button:focus-visible {outline:2px solid currentColor;outline-offset:-4px}
-#choice-list.temperatures {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
-#choice-list.temperatures button {justify-content:center;padding:8px 2px;font-size:16px}
-#choice-list.temperatures button:after {display:none}
-#choice-list.temperatures button[aria-pressed=true] {box-shadow:inset 0 0 0 2px var(--crust)}
 </style>
 </head>
 <body>

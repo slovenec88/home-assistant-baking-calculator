@@ -49,7 +49,7 @@ test("bread portions, independent guided bake, pizza weights and shared recipes"
   await p.waitForTimeout(440);
   await p.evaluate(()=>Dough.set("flour",1300));
   await p.click("#sb");
-  await p.locator(".portion-setting input[type=range]").first().press("ArrowRight");
+  await p.locator(".portion-setting [role=slider]").first().press("ArrowRight");
   assert.equal(await p.inputValue("#loaf-flour"),"405");
   await p.fill("#loaf-flour","450");
   await p.press("#loaf-flour","Enter");
@@ -110,4 +110,43 @@ test("bread portions, independent guided bake, pizza weights and shared recipes"
   await p.tap(".loaf-parts button:first-child");
   await shot("divide-five");
   assert.deepEqual(errors,[]);
+});
+
+test("portion rulers track horizontal touch, ignore vertical scrolling and restore cancelled changes",async t=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
+  t.after(()=>browser.close());
+  const p=await browser.newPage({locale:"sl",viewport:{width:360,height:720},hasTouch:true,isMobile:true,serviceWorkers:"block"});
+  p.setDefaultTimeout(3500);
+  await p.goto("http://127.0.0.1:8000/");
+  await p.tap("#sb");
+  const touch=await p.context().newCDPSession(p);
+  const send=(type,...touchPoints)=>touch.send("Input.dispatchTouchEvent",{type,touchPoints});
+  const settings=p.locator("#preferences");
+  const rulers=p.locator(".portion-setting .scale");
+  async function swipe(i,dx,dy,cancel=false){
+    const ruler=rulers.nth(i);
+    await ruler.evaluate(el=>el.scrollIntoView({block:"center"}));
+    const box=await ruler.boundingBox();
+    const x=box.x+box.width/2,y=box.y+box.height/2;
+    const before=await settings.evaluate(el=>el.scrollTop);
+    await send("touchStart",{x,y});
+    for(let n=1;n<=6;n++)await send("touchMove",{x:x+dx*n/6,y:y+dy*n/6});
+    await send(cancel?"touchCancel":"touchEnd");
+    return before;
+  }
+  await rulers.first().waitFor();
+  await p.waitForTimeout(500);
+  await swipe(0,60,0);
+  assert.equal(await p.inputValue("#loaf-flour"),"425");
+  const initial=await p.evaluate(()=>Dough.snapshot().pizza.ballWeight);
+  await swipe(1,-48,0);
+  assert.equal(await p.evaluate(()=>Dough.snapshot().pizza.ballWeight),initial-20);
+  await swipe(0,-72,0,true);
+  assert.equal(await p.inputValue("#loaf-flour"),"425");
+  const before=await swipe(0,3,-90);
+  assert(await settings.evaluate(el=>el.scrollTop)>before);
+  await p.reload();
+  await p.tap("#sb");
+  assert.equal(await p.inputValue("#loaf-flour"),"425");
+  assert.equal(await p.inputValue("#ball-weight"),String(initial-20));
 });

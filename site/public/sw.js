@@ -1,6 +1,6 @@
 // Install HTML and scripts as a single version. An open bake keeps its current
 // worker until the last tab closes, including when a new release is available.
-const CACHE = "bake-v29";
+const CACHE = "bake-v30";
 const SHELL = [
   "/", "/privacy/", "/app.js", "/languages.js", "/qr.js", "/recipes.js", "/method.js", "/method/fold.mp4", "/method/poke.mp4", "/method/stretch.mp4", "/manifest.webmanifest",
   "/fonts/atkinson-hyperlegible-next-latin.woff2", "/fonts/atkinson-hyperlegible-next-latin-ext.woff2",

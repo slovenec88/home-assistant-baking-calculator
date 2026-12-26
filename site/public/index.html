@@ -411,11 +411,11 @@ main.page { min-height:0; padding-bottom:10px!important }
 #running .empty {background:var(--panel);padding:24px 12px;text-align:center;border-radius:20px;margin-bottom:12px}
 #running .empty svg {width:40px;height:40px;color:var(--crust)}
 #running .empty p {margin-bottom:0}
-#timersheet .scale { height:42px; margin:0 0 12px; position:relative; touch-action:none; cursor:ew-resize; user-select:none;
+#timersheet .scale,.portion-setting .scale { height:42px; margin:0 0 12px; position:relative; touch-action:none; cursor:ew-resize; user-select:none;
  background:repeating-linear-gradient(90deg,var(--mid) 0 1px,transparent 1px 12px) center bottom / 120px 14px repeat-x,
  repeating-linear-gradient(90deg,var(--mid) 0 1px,transparent 1px 60px) center bottom / 120px 26px repeat-x;
  mask-image:linear-gradient(90deg,transparent,#000 15% 85%,transparent) }
-#timersheet .scale::after { content:""; position:absolute; bottom:0; left:50%; width:3px; height:34px; background:var(--accent);border-radius:3px }
+#timersheet .scale::after,.portion-setting .scale::after { content:""; position:absolute; bottom:0; left:50%; width:3px; height:34px; background:var(--accent);border-radius:3px }
 #timersheet .digits {margin:4px 0 0}
 #timersheet .dough-context b {display:block;font-size:18px;color:var(--ink);overflow-wrap:anywhere;margin-bottom:4px}
 #timersheet .dough-context {font-size:13px;line-height:1.35}
@@ -618,11 +618,8 @@ main.page {padding-top:2px!important}
 .portion-setting label {display:flex;align-items:center;gap:4px;font-weight:550}
 .portion-setting label span {color:var(--subtle);font-size:14px}
 .portion-setting label input {width:5ch;min-width:5ch;margin-left:auto;text-align:right;font-size:26px;letter-spacing:-.03em;font-weight:420;color:inherit;background:none;border:0;padding:4px 0}
-.portion-setting input[type=range] {display:block;width:100%;margin:1px 0 6px;height:40px;appearance:none;background:transparent;accent-color:var(--accent);touch-action:pan-y;cursor:pointer}
-.portion-setting input::-webkit-slider-runnable-track {background:linear-gradient(to right,var(--accent) var(--fill),var(--line) var(--fill));height:6px;border-radius:8px}
-.portion-setting input::-webkit-slider-thumb {appearance:none;background:var(--ink);width:12px;height:28px;border-radius:6px;margin-top:-11px;box-shadow:0 0 0 3px var(--panel)}
-.portion-setting input::-moz-range-track {height:6px;background:var(--line)}
-.portion-setting input::-moz-range-progress {background:var(--accent);height:6px}
+.portion-setting .scale {touch-action:pan-y;height:46px;margin:0 0 12px}
+.portion-setting .scale:focus-visible {outline:2px solid var(--crust);outline-offset:2px}
 .portion-presets {display:flex;gap:8px}
 .portion-presets button {flex:1;min-height:38px;white-space:nowrap;border:1px solid var(--line);border-radius:24px;padding:0 4px;background:none;color:var(--subtle);font-size:14px}
 .portion-presets button[aria-pressed=true] {background:var(--ink);color:var(--bg);border-color:transparent}

@@ -429,7 +429,7 @@ Dough.recipes = (() => {
 
 /* Bake: language, theme and version. Settings live in this browser only. */
 window.BK = (() => {
-  const VERSION = "1.30.2";
+  const VERSION = "1.30.3";
   const SL = {
     "Loaves":"Število hlebcev", "One fewer loaf":"En hlebec manj", "One more loaf":"En hlebec več",
     "Portions":"Hlebci in pica", "Flour per loaf":"Moka na hlebec", "Pizza ball weight":"Teža hlebčka za pico", "Per loaf":"Na hlebec",
@@ -729,7 +729,7 @@ window.BK = (() => {
   function portionSetting(bread) {
     const row=document.createElement("div"), head=document.createElement("label");
     const number=document.createElement("input"), unitText=document.createElement("span");
-    const slider=document.createElement("input"), presets=document.createElement("div");
+    const slider=document.createElement("div"), presets=document.createElement("div");
     const title=tr(bread?"Flour per loaf":"Pizza ball weight");
     const choices=bread?[350,400,500]:[250,280,300];
     let current=bread?prefs.loafFlour:Dough.snapshot().pizza.ballWeight;
@@ -741,18 +741,23 @@ window.BK = (() => {
     number.onfocus=()=>number.select();
     unitText.textContent=prefs.mass;
     head.append(title,number,unitText);
-    slider.type="range";
-    slider.min=bread?250:180;
-    slider.max=bread?750:400;
-    slider.step=5;
+    const min=bread?250:180, max=bread?750:400, step=5, spacing=12;
+    slider.className="scale";
+    slider.tabIndex=0;
+    slider.setAttribute("role","slider");
     slider.setAttribute("aria-label",title);
     presets.className="portion-presets";
+    function position(grams){
+      slider.style.backgroundPosition="calc(50% - "+(grams/step*spacing)+"px) bottom";
+    }
     function display(grams){
       number.value=loc(weight(grams));
-      slider.value=grams;
+      // A typed custom weight may be outside the usual drag range.
+      slider.setAttribute("aria-valuemin",Math.min(min,grams));
+      slider.setAttribute("aria-valuemax",Math.max(max,grams));
+      slider.setAttribute("aria-valuenow",grams);
       slider.setAttribute("aria-valuetext",g(grams));
-      const position=(slider.value-slider.min)/(slider.max-slider.min);
-      slider.style.setProperty("--fill",100*position+"%");
+      position(grams);
       for(const [i,button] of Array.from(presets.children).entries())
         button.setAttribute("aria-pressed",String(choices[i]===grams));
     }
@@ -777,8 +782,44 @@ window.BK = (() => {
       if(e.key==="Escape")display(current);
       if(e.key==="Enter" || e.key==="Escape")number.blur();
     };
-    slider.oninput=()=>{display(+slider.value);tick("flour",+slider.value)};
-    slider.onchange=()=>commit(+slider.value);
+    const clamp=g=>Math.max(Math.min(min,current),Math.min(Math.max(max,current),g));
+    let drag;
+    slider.onpointerdown=e=>{
+      if(!e.isPrimary || e.button!==0)return;
+      number.blur();
+      slider.setPointerCapture(e.pointerId);
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,value:current,moved:false};
+    };
+    slider.onpointermove=e=>{
+      if(!drag || drag.id!==e.pointerId)return;
+      const dx=e.clientX-drag.x;
+      if(!drag.moved && (Math.abs(dx)<8 || Math.abs(dx)<Math.abs(e.clientY-drag.y)))return;
+      drag.moved=true;
+      const raw=dx/spacing;
+      const next=clamp(current+Math.round(raw)*step);
+      if(next!==drag.value){
+        drag.value=next;
+        display(next);
+        tick("flour",next);
+      }
+      // Move the ruler continuously between ticks, save only on release.
+      position(clamp(current+raw*step));
+    };
+    slider.onpointerup=slider.onpointercancel=slider.onlostpointercapture=e=>{
+      if(!drag || drag.id!==e.pointerId)return;
+      const value=drag.value;
+      drag=null;
+      if(e.type==="pointerup")commit(value);
+      else display(current);
+    };
+    slider.onkeydown=e=>{
+      const target={ArrowRight:current+step,ArrowUp:current+step,ArrowLeft:current-step,
+        ArrowDown:current-step,PageUp:current+50,PageDown:current-50,Home:min,End:max}[e.key];
+      if(typeof target!=="number")return;
+      e.preventDefault();
+      const next=clamp(target);
+      if(next!==current){commit(next);tick("flour",next)}
+    };
     for(const grams of choices){
       const button=document.createElement("button");
       button.type="button";

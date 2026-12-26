@@ -21,9 +21,17 @@ public final class RingService extends Service {
     private AlarmStore store;
     private static final String QUIET = "bake.quiet";
 
+    // Extras are not part of PendingIntent identity. Keep an old notification
+    // bound to its own timer, even if a later bake reuses the same timer id.
+    private static Intent target(Intent intent, AlarmStore store, String id) {
+        long end = store.end(id);
+        return intent.setData(new Uri.Builder().scheme("bake").authority("timer")
+                .appendPath(id).appendPath(Long.toString(end)).build())
+            .putExtra("id",id).putExtra("end",end);
+    }
+
     static Intent quiet(Context ctx, AlarmStore store, String id) {
-        return new Intent(ctx,RingService.class).setAction(QUIET)
-            .putExtra("id",id).putExtra("end",store.end(id));
+        return target(new Intent(ctx,RingService.class).setAction(QUIET),store,id);
     }
 
     @Override public IBinder onBind(Intent intent) { return null; }
@@ -35,15 +43,15 @@ public final class RingService extends Service {
         wake.setReferenceCounted(false);
     }
     static Intent action(Context ctx, AlarmStore store, String id, int minutes) {
-        return new Intent(ctx,RingService.class).setAction("timer."+id+"."+minutes)
-            .putExtra("id",id).putExtra("end",store.end(id)).putExtra("minutes",minutes);
+        return target(new Intent(ctx,RingService.class).setAction("timer."+id+"."+minutes),store,id)
+            .putExtra("minutes",minutes);
     }
     private Notification.Action button(String id, int minutes, String title) {
         return new Notification.Action.Builder((android.graphics.drawable.Icon)null,title,
             PendingIntent.getService(this,minutes,action(this,store,id,minutes),AlarmStore.FLAGS)).build();
     }
     private Notification notification(String id, int count) {
-        Intent screen = new Intent(this,MainActivity.class).setAction(Countdown.OPEN)
+        Intent screen = target(new Intent(this,MainActivity.class).setAction(Countdown.OPEN),store,id)
             .putExtra("timer",id).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent open = PendingIntent.getActivity(this,1,screen,AlarmStore.FLAGS);
         Notification.Builder n = new Notification.Builder(this,AlarmStore.CHANNEL)

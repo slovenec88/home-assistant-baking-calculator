@@ -397,14 +397,17 @@ Dough.recipes = (() => {
     return a.balls===b.balls && (a.ballWeight??Dough.PIZZA_BALL_WEIGHT)===(b.ballWeight??Dough.PIZZA_BALL_WEIGHT) && a.proof===b.proof && a.yeastType===b.yeastType &&
       (b.yeastType!=="instant" || a.instantYeastPct?.[b.proof]===b.instantYeastPct[b.proof]);
   }
-  function matchingNames() {
+  function matchingRecipes() {
     const current=Dough.snapshot();
     const recipes=read().filter(r=>r?.name && matches(r.snap,current));
     recipes.sort((a,b)=>Number(b.id===preferred)-Number(a.id===preferred));
-    return [...new Set(recipes.map(r=>r.name))];
+    return recipes;
+  }
+  function matchingNames() {
+    return [...new Set(matchingRecipes().map(r=>r.name))];
   }
   return {
-    list: read, matchingNames, matches,
+    list: read, matchingRecipes, matchingNames, matches,
     persistent: () => persistent,
     subscribe(fn) { listeners.add(fn); fn(read()); },
     save(name, snap) { const current = !snap; snap ||= Dough.snapshot(); const a = read(); const r = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: (name || "").trim().slice(0, 40) || "Recipe", at: Date.now(), snap }; a.unshift(r); write(a); if (current || matches(snap,Dough.snapshot())) prefer(r.id); notify(); return r; },
@@ -426,7 +429,7 @@ Dough.recipes = (() => {
 
 /* Bake: language, theme and version. Settings live in this browser only. */
 window.BK = (() => {
-  const VERSION = "1.30.1";
+  const VERSION = "1.30.2";
   const SL = {
     "Loaves":"Število hlebcev", "One fewer loaf":"En hlebec manj", "One more loaf":"En hlebec več",
     "Portions":"Hlebci in pica", "Flour per loaf":"Moka na hlebec", "Pizza ball weight":"Teža hlebčka za pico", "Per loaf":"Na hlebec",
@@ -1417,8 +1420,7 @@ const BakePages = (() => {
     return date.toLocaleString(BK.lang,{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
   }
   function savedRecipe(){
-    const name=Dough.recipes.matchingNames()[0];
-    return Dough.recipes.list().find(r=>r.name===name && Dough.recipes.matches(r.snap,snapshot()));
+    return Dough.recipes.matchingRecipes()[0];
   }
   return {go,type,describe,snapshot,stamp,savedRecipe};
 })();
@@ -1518,10 +1520,10 @@ function removable(row,name,guided,remove) {
   const recipeCount=n=>(BK.lang==="sl"?"Shranjeni recepti":BK.tr("Saved recipes"))+(n?" · "+n:"");
   let visibleRecipes=[];
   function markCurrent(){
-    const snap=Dough.snapshot(),matched=Dough.recipes.matchingNames()[0];
+    const matched=BakePages.savedRecipe();
     $("#dname").placeholder=matched?(BK.lang==="sl"?"Ime nove kopije":BK.tr("Name a copy")):BK.tr("Name this recipe");
     for(const {li,r} of visibleRecipes)
-      li.classList.toggle("current",r.name===matched && Dough.recipes.matches(r.snap,snap));
+      li.classList.toggle("current",r.id===matched?.id);
   }
   function draw(list) {
     visibleRecipes=[];
@@ -1532,7 +1534,7 @@ function removable(row,name,guided,remove) {
     list.forEach(r => {
       const li = document.createElement("li");
       visibleRecipes.push({li,r});
-      const t = document.createElement("div"); const b = document.createElement("b"); b.textContent = r.name; const s = document.createElement("span"); s.textContent = BakePages.describe(r.snap);
+      const t = document.createElement("div"); const b = document.createElement("b"); b.textContent = r.name; const s = document.createElement("span"); s.textContent = BakePages.describe(r.snap)+" · "+BK.temp(r.room??DEFAULT_ROOM_C);
       const when = r.at ? document.createElement("span") : null;
       if (when) {when.className="when";when.textContent=BK.tr("Saved")+" · "+BakePages.stamp(r.at)}
       t.append(b, s); if (when) t.append(when);
@@ -1614,7 +1616,7 @@ function removable(row,name,guided,remove) {
   const title = id => id==="test"?l("Preizkus alarma","Test alarm"):(sl()?phases[phase(id)]?.[0]:tr(phases[phase(id)]?.[1])) || tr("Timer");
   const phaseLabel = t => title(t.id)+(t.count>1?" "+t.round+"/"+t.count:"");
   const name = t => (t.batch?t.batch+" · ":"")+phaseLabel(t);
-  let draft="", expanded=null, matching=[], allSteps=false;
+  let draft="", expanded=null, matching=[], allSteps=false, timerRecipe=null, durationEdited=false;
   // Keep the bake independent of the live calculator, including its ingredients
   // and fermentation stages. Timer deadlines stay in the regular alarm store.
   const walkKey="bake:guided:v1";
@@ -1635,7 +1637,7 @@ function removable(row,name,guided,remove) {
     }
     saveWalks();
   }
-  const workingModel=()=>walk?walk.model:Dough.model();
+  const workingModel=()=>walk?walk.model:{...Dough.model(),room:timerRecipe?.room??DEFAULT_ROOM_C};
   const workingSnap=()=>walk?walk.snap:BakePages.snapshot();
   const walkName=w=>w.name||BakePages.type(w.snap);
   function newBakeId(){
@@ -1976,8 +1978,9 @@ function removable(row,name,guided,remove) {
   function begin(id) {
     openSheet();
     sheet.classList.remove("walk");
-    matching=walk?[walkName(walk)]:Dough.recipes.matchingNames();
-    draft=matching[0]||"";
+    matching=walk?[]:Dough.recipes.matchingRecipes();
+    timerRecipe=matching[0];
+    draft=timerRecipe?.name||"";
     allSteps=false;
     const steps=suggestedSteps();
     select(id || (steps[0]==="step:Chill"?"step:Chill":"step:Rest"));
@@ -1993,7 +1996,7 @@ function removable(row,name,guided,remove) {
     // Bake identity travels with the recipe through Android alarms, folds and reminders.
     const snapshot=workingSnap();
     const meta=walk?{bakeId:walk.id,bakeName:walkName(walk),startedAt:walk.startedAt}:
-      {recipeId:BakePages.savedRecipe()?.id};
+      {recipeId:timerRecipe?.id};
     start(key,total,count,1,batch,JSON.stringify({...snapshot,...meta}));
   }
   const formatTime = n => new Date(n).toLocaleTimeString(BK.lang,{hour:"2-digit",minute:"2-digit"});
@@ -2003,6 +2006,7 @@ function removable(row,name,guided,remove) {
   const ordered = () => list.slice().sort((a,b)=>priority(a)-priority(b)||a.end-b.end);
   let selected = null, minutes = 0, rounds = 3;
   function select(id) {
+    durationEdited=false;
     selected = id;
     const model=workingModel();
     const step=planSteps(model).find(s=>s.timer===id);
@@ -2051,13 +2055,20 @@ function removable(row,name,guided,remove) {
         const f=e.target;
         f.value=f.value.replace(/\D/g,"").slice(0,2);
         if (+f.value>max) f.value=max;
+        durationEdited=true;
         minutes=+hours.value*60 + +mins.value;
         refresh();
       },onblur:()=>fill()});
     const hours=field(l("Ure","Hours"),72), mins=field(l("Minute","Minutes"),59);
     const fold=id==="fold:Rest";
     const hint=H("p");
-    const estimate=workingModel().room==null?null:planSteps(workingModel()).find(s=>s.timer===id)?.estimate;
+    const suggested=()=>planSteps(workingModel()).find(s=>s.timer===id)?.estimate;
+    let estimate=suggested();
+    card.updateRecipe=()=>{
+      estimate=suggested();
+      if(!durationEdited && estimate!=null)minutes=estimate;
+      fill();
+    };
     const go=btn("",()=>create(id,minutes*60000,fold?rounds:1),{class:"primary"});
     card.updateFinish=()=>{ if (card.isConnected) refresh(); };
     function refresh() {
@@ -2078,13 +2089,13 @@ function removable(row,name,guided,remove) {
     function fill() {
       hours.value=p2(Math.floor(minutes/60)); mins.value=p2(minutes%60); refresh();
     }
-    for (const n of presets) picks.append(btn(n%60?n+" min":n/60+" h",()=>{minutes=n;fill()}));
+    for (const n of presets) picks.append(btn(n%60?n+" min":n/60+" h",()=>{durationEdited=true;minutes=n;fill()}));
     const scale=H("div",{class:"scale",role:"slider",tabindex:0,"aria-label":l("Trajanje","Duration"),"aria-valuemin":1,"aria-valuemax":4320});
     const unit=id==="step:Chill"?30:id==="step:Bake"?1:5;
     let drag;
     function adjust(value) {
       const next=Math.max(1,Math.min(4320,value));
-      if (next!==minutes) { minutes=next; fill(); BK.tick("duration",minutes); }
+      if (next!==minutes) { durationEdited=true;minutes=next; fill(); BK.tick("duration",minutes); }
     }
     scale.onpointerdown=e=>{
       if (!e.isPrimary || e.button!==0) return;
@@ -2248,12 +2259,26 @@ function removable(row,name,guided,remove) {
     sheet.append(context);
     if(!walk){
       const placeholder=l("Ime testa (neobvezno)","Batch name (optional)");
-      const input=H("input",{class:"batch",maxlength:40,placeholder,"aria-label":placeholder,value:draft,oninput:e=>draft=e.target.value});
+      function rename(name,recipe=matching.find(r=>r.name===name.trim())){
+        draft=name;
+        if(recipe!==timerRecipe){
+          timerRecipe=recipe;
+          sheet.querySelector(".edit").updateRecipe();
+        }
+      }
+      const input=H("input",{class:"batch",maxlength:40,placeholder,"aria-label":placeholder,value:draft,oninput:e=>rename(e.target.value)});
       sheet.append(input);
       const recent=H("div",{class:"recent"});
-      const names=new Set([...matching,...ordered().filter(t=>!recipeOf(t)?.bakeId && Dough.recipes.matches(recipeOf(t),snap)).map(t=>t.batch).filter(Boolean)]);
-      if (names.size>1 || !matching.length) for (const batch of names) {
-        recent.append(btn(batch,()=>{input.value=draft=batch}));
+      const names=new Set(matching.map(r=>r.name));
+      const extraNames=new Set(ordered().filter(t=>t.batch && !names.has(t.batch) &&
+        !recipeOf(t)?.bakeId && Dough.recipes.matches(recipeOf(t),snap)).map(t=>t.batch));
+      if(matching.length+extraNames.size>1 || !matching.length){
+        for(const recipe of matching){
+          const duplicate=matching.some(r=>r!==recipe && r.name===recipe.name);
+          const label=recipe.name+(duplicate?" · "+BK.temp(recipe.room??DEFAULT_ROOM_C):"");
+          recent.append(btn(label,()=>{input.value=recipe.name;rename(input.value,recipe)}));
+        }
+        for(const batch of extraNames)recent.append(btn(batch,()=>{input.value=batch;rename(batch)}));
       }
       if (recent.children.length) sheet.append(recent);
     }
@@ -2439,12 +2464,19 @@ function removable(row,name,guided,remove) {
     walks=readWalks();
     if(walk){
       const updated=walks.find(w=>w.id===walk.id);
-      if(!updated){walk=null;dismiss()}
+      if(!updated){$("#choice-sheet").close();walk=null;dismiss()}
       else {
-        const changed=walk.index!==updated.index || JSON.stringify(walk.checked)!==JSON.stringify(updated.checked);
-        Object.assign(walk,updated);
+        const roomChanged=walk.model.room!==updated.model.room;
+        const changed=roomChanged || walk.index!==updated.index || JSON.stringify(walk.checked)!==JSON.stringify(updated.checked);
+        // Keep the model captured by the picker attached even on unrelated storage events.
+        Object.assign(walk,{...updated,model:Object.assign(walk.model,updated.model)});
         walks[walks.indexOf(updated)]=walk;
-        if(changed && sheet.open && !selected && !closing)walkStep(walk.index,false);
+        if(changed && sheet.open && !closing){
+          if(!selected){
+            $("#choice-sheet").close();
+            walkStep(walk.index,false);
+          }else if(roomChanged)sheet.querySelector(".edit")?.updateRecipe();
+        }
       }
     }
     overview();

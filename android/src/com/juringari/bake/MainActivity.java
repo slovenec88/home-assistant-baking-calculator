@@ -134,7 +134,7 @@ public final class MainActivity extends Activity {
     private boolean picking;
     private Runnable removePickerBack;
     private void closePicker() {
-        web.evaluateJavascript("document.getElementById('choice-sheet').close()",null);
+        web.evaluateJavascript("window.closeBakePicker?.()",null);
     }
     private void setPicking(boolean open) {
         if (isDestroyed() || picking == open) return;

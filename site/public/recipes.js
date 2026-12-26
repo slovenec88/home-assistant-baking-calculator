@@ -19,7 +19,7 @@ const BakeRecipes = (() => {
   function validName(name) {
     return name.length<=40 && !/[<>\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069\ufeff]/.test(name);
   }
-  function encode(s,name) {
+  function encode(s,name,room) {
     const p = s[s.mode];
     const parts = s.mode === "pizza"
       ? ["p",p.balls,p.hydration,p.yeastType,p.proof,p.instantYeastPct[p.proof]]
@@ -28,6 +28,7 @@ const BakeRecipes = (() => {
     if(s.mode==="pizza" && p.ballWeight && p.ballWeight!==Dough.PIZZA_BALL_WEIGHT) parts.push("w"+p.ballWeight);
     if(s.mode!=="pizza" && p.loaves>1) parts.push("l"+p.loaves);
     if (!validName(name)) throw Error();
+    if(Number.isFinite(room) && room!==22)parts.push("t"+Number(room.toFixed(6)));
     return prefix + parts.join(",") + (name ? "&n="+encodeURIComponent(name) : "");
   }
   function decode(url) {
@@ -37,6 +38,11 @@ const BakeRecipes = (() => {
     const name = decodeURIComponent(title || "");
     if (!validName(name)) throw Error();
     const fields = data.split(",");
+    let room=22;
+    if(/^t\d{2}(\.\d{1,6})?$/.test(fields.at(-1))){
+      room=Number(fields.pop().slice(1));
+      if(room<15 || room>30)throw Error();
+    }
     const [kind,,,yeastType,proof] = fields;
     let loaves=1,ballWeight=Dough.PIZZA_BALL_WEIGHT;
     if(kind==="p" && fields.length===7 && /^w[1-9]\d{1,3}$/.test(fields[6])) {
@@ -63,7 +69,7 @@ const BakeRecipes = (() => {
       s[s.mode] = {loaves,flour:number(1,"flour"), hydration:number(2,"hydration")};
       if (kind==="s") s.sourdough.starterPct = number(3,"starterPct");
     } else throw Error();
-    return {s,name};
+    return {s,name,room};
   }
 
   function qr(url) {
@@ -102,9 +108,9 @@ const BakeRecipes = (() => {
     field.onclick = () => field.select();
     return field;
   }
-  function share(s,name="") {
+  function share(s,name="",room=22) {
     let url;
-    try { url = encode(s,name); }
+    try { url = encode(s,name,room); }
     catch { show(tr("Neveljavna povezava","Invalid link"),[],[]); return; }
     const field = linkField(url);
     field.hidden = true;
@@ -125,7 +131,7 @@ const BakeRecipes = (() => {
       try { await navigator.share({title:name || "Bake",url}); }
       catch (e) { if (e.name!=="AbortError") { field.hidden=false; field.select(); } }
     }));
-    const body = [el("p",BK.summary(s))];
+    const body = [el("p",BK.summary(s)+" · "+BK.temp(room))];
     if (typeof BakeQR !== "undefined") body.push(qr(url));
     show(name || tr("Deli recept","Share recipe"),[...body,field],actions);
   }
@@ -133,24 +139,24 @@ const BakeRecipes = (() => {
     let recipe;
     try { recipe = decode(url); }
     catch { show(tr("Neveljavna povezava","Invalid link"),[],[]); return; }
-    const {s,name} = recipe;
+    const {s,name,room} = recipe;
     const summary = BK.summary(s) + (s.mode==="pizza" && s.pizza.yeastType==="instant" && ["sl","en"].includes(BK.lang) ?
       " · "+BK.n(s.pizza.instantYeastPct[s.pizza.proof],2)+" % "+tr("kvasa","yeast") : "");
-    show(name || tr("Prejeti recept","Shared recipe"),[el("p",summary)],[
+    show(name || tr("Prejeti recept","Shared recipe"),[el("p",summary+" · "+BK.temp(room))],[
       button(tr("Uporabi","Use recipe"),()=>{
         Dough.restore(s);
         dialog.close();
-        document.querySelector("#drawer").dispatchEvent(new Event("recipe-applied"));
+        document.querySelector("#drawer").dispatchEvent(new CustomEvent("recipe-applied",{detail:recipe}));
       }),
       button(tr("Shrani","Save"),()=>{
-        Dough.recipes.save(name || BK.summary(s),s);
+        Dough.recipes.save(name || BK.summary(s),s,room);
         show(BK.tr(Dough.recipes.persistent()?"Saved":"Saved for this session"),[el("p",summary)],[]);
       })
     ]);
   }
   function draw() {
     document.querySelector("#recipe-actions").replaceChildren(
-      button(tr("Deli recept","Share recipe"),()=>share(Dough.snapshot(),document.querySelector("#dname").value.trim() || Dough.recipes.matchingNames()[0] || "")),
+      button(tr("Deli recept","Share recipe"),()=>share(Dough.snapshot(),document.querySelector("#dname").value.trim() || BakePages.savedRecipe()?.name || "",BakePages.savedRecipe()?.room)),
       button(tr("Uvozi povezavo","Import link"),()=>{
         const field = linkField("");
         show(tr("Uvozi recept","Import recipe"),[field],[button(tr("Predogled","Preview"),()=>preview(field.value.trim()))]);

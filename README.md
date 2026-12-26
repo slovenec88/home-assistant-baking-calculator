@@ -16,13 +16,15 @@ For example, six sourdough pizzas for tomorrow at 64% hydration need **976 g flo
 
 Select **View recipe** beside the ingredients to read the method. Choose **Start guided bake** to work through one step at a time. Starting a bake saves its recipe automatically. Check off ingredients as you weigh them. Short videos show how to fold dough, test a loaf with a fingertip and stretch a pizza.
 
-- **Adjust the timing.** Set the room temperature for an estimate of how long the dough will take to rise. You can change any timer or clear the temperature to return to the default times.
+- **Adjust the timing.** Set the room temperature for an estimate of how long the dough will take to rise. The default is 22 °C. Pick a serving time for an approximate start time, or set each timer yourself.
 - **Run timers together.** Start a four-hour rest and a 30-minute fold reminder for the same loaf. Confirm a fold when you finish it. The next interval starts then, while the rest timer keeps running.
 - **Switch batches.** Check tomorrow’s pizza quantities without losing your place in today’s loaf. Each batch in **Baking** has its own start time, progress and timers. Choose **Resume baking** to return to the original ingredients and step. Swipe the entry sideways and confirm to discard progress. Active timers keep running.
 
+Finished bakes appear in your local history with notes and time spent on each step. Bake measures wall time between step changes, including time away from the app. Unfinished recipe checklists stay in the current tab.
+
 ## Keep a recipe or send it to someone
 
-Open **Recipes**, give the dough a name and choose **Save**. Share a link or QR code to send the recipe to another device. The recipient can preview the ingredients before loading or saving the recipe. Your timers and other recipes stay on your device.
+Open **Recipes**, give the dough a name and choose **Save**. Share a link or QR code to send the recipe to another device. The recipient can preview the ingredients before loading or saving the recipe. Links include the recipe name, quantities and room temperature. Notes, timers and bake history stay on your device.
 
 Bake works without an account. Recipes, preferences and progress are stored locally. The browser, Android app and embedded dashboards can have separate storage. Use a recipe link to move a favourite between them.
 

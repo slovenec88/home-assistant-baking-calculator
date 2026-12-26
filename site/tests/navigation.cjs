@@ -123,11 +123,14 @@ test("pickers dismiss without changes and temperatures follow each bake independ
   await page.tap("#rail button:first-child");
   await page.tap("#view-recipe");
   const times=()=>page.locator(".guide .step-title small").allTextContents();
+  assert.equal(await page.textContent("#room-temp"),"22 °C");
   const base=await times();
   await page.locator(".weigh").first().tap();
   await page.tap("#room-temp");
   await page.waitForTimeout(300);
   if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+"/temperature.png"});
+  assert.equal(await page.locator("#choice-list button").count(),16);
+  assert.equal(await page.textContent("#choice-list [aria-pressed=true]"),"22 °C");
   await pick("26 °C");
   const warm=await times();
   assert.notDeepEqual(warm,base);
@@ -135,7 +138,7 @@ test("pickers dismiss without changes and temperatures follow each bake independ
   assert.equal(warm.at(-1),base.at(-1));
   assert.equal(await page.locator(".weigh").first().getAttribute("aria-pressed"),"true");
   await page.tap("#room-temp");
-  await pick("Brez prilagoditve");
+  await pick("22 °C");
   assert.deepEqual(await times(),base);
   await page.tap("#room-temp");
   await pick("19 °C");

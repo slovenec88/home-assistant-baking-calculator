@@ -426,7 +426,7 @@ Dough.recipes = (() => {
 
 /* Bake: language, theme and version. Settings live in this browser only. */
 window.BK = (() => {
-  const VERSION = "1.30.0";
+  const VERSION = "1.30.1";
   const SL = {
     "Loaves":"Število hlebcev", "One fewer loaf":"En hlebec manj", "One more loaf":"En hlebec več",
     "Portions":"Hlebci in pica", "Flour per loaf":"Moka na hlebec", "Pizza ball weight":"Teža hlebčka za pico", "Per loaf":"Na hlebec",
@@ -665,7 +665,7 @@ window.BK = (() => {
   choices.onkeydown=e=>{
     const i=[...choices.children].indexOf(document.activeElement);
     const cols=choices.classList.contains("temperatures")?4:1;
-    const target={ArrowDown:i===0?1:i+cols,ArrowUp:Math.max(0,i-cols),ArrowLeft:i-1,
+    const target={ArrowDown:i+cols,ArrowUp:i-cols,ArrowLeft:i-1,
       ArrowRight:i+1,Home:0,End:choices.childElementCount-1}[e.key];
     if(typeof target==="number"){e.preventDefault();choices.children[target]?.focus()}
   };
@@ -717,8 +717,7 @@ window.BK = (() => {
       if(!values.has(temp(c)))values.set(temp(c),c);
     }
     if(model.room!=null)values.set(temp(model.room),model.room);
-    const options=[[null,lang==="sl"?"Brez prilagoditve":tr("No adjustment")],
-      ...[...values].sort((a,b)=>a[1]-b[1]).map(([label,c])=>[c,label])];
+    const options=[...values].sort((a,b)=>a[1]-b[1]).map(([label,c])=>[c,label]);
     const row=document.createElement("div");
     row.className="recipe-room";
     row.append(title,choice("room-temp",title,options,model.room,c=>{model.room=c;update()}));
@@ -1011,8 +1010,9 @@ function stepIcon(name) {
 }
 // Q10 is a rough scheduling aid for room-temperature fermentation only.
 // Keep the recipe and every already scheduled alarm independent of the estimate.
+const DEFAULT_ROOM_C=22;
 function riseMinutes(base,room) {
-  return room==null?base:5*Math.round(base*Math.pow(2,(22-room)/10)/5);
+  return room==null?base:5*Math.round(base*Math.pow(2,(DEFAULT_ROOM_C-room)/10)/5);
 }
 function planSteps(model) {
   const sl=BK.lang==="sl",pizza=model.mode==="pizza";
@@ -1628,8 +1628,11 @@ function removable(row,name,guided,remove) {
   }
   walks=readWalks();
   // Preserve the estimate of bakes started before temperatures became per-recipe.
-  if(walks.some(w=>w.model.room===undefined)){
-    for(const w of walks)if(w.model.room===undefined)w.model.room=BK.legacyRoom??null;
+  if(walks.some(w=>w.model.room==null)){
+    for(const w of walks){
+      if(w.model.room===undefined)w.model.room=BK.legacyRoom;
+      w.model.room??=DEFAULT_ROOM_C;
+    }
     saveWalks();
   }
   const workingModel=()=>walk?walk.model:Dough.model();
@@ -1807,7 +1810,7 @@ function removable(row,name,guided,remove) {
     const source=saved?.snap||BakePages.snapshot();
     const snap={mode:source.mode,[source.mode]:source[source.mode]};
     const model=Dough.recipeModel(snap);
-    model.room=saved?.room??null;
+    model.room=saved?.room??DEFAULT_ROOM_C;
     const preview={snap,model,checked:[]};
     const suggested=saved?.name||BakePages.type(snap)+" · "+(model.pizza?
       model.pieces+" × "+BK.g(Dough.portion(model)):BK.g(model.parts[0].g));
@@ -1818,7 +1821,7 @@ function removable(row,name,guided,remove) {
     const note=H("small",{class:"saved-date",role:"status"});
     const saveButton=btn(tr("Save"),saveRecipe);
     function refresh(){
-      const same=saved?.name===recipeName() && (saved.room??null)===model.room;
+      const same=saved?.name===recipeName() && (saved.room??DEFAULT_ROOM_C)===model.room;
       saveButton.textContent=same?tr("Saved"):tr("Save");
       saveButton.disabled=same;
       note.textContent=same?(Dough.recipes.persistent()?BakePages.stamp(saved.at):tr("Saved for this session")):"";
@@ -1829,7 +1832,7 @@ function removable(row,name,guided,remove) {
         saved=Dough.recipes.list().find(r=>r.name===name && Dough.recipes.matches(r.snap,snap))||
           Dough.recipes.save(name,snap);
       }
-      if((saved.room??null)!==model.room){
+      if((saved.room??DEFAULT_ROOM_C)!==model.room){
         Dough.recipes.setRoom(saved.id,model.room);
         saved.room=model.room;
       }

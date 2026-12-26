@@ -752,9 +752,8 @@ main.page {padding-top:2px!important}
 #choice-sheet button:focus-visible {outline:2px solid currentColor;outline-offset:-4px}
 #choice-list.temperatures {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
 #choice-list.temperatures button {justify-content:center;padding:8px 2px;font-size:16px}
-#choice-list.temperatures button:first-child {grid-column:1/-1}
-#choice-list.temperatures button:not(:first-child):after {display:none}
-#choice-list.temperatures button:not(:first-child)[aria-pressed=true] {box-shadow:inset 0 0 0 2px var(--crust)}
+#choice-list.temperatures button:after {display:none}
+#choice-list.temperatures button[aria-pressed=true] {box-shadow:inset 0 0 0 2px var(--crust)}
 </style>
 </head>
 <body>

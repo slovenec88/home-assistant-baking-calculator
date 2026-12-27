@@ -65,7 +65,7 @@ test("missed targets stay visible and a custom cold proof changes the finish est
   await p.click("#view-recipe");
   await p.click(".planner summary");
   const early=await p.evaluate(()=>new Date(Date.now()+3600000-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16));
-  await p.fill(".planner input",early);
+  await require("./meal-picker.js")(p,early);
   await p.locator(".planner").evaluate(e=>e.scrollIntoView());
   await shot(p,"late44");
   await p.click("#guided");

@@ -325,7 +325,11 @@ window.BakeWords = {
     "Pizzas per batch": "Pizzen pro Durchgang",
     "Minutes between batches": "Minuten pro Durchgang",
     "Plan oven batches": "Mehrere Durchgänge",
-    "Last pizza ready": "Letzte Pizza fertig"
+    "Last pizza ready": "Letzte Pizza fertig",
+    "Choose date and time": "Datum und Uhrzeit wählen",
+    "Previous month": "Vorheriger Monat",
+    "Next month": "Nächster Monat",
+    "Choose a valid time.": "Wähle eine gültige Uhrzeit."
   },
   "es": {
     "Loaves": "Hogazas",
@@ -653,7 +657,11 @@ window.BakeWords = {
     "Pizzas per batch": "Pizzas por tanda",
     "Minutes between batches": "Minutos entre tandas",
     "Plan oven batches": "Hornear en tandas",
-    "Last pizza ready": "Última pizza lista"
+    "Last pizza ready": "Última pizza lista",
+    "Choose date and time": "Elegir fecha y hora",
+    "Previous month": "Mes anterior",
+    "Next month": "Mes siguiente",
+    "Choose a valid time.": "Elige una hora válida."
   },
   "fr": {
     "Loaves": "Pains",
@@ -981,7 +989,11 @@ window.BakeWords = {
     "Pizzas per batch": "Pizzas par fournée",
     "Minutes between batches": "Minutes entre fournées",
     "Plan oven batches": "Cuisson en plusieurs fournées",
-    "Last pizza ready": "Dernière pizza prête"
+    "Last pizza ready": "Dernière pizza prête",
+    "Choose date and time": "Choisir la date et l’heure",
+    "Previous month": "Mois précédent",
+    "Next month": "Mois suivant",
+    "Choose a valid time.": "Choisis une heure valide."
   },
   "it": {
     "Loaves": "Pagnotte",
@@ -1309,7 +1321,11 @@ window.BakeWords = {
     "Pizzas per batch": "Pizze per infornata",
     "Minutes between batches": "Minuti tra le infornate",
     "Plan oven batches": "Più infornate",
-    "Last pizza ready": "Ultima pizza pronta"
+    "Last pizza ready": "Ultima pizza pronta",
+    "Choose date and time": "Scegli data e ora",
+    "Previous month": "Mese precedente",
+    "Next month": "Mese successivo",
+    "Choose a valid time.": "Scegli un orario valido."
   },
   "pt": {
     "Loaves": "Pães",
@@ -1637,7 +1653,11 @@ window.BakeWords = {
     "Pizzas per batch": "Pizzas por fornada",
     "Minutes between batches": "Minutos entre fornadas",
     "Plan oven batches": "Planear fornadas",
-    "Last pizza ready": "Última pizza pronta"
+    "Last pizza ready": "Última pizza pronta",
+    "Choose date and time": "Escolher data e hora",
+    "Previous month": "Mês anterior",
+    "Next month": "Mês seguinte",
+    "Choose a valid time.": "Escolhe uma hora válida."
   },
   "sl": {
     "Total flour": "Skupaj moka",
@@ -1710,6 +1730,13 @@ window.BakeWords = {
     "Pizzas per batch": "Pic naenkrat",
     "Minutes between batches": "Minut med rundami",
     "Plan oven batches": "Peka v več rundah",
-    "Last pizza ready": "Zadnja pica bo pečena"
+    "Last pizza ready": "Zadnja pica bo pečena",
+    "Choose date and time": "Izberi datum in uro",
+    "Previous month": "Prejšnji mesec",
+    "Next month": "Naslednji mesec",
+    "Choose a valid time.": "Izberi veljavno uro.",
+    "Today": "Danes",
+    "Hours": "Ure",
+    "Minutes": "Minute"
   }
 };

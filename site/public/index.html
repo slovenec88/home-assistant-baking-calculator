@@ -902,6 +902,52 @@ main.page {padding-top:2px!important}
   :is(.batch-weight,#ball-editor button):is(:active,:focus-visible){transform:scale(.97)}
   @media(hover:hover){:is(.batch-weight,#ball-editor button):hover{transform:translateY(-1px)}}
 }
+.meal-target{display:grid;gap:6px;color:var(--subtle);font-size:14px}
+#timersheet .planner .meal-trigger{display:flex;align-items:center;text-align:left;gap:12px;padding:12px 14px;min-height:48px;color:var(--ink);background:var(--bg);border:0;border-radius:14px;font-size:16px;font-weight:550}
+.meal-trigger:before{content:"";flex:none;width:17px;height:16px;border:2px solid var(--crust);border-radius:5px;background:linear-gradient(transparent 4px,var(--crust) 4px 6px,transparent 6px)}
+.meal-trigger:after{content:"";margin-left:auto;width:6px;height:6px;border:solid var(--crust);border-width:0 2px 2px 0;transform:rotate(45deg);flex:none}
+#meal-picker{position:fixed;inset:auto 0 0;margin:auto;box-sizing:border-box;width:min(100%,440px);max-width:100%;max-height:calc(100dvh - env(safe-area-inset-top) - 6px);overflow:auto;overscroll-behavior:contain;border:0;border-radius:28px 28px 0 0;background:var(--bg);color:var(--ink);padding:18px clamp(10px,4vw,20px) calc(14px + env(safe-area-inset-bottom))}
+#meal-picker::backdrop{background:#100f0dac;backdrop-filter:blur(4px)}
+#meal-picker button,#meal-picker input{padding:0;border:none;color:inherit;background:none;font-size:16px;min-width:0;border-radius:14px}
+#meal-picker button{font-weight:550;min-height:42px}
+#meal-picker :is(button,input):focus-visible{outline:2px solid var(--crust);outline-offset:-3px}
+#meal-picker header,.meal-month,.meal-clock,.meal-unit,#meal-picker footer{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#meal-picker header{touch-action:pan-x;user-select:none}
+#meal-title{font-size:14px;color:var(--subtle)}
+#meal-picker strong{display:block;font-size:clamp(18px,5vw,22px);letter-spacing:-.03em}
+#meal-picker header button,#meal-picker .meal-clock>button{color:var(--crust);background:var(--panel);padding:0 12px}
+.meal-month{margin-top:12px;font-size:18px}
+.meal-month b:first-letter,.meal-week span:first-letter{text-transform:uppercase}
+#meal-picker .meal-month button{width:44px;font-size:28px;line-height:1}
+.meal-week,.meal-days{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.meal-week{color:var(--subtle);font-size:13px;font-weight:550;margin:8px 0 5px}
+.meal-days{grid-template-rows:repeat(6,clamp(38px,5.6dvh,48px));align-items:stretch}
+#meal-picker .meal-days button{min-height:0;border-radius:50%;width:100%;max-width:clamp(38px,5.6dvh,48px);justify-self:center}
+#meal-picker [aria-current=date]{box-shadow:inset 0 0 0 1.5px var(--crust);color:var(--crust)}
+#meal-picker [aria-pressed=true],#meal-picker .meal-apply{color:var(--on-accent);background:var(--accent);font-weight:700;box-shadow:none}
+.meal-clock{margin:12px 0 16px}
+.meal-unit{flex:1;min-width:0;background:var(--panel);border-radius:16px;gap:0}
+#meal-picker .meal-unit button{flex:1;height:54px;font-size:21px;color:var(--crust)}
+#meal-picker input{width:2em;font-size:26px;text-align:center;font-weight:600;letter-spacing:-.03em}
+#meal-picker [role=alert]{color:var(--crust);display:block;margin-bottom:12px}
+#meal-picker [hidden]{display:none}
+#meal-picker footer button{background:var(--panel);min-height:48px;flex:1}
+#meal-picker footer .meal-apply{background:var(--accent);flex:1.55}
+@media(max-height:620px){
+  #meal-picker{padding-block:10px calc(10px + env(safe-area-inset-bottom))}
+  .meal-month{margin-top:3px}.meal-clock{margin:7px 0 10px}
+}
+@media(max-width:360px){
+  #meal-picker input{font-size:22px;width:1.8em}
+  #meal-picker .meal-clock>button{padding:0 7px}
+}
+@media(min-width:640px) and (min-height:620px){#meal-picker{inset:0;border-radius:28px}}
+@media(prefers-reduced-motion:no-preference){
+  #meal-picker[open]{animation:pick-in 220ms cubic-bezier(.16,.85,.27,1)}
+  #meal-picker button,.meal-trigger{transition:transform 150ms cubic-bezier(.2,1.3,.4,1)}
+  #meal-picker button:active,.meal-trigger:active{transform:scale(.94)}
+  @media(hover:hover){#meal-picker button:hover,.meal-trigger:hover{transform:translateY(-1px)}}
+}
 </style>
 </head>
 <body>
@@ -968,6 +1014,7 @@ main.page {padding-top:2px!important}
     </div>
   </div>
 </main>
+<dialog id="meal-picker" aria-labelledby="meal-title"></dialog>
 <dialog id="ball-editor"></dialog>
 <dialog id="choice-sheet" aria-labelledby="choice-title">
   <header><h2 id="choice-title"></h2><button type="button"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M6 18 18 6"/></svg></button></header>

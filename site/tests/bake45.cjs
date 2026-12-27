@@ -56,7 +56,7 @@ test("dinner plan exports the first step, preserves target and offers an explici
   await pizza(p);
   await p.fill(".recipe-name","Private name");
   await p.click(".planner summary");
-  await p.fill(".planner input","2031-02-04T18:00");
+  await require("./meal-picker.js")(p,"2031-02-04T18:00");
   assert.match(await p.innerText(".planner time"),/12:25/);
   await p.click(".planner summary");
   await p.click("#guided");

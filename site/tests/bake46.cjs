@@ -37,7 +37,7 @@ test("future bakes survive Back and reload, then become active on starting",asyn
   const p=await setup(t);
   await p.click("#view-recipe");
   await p.click(".planner summary");
-  await p.fill(".planner input","2031-02-04T18:00");
+  await require("./meal-picker.js")(p,"2031-02-04T18:00");
   await p.click("#guided");
   await p.waitForSelector(".walk .weigh");
   await p.goBack();
@@ -101,7 +101,7 @@ test("oven capacity changes last pizza estimate while first stays fixed",async t
   await p.evaluate(()=>Dough.set("balls",2));
   await p.click("#view-recipe");
   await p.click(".planner summary");
-  await p.fill(".planner input","2031-02-04T18:00");
+  await require("./meal-picker.js")(p,"2031-02-04T18:00");
   await p.click(".pizza-window label");
   const result=()=>p.innerText(".pizza-window output");
   assert.match(await result(),/6:00.*6:10/s);
@@ -152,7 +152,7 @@ test("a missed plan keeps its target and offers no expired calendar action",asyn
   const p=await setup(t);
   await p.click("#view-recipe");
   await p.click(".planner summary");
-  await p.fill(".planner input","2020-02-04T18:00");
+  await require("./meal-picker.js")(p,"2020-02-04T18:00");
   await p.click("#guided");
   await close(p);
   assert.match(await p.innerText(".planned"),/Start time has passed.*Earliest from now/);

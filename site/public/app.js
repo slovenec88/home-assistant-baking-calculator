@@ -460,7 +460,7 @@ Dough.recipes = (() => {
 
 /* Bake: language, theme and version. Settings live in this browser only. */
 window.BK = (() => {
-  const VERSION = "1.35.0";
+  const VERSION = "1.36.0";
   const SL = {
     "Loaves":"Število hlebcev", "One fewer loaf":"En hlebec manj", "One more loaf":"En hlebec več",
     "Portions":"Hlebci in pica", "Flour per loaf":"Moka na hlebec", "Pizza ball weight":"Teža hlebčka za pico", "Per loaf":"Na hlebec",
@@ -2004,23 +2004,181 @@ function removable(row,name,guided,remove) {
     };
     return box;
   }
+  // Keep the draft in local wall time until Apply. Native datetime-local
+  // dialogs use the host language even when the app language changes.
+  function chooseMeal(title,initial,commit){
+    const dialog=$("#meal-picker"),lang=BK.lang;
+    const original=new Date(initial);
+    const noon=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate(),12);
+    let date=noon(original),preferredDay=date.getDate();
+    const twelve=new Intl.DateTimeFormat(lang,{hour:"numeric"}).resolvedOptions().hour12;
+    const selected=H("strong",{"aria-live":"polite"});
+    const heading=H("b",{"aria-live":"polite"});
+    const days=H("div",{class:"meal-days",role:"group"});
+    const weekdays=H("div",{class:"meal-week","aria-hidden":"true"});
+    const weekStart=lang==="en"?0:1;
+    const full=new Intl.DateTimeFormat(lang,{dateStyle:"full"});
+    for(let i=0;i<7;i++){
+      const label=new Date(2024,0,7+weekStart+i).toLocaleDateString(lang,{weekday:"short"});
+      weekdays.append(H("span",{text:label.replace(/\.$/,"")}));
+    }
+    const error=H("small",{role:"alert",hidden:true});
+    function pick(d,focus=false){
+      date=noon(d);preferredDay=date.getDate();
+      error.hidden=true;
+      draw(focus);
+    }
+    function browse(n,focus=false){
+      // Keep the intended day when browsing through shorter months.
+      const last=new Date(date.getFullYear(),date.getMonth()+n+1,0,12);
+      last.setDate(Math.min(preferredDay,last.getDate()));
+      date=last;
+      error.hidden=true;
+      draw(focus);
+    }
+    function draw(focus=false){
+      selected.textContent=date.toLocaleDateString(lang,{weekday:"short",day:"numeric",month:"short",year:"numeric"});
+      const year=date.getFullYear(),month=date.getMonth();
+      const start=new Date(year,month,1,12);
+      heading.textContent=start.toLocaleDateString(lang,{month:"long",year:"numeric"});
+      days.setAttribute("aria-label",heading.textContent);
+      const offset=(start.getDay()-weekStart+7)%7;
+      const count=new Date(year,month+1,0).getDate();
+      days.replaceChildren();
+      for(let n=1;n<=count;n++){
+        const d=new Date(year,month,n,12);
+        const chosen=+d===+date;
+        const day=btn(String(n),()=>pick(d,true),{"aria-label":full.format(d),"aria-pressed":String(chosen),
+          "data-date":localDate(+d).slice(0,10),tabindex:chosen?0:-1});
+        if(n===1)day.style.gridColumnStart=offset+1;
+        day.onkeydown=e=>{
+          const move={ArrowRight:1,ArrowLeft:-1,ArrowDown:7,ArrowUp:-7}[e.key];
+          if(move){
+            e.preventDefault();
+            pick(new Date(year,month,n+move,12),true);
+          }else if(e.key==="PageUp"||e.key==="PageDown"){
+            e.preventDefault();
+            browse((e.shiftKey?12:1)*(e.key==="PageUp"?-1:1),true);
+          }
+        };
+        days.append(day);
+      }
+      markToday();
+      if(focus)days.querySelector('[aria-pressed=true]').focus();
+    }
+    function markToday(){
+      days.querySelector("[aria-current]")?.removeAttribute("aria-current");
+      const key=localDate(Date.now()).slice(0,10);
+      days.querySelector('[data-date="'+key+'"]')?.setAttribute("aria-current","date");
+    }
+    const nav=H("div",{class:"meal-month"},btn("‹",()=>browse(-1),{"aria-label":tr("Previous month")}),
+      heading,btn("›",()=>browse(1),{"aria-label":tr("Next month")}));
+    let pm=original.getHours()>=12;
+    const period=btn(pm?"PM":"AM",()=>{pm=!pm;period.textContent=pm?"PM":"AM";error.hidden=true});
+    function adjust(label,value,min,max,step){
+      const field=H("input",{value:p2(value),inputmode:"numeric",maxlength:2,"aria-label":label,autocomplete:"off"});
+      field.onfocus=()=>field.select();
+      field.oninput=()=>{error.hidden=true};
+      const valid=()=>/^\d{1,2}$/.test(field.value) && +field.value>=min && +field.value<=max;
+      field.onblur=()=>{if(valid())field.value=p2(field.value)};
+      function change(delta){
+        if(!valid())field.value=p2(value);
+        shiftTime(delta*(max===59?1:60));
+      }
+      field.onkeydown=e=>{
+        if(e.key==="ArrowUp"||e.key==="ArrowDown"){
+          e.preventDefault();change(e.key==="ArrowUp"?step:-step);
+        }
+      };
+      const group=H("div",{class:"meal-unit"},btn("−",()=>change(-step),{"aria-label":label+" −"+step}),field,
+        btn("+",()=>change(step),{"aria-label":label+" +"+step}));
+      return {field,group,valid};
+    }
+    const hours=adjust(tr("Hours"),twelve?original.getHours()%12||12:original.getHours(),twelve?1:0,twelve?12:23,1);
+    const minutes=adjust(tr("Minutes"),original.getMinutes(),0,59,5);
+    const clock=H("div",{class:"meal-clock"},hours.group,H("b",{text:":"}),minutes.group);
+    if(twelve)clock.append(period);
+    const hour24=()=>twelve?+hours.field.value%12+(pm?12:0):+hours.field.value;
+    function shiftTime(delta){
+      if(!hours.valid()||!minutes.valid()){showError();return}
+      const total=hour24()*60+Number(minutes.field.value)+delta;
+      const days=Math.floor(total/1440);
+      if(days)pick(new Date(date.getFullYear(),date.getMonth(),date.getDate()+days,12));
+      const time=total-days*1440,h=Math.floor(time/60);
+      hours.field.value=p2(twelve?h%12||12:h);
+      minutes.field.value=p2(time%60);
+      pm=h>=12;
+      period.textContent=pm?"PM":"AM";
+      error.hidden=true;
+    }
+    function showError(){
+      error.textContent=tr("Choose a valid time.");error.hidden=false;
+      (hours.valid()&&!minutes.valid()?minutes:hours).field.focus();
+    }
+    function apply(){
+      const h=hour24(),m=+minutes.field.value;
+      const at=new Date(date);
+      at.setHours(h,m,0,0);
+      // A time skipped by the spring clock change must not silently roll forward.
+      if(!hours.valid()||!minutes.valid()||at.getHours()!==h||at.getMinutes()!==m){
+        showError();
+        return;
+      }
+      dialog.close();
+      commit(+date===+noon(original) && h===original.getHours() && m===original.getMinutes()?initial:+at);
+    }
+    clock.onkeydown=e=>{if(e.key==="Enter" && e.target.matches("input")){e.preventDefault();apply()}};
+    const head=H("header",{},H("div",{},H("span",{id:"meal-title",text:title}),selected),
+      btn(tr("Today"),()=>pick(new Date())));
+    let startY=null;
+    head.onpointerdown=e=>{
+      if(!e.isPrimary || e.button || e.target.closest("button"))return;
+      head.setPointerCapture(e.pointerId);
+      startY=e.clientY;
+    };
+    head.onpointermove=e=>{
+      if(startY!==null && e.isPrimary)dialog.style.translate="0 "+Math.max(0,e.clientY-startY)+"px";
+    };
+    head.onpointerup=e=>{
+      if(startY!==null && e.isPrimary && e.clientY-startY>60)dialog.close();
+    };
+    head.onlostpointercapture=()=>{startY=null;dialog.style.translate=""};
+    const actions=H("footer",{},btn(tr("Cancel"),()=>dialog.close()),btn(tr("Apply"),apply,{class:"meal-apply"}));
+    dialog.replaceChildren(head,nav,weekdays,days,clock,error,actions);
+    dialog.onclick=e=>{
+      if(e.target!==dialog)return;
+      const r=dialog.getBoundingClientRect();
+      if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)dialog.close();
+    };
+    draw();
+    dialog.showModal();
+    dialog.scrollTop=0;
+    let midnight;
+    function scheduleMidnight(){
+      const next=new Date();
+      next.setHours(24,0,0,0);
+      midnight=setTimeout(()=>{markToday();scheduleMidnight()},Math.max(1,next-Date.now()));
+    }
+    scheduleMidnight();
+    dialog.addEventListener("close",()=>clearTimeout(midnight),{once:true});
+  }
   function planner(bake,save){
     const box=H("details",{class:"planner"});
     const windowPlan=pizzaWindow(bake,()=>{box.recalculate();save()});
     const heading=H("summary"),list=H("ol"),note=H("small",{role:"status"});
-    const field=H("input",{type:"datetime-local","aria-label":tr(bake.model.pizza?"First pizza ready":"Serve at")});
+    const title=tr(bake.model.pizza?"First pizza ready":"Serve at");
+    const field=btn("",()=>chooseMeal(title,bake.target||forecast(bake,Date.now()).end,set),
+      {class:"meal-trigger","aria-haspopup":"dialog","aria-controls":"meal-picker"});
     function set(at){
       bake.target=Number.isFinite(at)?at:null;
       if(bake.index===0 && !Object.keys(bake.elapsed||{}).length){
         if(bake.target)bake.startedAt=null;
         else bake.startedAt??=Date.now();
       }
-      if(!bake.target)field.value="";
       box.recalculate();
       save();
     }
     const clear=btn(tr("Clear"),()=>set(null));
-    field.onchange=()=>set(new Date(field.value).getTime());
     const earliest=btn(tr("Use earliest time"),()=>set(forecast(bake,Date.now()).end));
     const slots=H("div",{class:"meal-slots"});
     for(const hour of [12,18,20]){
@@ -2046,7 +2204,9 @@ function removable(row,name,guided,remove) {
       if(late || (active && target))heading.append(H("small",{text:requested}));
       if(!active && bake.model.pizza && !target)heading.append(H("small",{text:eta}));
       box.classList.toggle("late",!!late);
-      if(document.activeElement!==field)field.value=target?localDate(target):"";
+      field.dataset.value=target?localDate(target):"";
+      field.textContent=target?new Date(target).toLocaleString(BK.lang,{dateStyle:"medium",timeStyle:"short"}):tr("Choose date and time");
+      field.setAttribute("aria-label",title+", "+field.textContent);
       for(const b of slots.children){
         const next=new Date(end);
         next.setHours(Number(b.dataset.hour),0,0,0);
@@ -2062,7 +2222,7 @@ function removable(row,name,guided,remove) {
         H("span",{text:r.title}),H("small",{text:dur(r.minutes*60000)}))));
     };
     box.ontoggle=()=>{if(box.open)box.recalculate()};
-    box.append(heading,H("label",{},tr(bake.model.pizza?"First pizza ready":"Serve at"),field),slots,note,line(earliest,clear));
+    box.append(heading,H("div",{class:"meal-target"},title,field),slots,note,line(earliest,clear));
     if(windowPlan)box.append(windowPlan);
     box.append(list,
       H("small",{text:tr("Estimates include mixing and shaping. Preheat during proof.")+" "+(bake.model.pizza?"":tr("Includes 1 h to cool."))}));
@@ -3298,7 +3458,7 @@ function removable(row,name,guided,remove) {
     walks=readWalks();
     if(walk){
       const updated=walks.find(w=>w.id===walk.id);
-      if(!updated){$("#finish-choice").close();$("#choice-sheet").close();walk=null;dismiss()}
+      if(!updated){$("#finish-choice").close();$("#choice-sheet").close();$("#meal-picker").close();walk=null;dismiss()}
       else {
         if(walk.index!==updated.index)$("#finish-choice").close();
         const roomChanged=walk.model.room!==updated.model.room;
@@ -3310,7 +3470,7 @@ function removable(row,name,guided,remove) {
         walks[walks.indexOf(updated)]=walk;
         if(changed && sheet.open && !closing){
           if(!selected){
-            $("#choice-sheet").close();
+            $("#choice-sheet").close();$("#meal-picker").close();
             walkStep(walk.index,false);
           }else if(roomChanged)sheet.querySelector(".edit")?.updateRecipe();
         }

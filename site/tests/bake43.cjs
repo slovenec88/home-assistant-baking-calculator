@@ -22,14 +22,14 @@ test("recipe draft survives reopening, replay reuses the saved recipe without pr
   await p.click(".weigh");
   await p.click(".planner summary");
   const target="2031-02-04T18:35";
-  await p.fill(".planner input",target);
+  await require("./meal-picker.js")(p,target);
   await p.click(".leave");
   await p.waitForSelector("#timersheet",{state:"hidden"});
   await p.click("#view-recipe");
   assert.equal(await p.inputValue(".recipe-name"),"Test loaf");
   assert.equal(await p.textContent("#room-temp b"),"23 °C");
   assert.equal(await p.getAttribute(".weigh","aria-pressed"),"true");
-  assert.equal(await p.inputValue(".planner input"),target);
+  assert.equal(await p.getAttribute(".meal-trigger","data-value"),target);
   await p.click("#guided");
   await p.click(".bake-notes summary");
   await p.fill(".bake-notes textarea","More water next time");

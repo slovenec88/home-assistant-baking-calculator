@@ -460,7 +460,7 @@ Dough.recipes = (() => {
 
 /* Bake: language, theme and version. Settings live in this browser only. */
 window.BK = (() => {
-  const VERSION = "1.36.0";
+  const VERSION = "1.37.0";
   const SL = {
     "Loaves":"Število hlebcev", "One fewer loaf":"En hlebec manj", "One more loaf":"En hlebec več",
     "Portions":"Hlebci in pica", "Flour per loaf":"Moka na hlebec", "Pizza ball weight":"Teža hlebčka za pico", "Per loaf":"Na hlebec",
@@ -1596,7 +1596,7 @@ function bindStationaryTap(button){
     if(!from || !to || from.identifier!==to.identifier || !e.cancelable)return;
     e.preventDefault();
     if(Math.hypot(to.clientX-from.clientX,to.clientY-from.clientY)<10 &&
-       document.elementFromPoint(to.clientX,to.clientY)===button)button.click();
+       button.contains(document.elementFromPoint(to.clientX,to.clientY)))button.click();
   },{passive:false});
 }
 document.querySelectorAll("#remove-item button").forEach(bindStationaryTap);
@@ -1939,19 +1939,30 @@ function removable(row,name,guided,remove) {
       box.update();
       if(!box.hidden && at>Date.now())addReminder(at,label);
     });
-    box.append(heading,detail,remind);
+    const early=H("strong",{class:"early-finish",hidden:true});
+    box.append(heading,detail,remind,early);
     box.update=()=>{
       const now=Date.now(),steps=planSteps(bake.model),step=steps[bake.index-1];
       const preheat=step?.timer==="step:Proof";
       if(!preheat && (step || !bake.target)){box.hidden=true;return}
-      const {rows,duration}=forecast(bake,now);
+      const {rows,duration,end}=forecast(bake,now);
       at=preheat?rows.find(r=>r.preheat).at:bake.target-duration;
       box.hidden=!preheat && at<=now;
       if(box.hidden)return;
       label=preheat?tr("Preheat"):steps[0].title;
-      heading.textContent=label+" · "+(at<=now?tr("Now"):when(at));
+      const today=new Date(at).toDateString()===new Date(now).toDateString();
+      heading.textContent=label+" · "+(at<=now?tr("Now"):today?formatTime(at):when(at));
       detail.textContent=preheat?oven(bake.model):tr("Serve at")+" · "+when(bake.target);
       remind.hidden=at<=now;
+      early.hidden=preheat || bake.index!==0 || end>=bake.target;
+      if(!early.hidden){
+        const finishDay=new Date(end).toDateString();
+        const sameDay=finishDay===new Date(now).toDateString() && finishDay===new Date(bake.target).toDateString();
+        const day=new Date(end).toLocaleDateString(BK.lang,{day:"numeric",month:"short"});
+        const finish=formatTime(end)+(sameDay?"":" ("+day+")");
+        const key=bake.model.pizza?"Start now and the first pizza will be ready at {0}":"Start now and the bread will be ready at {0}";
+        early.textContent=BK.tr(key,finish)+" · "+BK.tr("{0} early",dur(bake.target-end)).replaceAll(" ","\u00a0");
+      }
     };
     box.update();
     return box;
@@ -2201,7 +2212,11 @@ function removable(row,name,guided,remove) {
       box.closest(".walk")?.querySelector(".timing-cue")?.update();
       heading.textContent=late?tr("Target missed")+" · "+when(firstPizza||end):
         active?eta:target && bake.model.pizza?tr("First pizza ready")+" · "+when(target):requested||tr("When do you want to eat?")+" · ≈ "+dur(duration);
-      if(late || (active && target))heading.append(H("small",{text:requested}));
+      if(late || (active && target)){
+        const gap=target-(firstPizza||end);
+        if(gap>=60000)heading.append(" · "+BK.tr("{0} early",dur(gap)));
+        heading.append(H("small",{text:requested}));
+      }
       if(!active && bake.model.pizza && !target)heading.append(H("small",{text:eta}));
       box.classList.toggle("late",!!late);
       field.dataset.value=target?localDate(target):"";
@@ -2787,6 +2802,7 @@ function removable(row,name,guided,remove) {
     openSheet();
     sheet.scrollTop=0;
   }
+  bindStationaryTap($("#view-recipe"));
   $("#view-recipe").onclick=()=>previewRecipe(BakePages.savedRecipe());
   $("#drawer").addEventListener("preview",e=>previewRecipe(e.detail));
 
@@ -3292,8 +3308,24 @@ function removable(row,name,guided,remove) {
     hub.classList.toggle("running",!!first);
     hub.classList.toggle("long",!!first && left(first).length>5);
 
-    hub.querySelector("span").textContent=first?left(first):"";
-    hub.setAttribute("aria-label",l("Peka","Baking")+(first?" · "+list.length+" · "+name(first)+" "+left(first):""));
+    // A timer takes precedence. Multiple bakes have no single step to show.
+    const active=first?[]:walks.filter(w=>!isPlanned(w));
+    let badge="",description="";
+    if(first){
+      badge=left(first);
+      description=list.length+" · "+name(first)+" "+badge;
+    }else if(active.length===1){
+      const w=active[0],step=w.index+1,total=planSteps(w.model).length+1;
+      badge=step+"/"+total;
+      description=walkName(w)+" · "+l("Korak ","Step ")+step+l(" od "," of ")+total;
+    }else if(active.length){
+      badge="×"+active.length;
+      description=BK.tr("Bakes in progress")+" · "+active.length;
+    }
+    hub.classList.toggle("has-progress",!!active.length);
+    const indicator=hub.querySelector("span");
+    if(indicator.textContent!==badge)indicator.textContent=badge;
+    hub.setAttribute("aria-label",l("Peka","Baking")+(description?" · "+description:""));
     const status=sheet.querySelector(".walk-status");
     if(walk && status){
       for(const button of sheet.querySelectorAll("[data-live]")){
@@ -3478,7 +3510,13 @@ function removable(row,name,guided,remove) {
     }
     overview();
   });
-  document.addEventListener("visibilitychange",()=>{if (!document.hidden){refreshPlans();tick()}});
+  document.addEventListener("visibilitychange",()=>{
+    if(document.hidden)return;
+    tick();
+    refreshPlans();
+    // Background tabs can miss the planned start while intervals are suspended.
+    if(sheet.open)sheet.querySelector(".planner")?.recalculate();
+  });
   function focusTimer(id){
     for(const dialog of document.querySelectorAll("dialog[open]"))if(dialog!==sheet)dialog.close();
     if(sheet.open)dismiss();

@@ -329,7 +329,11 @@ window.BakeWords = {
     "Choose date and time": "Datum und Uhrzeit wählen",
     "Previous month": "Vorheriger Monat",
     "Next month": "Nächster Monat",
-    "Choose a valid time.": "Wähle eine gültige Uhrzeit."
+    "Choose a valid time.": "Wähle eine gültige Uhrzeit.",
+    "Start now and the first pizza will be ready at {0}": "Wenn du jetzt anfängst, ist die erste Pizza um {0} fertig",
+    "Start now and the bread will be ready at {0}": "Wenn du jetzt anfängst, ist das Brot um {0} fertig",
+    "{0} early": "{0} früher",
+    "Bakes in progress": "Laufende Backvorgänge"
   },
   "es": {
     "Loaves": "Hogazas",
@@ -661,7 +665,11 @@ window.BakeWords = {
     "Choose date and time": "Elegir fecha y hora",
     "Previous month": "Mes anterior",
     "Next month": "Mes siguiente",
-    "Choose a valid time.": "Elige una hora válida."
+    "Choose a valid time.": "Elige una hora válida.",
+    "Start now and the first pizza will be ready at {0}": "Si empiezas ahora, la primera pizza estará lista a las {0}",
+    "Start now and the bread will be ready at {0}": "Si empiezas ahora, el pan estará listo a las {0}",
+    "{0} early": "{0} antes",
+    "Bakes in progress": "Preparaciones en curso"
   },
   "fr": {
     "Loaves": "Pains",
@@ -993,7 +1001,11 @@ window.BakeWords = {
     "Choose date and time": "Choisir la date et l’heure",
     "Previous month": "Mois précédent",
     "Next month": "Mois suivant",
-    "Choose a valid time.": "Choisis une heure valide."
+    "Choose a valid time.": "Choisis une heure valide.",
+    "Start now and the first pizza will be ready at {0}": "Si tu commences maintenant, la première pizza sera prête à {0}",
+    "Start now and the bread will be ready at {0}": "Si tu commences maintenant, le pain sera prêt à {0}",
+    "{0} early": "{0} d’avance",
+    "Bakes in progress": "Préparations en cours"
   },
   "it": {
     "Loaves": "Pagnotte",
@@ -1325,7 +1337,11 @@ window.BakeWords = {
     "Choose date and time": "Scegli data e ora",
     "Previous month": "Mese precedente",
     "Next month": "Mese successivo",
-    "Choose a valid time.": "Scegli un orario valido."
+    "Choose a valid time.": "Scegli un orario valido.",
+    "Start now and the first pizza will be ready at {0}": "Se inizi ora, la prima pizza sarà pronta alle {0}",
+    "Start now and the bread will be ready at {0}": "Se inizi ora, il pane sarà pronto alle {0}",
+    "{0} early": "{0} prima",
+    "Bakes in progress": "Preparazioni in corso"
   },
   "pt": {
     "Loaves": "Pães",
@@ -1657,7 +1673,11 @@ window.BakeWords = {
     "Choose date and time": "Escolher data e hora",
     "Previous month": "Mês anterior",
     "Next month": "Mês seguinte",
-    "Choose a valid time.": "Escolhe uma hora válida."
+    "Choose a valid time.": "Escolhe uma hora válida.",
+    "Start now and the first pizza will be ready at {0}": "Começando agora, a primeira pizza fica pronta às {0}",
+    "Start now and the bread will be ready at {0}": "Começando agora, o pão fica pronto às {0}",
+    "{0} early": "{0} antes",
+    "Bakes in progress": "Preparos em andamento"
   },
   "sl": {
     "Total flour": "Skupaj moka",
@@ -1737,6 +1757,10 @@ window.BakeWords = {
     "Choose a valid time.": "Izberi veljavno uro.",
     "Today": "Danes",
     "Hours": "Ure",
-    "Minutes": "Minute"
+    "Minutes": "Minute",
+    "Start now and the first pizza will be ready at {0}": "Če začneš zdaj, bo prva pica pečena ob {0}",
+    "Start now and the bread will be ready at {0}": "Če začneš zdaj, bo kruh pripravljen ob {0}",
+    "{0} early": "{0} prej",
+    "Bakes in progress": "Peke v teku"
   }
 };

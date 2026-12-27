@@ -7,6 +7,14 @@ Bake for Android includes the dough calculator, guided steps and videos in the A
 
 Use JDK 21, Android SDK Platform 36 and Build Tools 36.0.0. Set ANDROID_HOME and BAKE_KEYSTORE, then supply BAKE_PASSWORD through the environment and run `bash android/build.sh`. Output is in android/build/Bake.apk. Keep the signing key private and use the same key with an increased versionCode for updates.
 
+## Alarm recovery
+
+The main alarm uses the wall clock. An independent elapsed-time wakeup is requested 20 seconds later, subject to Android scheduling. Both deliveries check the current timer before starting audio. Bake checks for missed alarms on resume and every three seconds while open. The countdown notification expires at the deadline.
+
+**Settings → Alarm duration → 30 s every 5 min** repeats until silenced or stopped. The test alarm plays once. Check **Alarm log** for delivery, playback requests, volume, interruption filter and failures. The most recent 60 events stay on the device. Playback start does not prove that the sound was audible.
+
+On a device, test two overlapping timers while locked, a clock correction during a repeat gap, silence from the updated notification, a restart, and revoking then restoring exact alarm access. The active timer must take priority over a waiting repeat.
+
 ## First timer
 
 When a timer needs access, Bake explains the missing setting before opening Android’s permission prompt or the corresponding system screen. After returning, confirm the original timer or dismiss the guide. The pending start is kept in memory only. If Android restarts Bake during setup, start the timer again. Live Updates and Do Not Disturb are optional. Settings → Alarms & test also lets you check the alarm volume and run a 30-second test.

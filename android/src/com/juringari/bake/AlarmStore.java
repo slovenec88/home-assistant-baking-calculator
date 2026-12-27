@@ -18,6 +18,7 @@ final class AlarmStore {
     static final String CHANNEL = "bake.alarms.v1";
     static final int FLAGS = PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT;
     static final String FIRE = "com.juringari.bake.FIRE";
+    static final String BACKUP = FIRE+".BACKUP";
     final Context ctx;
     final SharedPreferences prefs;
     final AlarmManager manager;
@@ -116,10 +117,10 @@ final class AlarmStore {
     }
     int volume() { return ctx.getSystemService(AudioManager.class).getStreamVolume(AudioManager.STREAM_ALARM); }
 
-    private PendingIntent alarm(String id) {
+    private PendingIntent alarm(String id,String action) {
         int code = java.util.Arrays.asList(IDS).indexOf(phase(id));
         if (code < 0) throw new IllegalArgumentException(id);
-        Intent i = new Intent(ctx,AlarmReceiver.class).setAction(FIRE).putExtra("id",id)
+        Intent i = new Intent(ctx,AlarmReceiver.class).setAction(action).putExtra("id",id)
             .addFlags(Intent.FLAG_RECEIVER_FOREGROUND);
         if (id.contains("@")) i.setData(android.net.Uri.fromParts("bake",id,null));
         return PendingIntent.getBroadcast(ctx,code,i,FLAGS);
@@ -127,7 +128,82 @@ final class AlarmStore {
 
     private void arm(String id, long end) {
         PendingIntent show = PendingIntent.getActivity(ctx,0,new Intent(ctx,MainActivity.class),FLAGS);
-        manager.setAlarmClock(new AlarmManager.AlarmClockInfo(end,show),alarm(id));
+        manager.setAlarmClock(new AlarmManager.AlarmClockInfo(end,show),alarm(id,FIRE));
+        // A separate elapsed-time alarm is a second chance if the first
+        // broadcast or foreground service start fails. Never replace FIRE.
+        try {
+            long delay=Math.max(0,end-System.currentTimeMillis())+20000;
+            manager.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                SystemClock.elapsedRealtime()+delay,alarm(id,BACKUP));
+        } catch (RuntimeException e) { log(id,"Backup unavailable",e,end); }
+    }
+
+    void disarm(String id) {
+        for (String action:new String[]{FIRE,BACKUP}) {
+            try { manager.cancel(alarm(id,action)); }
+            catch (RuntimeException e) { log(id,"Alarm error",e); }
+        }
+    }
+
+    long repeatAt(String id) { return prefs.getLong(id+".repeatAt",0); }
+
+    boolean repeat(String id,long at) {
+        try {
+            arm(id,at);
+            prefs.edit().putLong(id+".repeatAt",at).commit();
+            log(id,"Repeat scheduled",null);
+            return true;
+        } catch (RuntimeException e) { log(id,"Alarm error",e); return false; }
+    }
+
+    void mute(String id) {
+        prefs.edit().remove(id+".repeatAt").putBoolean(id+".muted",true).commit();
+        disarm(id);
+        log(id,"Silenced",null);
+    }
+
+    // Only operational metadata, never a recipe or a dough name.
+    private SharedPreferences history() { return ctx.getSharedPreferences("alarmLog",0); }
+    String historyText() { return history().getString("events","[]"); }
+    void clearHistory() { synchronized (AlarmStore.class) { history().edit().clear().apply(); } }
+    void log(String id,String event,Exception error) {
+        log(id,event,error,repeatAt(id)>0 ? repeatAt(id) : end(id));
+    }
+    private void log(String id,String event,Exception error,long deadline) {
+        synchronized (AlarmStore.class) {
+            try {
+                JSONArray rows=new JSONArray(historyText());
+                while (rows.length()>=60) rows.remove(0);
+                JSONObject row=new JSONObject().put("time",System.currentTimeMillis()).put("event",event)
+                    .put("id",id).put("end",deadline).put("volume",volume())
+                    .put("dnd",notices.getCurrentInterruptionFilter());
+                if (error!=null) row.put("error",error.getClass().getSimpleName());
+                history().edit().putString("events",rows.put(row).toString()).apply();
+            } catch (Exception e) { android.util.Log.w("Bake","Alarm log unavailable",e); }
+        }
+    }
+
+    // All entry points consult current state, including stale deliveries
+    // after a snooze, cancellation or another batch reusing this id.
+    void check(String target,String event) {
+        synchronized (AlarmStore.class) {
+            if (!exact()) return;
+            long now=System.currentTimeMillis();
+            for (String id:target==null?ids():java.util.Collections.singletonList(target)) {
+                if (end(id)<=0 || muted(id)) continue;
+                long at=repeatAt(id)>0?repeatAt(id):end(id);
+                if (target!=null && at>now && (!ringing(id)||repeatAt(id)>0)) {
+                    try { arm(id,at); } catch (RuntimeException e) { log(id,"Alarm error",e); }
+                    continue;
+                }
+                if (!TimerPlan.needsWake(end(id),repeatAt(id),ringing(id),muted(id),RingService.playing,now)) continue;
+                log(id,event,null);
+                Countdown.update(this);
+                try { ctx.startForegroundService(new Intent(ctx,RingService.class)); }
+                catch (RuntimeException e) { log(id,"Alarm error",e); }
+                break; // RingService scans every timer under this same lock.
+            }
+        }
     }
 
     long end(String id) { return prefs.getLong(id,0); }
@@ -152,29 +228,31 @@ final class AlarmStore {
                 if (edit.putLong(id,deadline).putLong(id+".boot",boot())
                     .putLong(id+".elapsed",SystemClock.elapsedRealtime()+ms).putLong(id+".length",ms)
                     .putInt(id+".round",round).putInt(id+".count",count).putLong(id+".interval",interval)
-                    .remove(id+".soundingSince").remove(id+".muted").putBoolean(id+".ring",false).commit()) {
+                    .remove(id+".repeatAt").remove(id+".soundingSince").remove(id+".muted").putBoolean(id+".ring",false).commit()) {
+                    log(id,"Scheduled",null);
                     Countdown.update(this);
                     return true;
                 }
                 cancel(id);
-            } catch (RuntimeException e) { android.util.Log.e("Bake","Could not set alarm",e); }
+            } catch (RuntimeException e) { log(id,"Alarm error",e,deadline); }
             return false;
         }
     }
 
     void cancel(String id) {
         synchronized (AlarmStore.class) {
-            manager.cancel(alarm(id));
+            log(id,"Stopped",null);
+            disarm(id);
             prefs.edit().remove(id).remove(id+".batch").remove(id+".recipe").remove(id+".elapsed").remove(id+".boot")
                 .remove(id+".round").remove(id+".count").remove(id+".interval")
-                .remove(id+".length").remove(id+".ring").remove(id+".soundingSince").remove(id+".muted").commit();
+                .remove(id+".length").remove(id+".ring").remove(id+".repeatAt").remove(id+".soundingSince").remove(id+".muted").commit();
             Countdown.update(this);
         }
     }
 
     boolean due(String id) {
         long time = end(id);
-        return time > 0 && time <= System.currentTimeMillis()+500;
+        return time > 0 && time <= System.currentTimeMillis();
     }
 
     // Preserve remaining duration across wall clock changes on the same boot.
@@ -185,16 +263,26 @@ final class AlarmStore {
             long now = System.currentTimeMillis();
             for (String id: ids()) {
                 long time = end(id);
-                if (time == 0) continue;
+                if (time == 0 || muted(id)) continue;
+                long endBefore=time;
                 long currentBoot = boot();
                 long elapsed = SystemClock.elapsedRealtime();
                 time = TimerPlan.restore(time,prefs.getLong(id+".elapsed",0),
                     prefs.getLong(id+".boot",-1),currentBoot,now,elapsed);
                 prefs.edit().putLong(id,time).putLong(id+".boot",currentBoot)
                     .putLong(id+".elapsed",elapsed+time-now).commit();
-                arm(id,TimerPlan.trigger(time,now));
+                long since=prefs.getLong(id+".soundingSince",0);
+                if (since>0) prefs.edit().putLong(id+".soundingSince",since+time-endBefore).commit();
+                long repeat=repeatAt(id);
+                if (repeat>0) {
+                    repeat+=time-endBefore;
+                    prefs.edit().putLong(id+".repeatAt",repeat).commit();
+                }
+                try { arm(id,TimerPlan.trigger(repeat>0?repeat:time,now)); }
+                catch (RuntimeException e) { log(id,"Alarm error",e); }
             }
             Countdown.update(this);
+            RingService.repost(this);
         }
     }
 
@@ -210,7 +298,7 @@ final class AlarmStore {
                         .put("round",round(id)).put("count",count(id)).put("interval",interval(id)).put("ringing",ringing(id));
                     if (ringing(id)) {
                         RingStep guide=step(id);
-                        t.put("muted",muted(id)).put("title",guide.title).put("instruction",guide.instruction)
+                        t.put("repeatAt",repeatAt(id)).put("muted",muted(id)).put("title",guide.title).put("instruction",guide.instruction)
                             .put("next",guide.next).put("clip",guide.clip);
                     }
                     rows.put(t);

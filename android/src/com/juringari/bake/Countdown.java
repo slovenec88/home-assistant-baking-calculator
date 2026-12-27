@@ -37,6 +37,7 @@ final class Countdown {
             .setContentIntent(PendingIntent.getActivity(s.ctx,82,intent,AlarmStore.FLAGS))
             .setContentTitle(s.title(first)).setContentText(text.toString())
             .setStyle(new Notification.BigTextStyle().bigText(text.toString()))
+            .setTimeoutAfter(Math.max(1,s.end(first)-System.currentTimeMillis()))
             .setWhen(s.end(first)).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true)
             .setOngoing(true).setOnlyAlertOnce(true).setVisibility(Notification.VISIBILITY_PUBLIC)
             .setCategory("stopwatch");

@@ -169,7 +169,7 @@
 .alarm-label span {margin-left:auto;font-weight:500}
 .alarm-label i {width:9px;height:9px;border-radius:50%;background:#814116;animation:notify-pulse 2s ease-out infinite}
 @keyframes notify-pulse {0%{box-shadow:0 0 0 0 #81411666}85%,100%{box-shadow:0 0 0 7px #81411600}}
-.alarm-card.quiet i {animation:none;background:transparent;border:2px solid currentColor}
+.alarm-card.waiting i,.alarm-card.quiet i {animation:none;background:transparent;border:2px solid currentColor}
 #running .alarm-card button {width:100%;border-radius:14px;background:#fff9e6a8;color:inherit;min-height:44px;font-weight:600;font-size:15px;padding:8px}
 #running .alarm-card .silence,#running .alarm-card .complete {min-height:49px;font-size:17px}
 #running .alarm-card .complete {background:#39261d;color:#fff8e6;margin-top:9px}
@@ -265,9 +265,10 @@
 #running .active { background:var(--panel); padding:12px 14px; border-radius:18px; margin:8px 0 }
 #running .active button,#timersheet .quantity button { background:var(--bg); min-width:44px }
 #running .active output { font-size:23px; letter-spacing:-.04em; font-variant-numeric:tabular-nums!important }
-#running .active progress { appearance:none; width:100%; height:5px; border:none; display:block; margin-top:10px }
+#running .active progress { appearance:none; accent-color:var(--accent); background:var(--line); border-radius:5px; overflow:hidden; width:100%; height:5px; border:none; display:block; margin-top:10px }
 #running progress::-webkit-progress-bar { background:var(--line); border-radius:5px }
 #running progress::-webkit-progress-value { background:var(--accent); border-radius:5px }
+#running progress::-moz-progress-bar { background:var(--accent); border-radius:5px }
 @media(max-height:810px) {
   body:has(#out[data-hero="3"]) #choices, body:has(#out[data-hero="3"]) #out { margin-top:0!important }
   body:has(#out[data-hero="3"]) .in { row-gap:1px }
@@ -301,7 +302,6 @@
 #running .active output { flex:none }
 #running .active .actions { margin-top:10px; display:flex; gap:6px }
 #running .active .actions button { flex:1; font-size:14px; padding:0 6px; min-height:40px }
-#running .active progress::-webkit-progress-value { background:var(--mid) }
 
 
 #running .active.expanded { outline:2px solid var(--accent) }
@@ -728,6 +728,9 @@ main.page {padding-top:2px!important}
 #preferences:not([inert]) #settings section {animation:oven-in 290ms cubic-bezier(.2,.8,.2,1) backwards;animation-delay:var(--arrival)}
 @keyframes oven-in {from {transform:translateY(10px);opacity:.35}}
 
+#settings .alarm-log summary {cursor:pointer;padding:14px 0}
+.alarm-log div {max-height:38vh;overflow:auto;overflow-wrap:anywhere;font-size:14px}
+.alarm-log small {display:block;color:var(--subtle);margin-top:4px}
 #settings .choice-trigger {
   display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:44px;
   max-width:100%;padding:8px 14px;border:0;border-radius:14px;font:inherit;

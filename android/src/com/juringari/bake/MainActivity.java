@@ -19,7 +19,7 @@ public final class MainActivity extends Activity {
     private AlarmStore store;
     private final Runnable refreshTimers = () -> web.evaluateJavascript("window.dispatchEvent(new Event('bake-timers'))",null);
     private final SharedPreferences.OnSharedPreferenceChangeListener changes = (prefs,key) -> {
-        if (key!=null && (AlarmStore.valid(key) || key.endsWith(".muted") || key.endsWith(".ring"))) {
+        if (key!=null && (AlarmStore.valid(key) || key.endsWith(".muted") || key.endsWith(".ring") || key.endsWith(".repeatAt"))) {
             web.removeCallbacks(refreshTimers);
             web.postDelayed(refreshTimers,60);
         }
@@ -82,9 +82,19 @@ public final class MainActivity extends Activity {
         String hash = timerHash(intent);
         if (!hash.isEmpty()) web.evaluateJavascript("location.hash="+org.json.JSONObject.quote(hash),null);
     }
+    private final Runnable recover = new Runnable() {
+        public void run() {
+            store.check(null,"Recovered");
+            web.postDelayed(this,3000);
+        }
+    };
+    @Override public void onPause() {
+        if (web!=null) web.removeCallbacks(recover);
+        super.onPause();
+    }
     @Override public void onResume() {
         super.onResume();
-        if (store!=null) Countdown.update(store);
+        if (store!=null && web!=null) { Countdown.update(store); web.post(recover); }
         refreshPermissions();
     }
     @Override public boolean dispatchKeyEvent(android.view.KeyEvent event) {
@@ -217,6 +227,8 @@ public final class MainActivity extends Activity {
             runOnUiThread(()->launch(Intent.createChooser(new Intent(Intent.ACTION_SEND)
                 .setType("text/plain").putExtra(Intent.EXTRA_TEXT,url),"Bake")));
         }
+        @JavascriptInterface public String alarmLog() { return store.historyText(); }
+        @JavascriptInterface public void clearAlarmLog() { store.clearHistory(); }
         @JavascriptInterface public int ringDuration() {
             return store.prefs.getInt("durationSeconds",120);
         }
@@ -279,8 +291,12 @@ public final class MainActivity extends Activity {
         }
         @JavascriptInterface public void stop(String id) {
             if (!AlarmStore.valid(id)) return;
-            if (store.ringing(id)) runOnUiThread(()->startService(RingService.action(MainActivity.this,store,id,0)));
-            else store.cancel(id);
+            synchronized (AlarmStore.class) {
+                if (store.ringing(id)) {
+                    Intent stop=RingService.action(MainActivity.this,store,id,0);
+                    runOnUiThread(()->startService(stop));
+                } else store.cancel(id);
+            }
         }
         // User confirms in their calendar app. No calendar read/write permission.
         @JavascriptInterface public void calendar(long at, String action) {

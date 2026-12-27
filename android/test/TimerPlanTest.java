@@ -19,6 +19,18 @@ public class TimerPlanTest {
         assert TimerPlan.remaining(1000,400000,300)==0;
         assert TimerPlan.remaining(1000,3000,-1)==118000;
         assert TimerPlan.validDuration(60) && !TimerPlan.validDuration(600);
+        assert TimerPlan.validDuration(TimerPlan.REPEAT);
+        assert TimerPlan.remaining(1000,30999,TimerPlan.REPEAT)==1;
+        assert TimerPlan.remaining(1000,31000,TimerPlan.REPEAT)==0;
+        assert !TimerPlan.needsWake(0,0,false,false,false,20000);
+        assert !TimerPlan.needsWake(50000,0,false,false,false,20000);
+        assert TimerPlan.needsWake(1000,0,false,false,true,21000);
+        assert !TimerPlan.needsWake(1000,0,true,false,true,21000);
+        assert TimerPlan.needsWake(1000,0,true,false,false,21000);
+        assert !TimerPlan.needsWake(1000,0,true,true,false,21000);
+        assert !TimerPlan.needsWake(1000,301000,true,false,false,300999);
+        assert TimerPlan.needsWake(1000,301000,true,false,true,301000);
+        assert !TimerPlan.needsWake(1000,301000,true,true,false,301000);
         long now=1700000000000L, end=now+1800000;
         // New boot or unavailable boot counter retains the original wall deadline.
         assert TimerPlan.restore(end,2000000,8,9,now,9000)==end;

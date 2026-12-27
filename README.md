@@ -8,7 +8,7 @@ Bake is a dough calculator and baking guide for the web and Android. Work out ho
 
 ## Start with the dough
 
-For **bread**, tap a flour preset for one, two or three loaves, or enter any flour weight. Use − and + under Split into to divide the same dough into up to 48 loaves without changing the ingredients. After the first rise, the guide shows how much dough to weigh for each loaf. For **pizza**, choose the number of dough balls and whether you plan to bake today or tomorrow. Settings → Portions lets you change the flour per loaf (400 g) and dough per pizza (300 g). Both work with sourdough starter or instant yeast. Drag the scales, tap a preset or type a value to update the ingredient weights.
+For **bread**, tap a flour preset for one, two or three loaves, or enter any flour weight. Use − and + under Split into to divide the same dough into up to 48 loaves without changing the ingredients. After the first rise, the guide shows how much dough to weigh for each loaf. For **pizza**, choose the number of dough balls and whether you plan to bake today or tomorrow. Tap the weight beside the dough ball count to change this batch. Settings → Portions lets you change the defaults for the flour per loaf (400 g) and dough per pizza (300 g). Both work with sourdough starter or instant yeast. Drag the scales, tap a preset or type a value to update the ingredient weights.
 
 For example, six sourdough pizzas for tomorrow at 64% hydration need **976 g flour, 586 g water, 217 g starter and 22 g salt**. Bake accounts for the flour and water in the starter. The displayed weights are rounded individually.
 
@@ -24,7 +24,7 @@ When you finish with timers still running, choose whether to stop or keep them. 
 
 Use **Preview** to read the next step without advancing. If the current step has a timer, **Next** opens that same preview. Ending the timer advances the guide. You can undo for up to ten seconds while time remains. Fold reminders run independently.
 
-For a future meal, the guide shows when to begin. During final proof it shows when to preheat. **Add to calendar** opens an event draft on Android or downloads a calendar file in a browser. Save or import the event and check its alert in your calendar. Recreate it if the schedule changes. The pizza estimate is for the first pizza in a home oven.
+For a future meal, the guide shows when to begin. Find the plan in **Baking** until you start the first step. For several pizzas, open **Plan oven batches** in the schedule and enter how many fit at once and the minutes between batches. The meal time is for the first pizza. Bake also estimates when the last one will be ready. During final proof it shows when to preheat. **Add to calendar** opens an event draft on Android or downloads a calendar file in a browser. Save or import the event and check its alert in your calendar. Recreate it if the schedule changes. The pizza estimate is for the first pizza in a home oven.
 
 ## Keep a recipe or send it to someone
 

@@ -316,7 +316,16 @@ window.BakeWords = {
     "Check the timer. It could not be restored.": "Prüfe den Timer. Er konnte nicht wiederhergestellt werden.",
     "Preheat the oven to {0} with a tray on the middle rack.": "Ofen mit Blech auf mittlerer Schiene auf {0} vorheizen.",
     "Home oven · {0}. Preheat a tray on the middle rack. For a pizza oven, follow its heat and timing guide.": "Im Haushaltsbackofen ein Blech auf mittlerer Schiene auf {0} vorheizen. Beim Pizzaofen Zeit und Temperatur laut Anleitung wählen.",
-    "On a floured surface, press outwards from the centre with your fingertips. Leave a narrow rim untouched so the rim can puff up.\n\nAdd toppings and bake until the rim browns. Lift an edge to check the underside has browned too.": "Auf bemehlter Fläche die Luft mit den Fingerspitzen nach außen drücken. Den Rand frei lassen. Pizza belegen und backen, bis Rand und Boden gebräunt sind."
+    "On a floured surface, press outwards from the centre with your fingertips. Leave a narrow rim untouched so the rim can puff up.\n\nAdd toppings and bake until the rim browns. Lift an edge to check the underside has browned too.": "Auf bemehlter Fläche die Luft mit den Fingerspitzen nach außen drücken. Den Rand frei lassen. Pizza belegen und backen, bis Rand und Boden gebräunt sind.",
+    "Apply": "Übernehmen",
+    "Default": "Standard",
+    "Planned": "Geplant",
+    "Open plan": "Plan öffnen",
+    "Use a precision scale.": "Feinwaage verwenden.",
+    "Pizzas per batch": "Pizzen pro Durchgang",
+    "Minutes between batches": "Minuten pro Durchgang",
+    "Plan oven batches": "Mehrere Durchgänge",
+    "Last pizza ready": "Letzte Pizza fertig"
   },
   "es": {
     "Loaves": "Hogazas",
@@ -635,7 +644,16 @@ window.BakeWords = {
     "Check the timer. It could not be restored.": "Comprueba el temporizador. No se pudo restablecer.",
     "Preheat the oven to {0} with a tray on the middle rack.": "Precalienta el horno a {0} con la bandeja a media altura.",
     "Home oven · {0}. Preheat a tray on the middle rack. For a pizza oven, follow its heat and timing guide.": "En un horno doméstico, precalienta la bandeja a media altura a {0}. En un horno de pizza, sigue sus indicaciones de tiempo y temperatura.",
-    "On a floured surface, press outwards from the centre with your fingertips. Leave a narrow rim untouched so the rim can puff up.\n\nAdd toppings and bake until the rim browns. Lift an edge to check the underside has browned too.": "En una superficie enharinada empuja el aire hacia fuera con los dedos sin aplastar el borde. Añade los ingredientes y hornea hasta dorar el borde y la base."
+    "On a floured surface, press outwards from the centre with your fingertips. Leave a narrow rim untouched so the rim can puff up.\n\nAdd toppings and bake until the rim browns. Lift an edge to check the underside has browned too.": "En una superficie enharinada empuja el aire hacia fuera con los dedos sin aplastar el borde. Añade los ingredientes y hornea hasta dorar el borde y la base.",
+    "Apply": "Aplicar",
+    "Default": "Predeterminado",
+    "Planned": "Planificado",
+    "Open plan": "Ver plan",
+    "Use a precision scale.": "Usa una báscula de precisión.",
+    "Pizzas per batch": "Pizzas por tanda",
+    "Minutes between batches": "Minutos entre tandas",
+    "Plan oven batches": "Hornear en tandas",
+    "Last pizza ready": "Última pizza lista"
   },
   "fr": {
     "Loaves": "Pains",
@@ -954,7 +972,16 @@ window.BakeWords = {
     "Check the timer. It could not be restored.": "Vérifie le minuteur. La restauration a échoué.",
     "Preheat the oven to {0} with a tray on the middle rack.": "Préchauffe le four à {0} avec une plaque à mi-hauteur.",
     "Home oven · {0}. Preheat a tray on the middle rack. For a pizza oven, follow its heat and timing guide.": "Dans un four classique, préchauffe une plaque à mi-hauteur à {0}. Pour un four à pizza, suis les indications de durée et de température du fabricant.",
-    "On a floured surface, press outwards from the centre with your fingertips. Leave a narrow rim untouched so the rim can puff up.\n\nAdd toppings and bake until the rim browns. Lift an edge to check the underside has browned too.": "Sur un plan fariné, pousse l’air vers l’extérieur du bout des doigts sans écraser le bord. Garnis et cuis jusqu’à ce que le bord et le dessous soient dorés."
+    "On a floured surface, press outwards from the centre with your fingertips. Leave a narrow rim untouched so the rim can puff up.\n\nAdd toppings and bake until the rim browns. Lift an edge to check the underside has browned too.": "Sur un plan fariné, pousse l’air vers l’extérieur du bout des doigts sans écraser le bord. Garnis et cuis jusqu’à ce que le bord et le dessous soient dorés.",
+    "Apply": "Appliquer",
+    "Default": "Par défaut",
+    "Planned": "Prévu",
+    "Open plan": "Voir le planning",
+    "Use a precision scale.": "Utilise une balance de précision.",
+    "Pizzas per batch": "Pizzas par fournée",
+    "Minutes between batches": "Minutes entre fournées",
+    "Plan oven batches": "Cuisson en plusieurs fournées",
+    "Last pizza ready": "Dernière pizza prête"
   },
   "it": {
     "Loaves": "Pagnotte",
@@ -1273,7 +1300,16 @@ window.BakeWords = {
     "Check the timer. It could not be restored.": "Controlla il timer. Ripristino non riuscito.",
     "Preheat the oven to {0} with a tray on the middle rack.": "Preriscalda il forno a {0} con la teglia a metà altezza.",
     "Home oven · {0}. Preheat a tray on the middle rack. For a pizza oven, follow its heat and timing guide.": "Nel forno di casa, preriscalda la teglia a metà altezza a {0}. Per un forno da pizza segui le indicazioni su tempi e temperatura.",
-    "On a floured surface, press outwards from the centre with your fingertips. Leave a narrow rim untouched so the rim can puff up.\n\nAdd toppings and bake until the rim browns. Lift an edge to check the underside has browned too.": "Sul piano infarinato spingi l’aria verso l’esterno con le dita senza schiacciare il bordo. Condisci e cuoci finché bordo e fondo sono dorati."
+    "On a floured surface, press outwards from the centre with your fingertips. Leave a narrow rim untouched so the rim can puff up.\n\nAdd toppings and bake until the rim browns. Lift an edge to check the underside has browned too.": "Sul piano infarinato spingi l’aria verso l’esterno con le dita senza schiacciare il bordo. Condisci e cuoci finché bordo e fondo sono dorati.",
+    "Apply": "Applica",
+    "Default": "Predefinito",
+    "Planned": "Pianificato",
+    "Open plan": "Apri piano",
+    "Use a precision scale.": "Usa una bilancia di precisione.",
+    "Pizzas per batch": "Pizze per infornata",
+    "Minutes between batches": "Minuti tra le infornate",
+    "Plan oven batches": "Più infornate",
+    "Last pizza ready": "Ultima pizza pronta"
   },
   "pt": {
     "Loaves": "Pães",
@@ -1592,7 +1628,16 @@ window.BakeWords = {
     "Check the timer. It could not be restored.": "Verifica o temporizador. Não foi possível restaurá-lo.",
     "Preheat the oven to {0} with a tray on the middle rack.": "Aquece o forno a {0} com o tabuleiro a meia altura.",
     "Home oven · {0}. Preheat a tray on the middle rack. For a pizza oven, follow its heat and timing guide.": "Num forno doméstico, aquece o tabuleiro a meia altura a {0}. Num forno de pizza, segue as instruções de tempo e temperatura.",
-    "On a floured surface, press outwards from the centre with your fingertips. Leave a narrow rim untouched so the rim can puff up.\n\nAdd toppings and bake until the rim browns. Lift an edge to check the underside has browned too.": "Na bancada enfarinhada empurra o ar para fora com os dedos sem esmagar a borda. Junta os ingredientes e coze até a borda e a base dourarem."
+    "On a floured surface, press outwards from the centre with your fingertips. Leave a narrow rim untouched so the rim can puff up.\n\nAdd toppings and bake until the rim browns. Lift an edge to check the underside has browned too.": "Na bancada enfarinhada empurra o ar para fora com os dedos sem esmagar a borda. Junta os ingredientes e coze até a borda e a base dourarem.",
+    "Apply": "Aplicar",
+    "Default": "Predefinição",
+    "Planned": "Planeado",
+    "Open plan": "Ver plano",
+    "Use a precision scale.": "Usa uma balança de precisão.",
+    "Pizzas per batch": "Pizzas por fornada",
+    "Minutes between batches": "Minutos entre fornadas",
+    "Plan oven batches": "Planear fornadas",
+    "Last pizza ready": "Última pizza pronta"
   },
   "sl": {
     "Total flour": "Skupaj moka",
@@ -1655,6 +1700,16 @@ window.BakeWords = {
     "Add to calendar": "Dodaj v koledar",
     "Keep this page open for reminders. Use your phone alarm to wake up.": "Za opomnike pusti stran odprto. Za bujenje uporabi alarm v telefonu.",
     "Preheat the oven to {0} with a tray on the middle rack.": "Pečico s pekačem na srednji višini segrej na {0}.",
-    "Home oven · {0}. Preheat a tray on the middle rack. For a pizza oven, follow its heat and timing guide.": "V domači pečici na srednji višini segrej pekač na {0}. Za peč za pico uporabi čas in temperaturo iz njenih navodil."
+    "Home oven · {0}. Preheat a tray on the middle rack. For a pizza oven, follow its heat and timing guide.": "V domači pečici na srednji višini segrej pekač na {0}. Za peč za pico uporabi čas in temperaturo iz njenih navodil.",
+    "Apply": "Uporabi",
+    "Default": "Privzeto",
+    "Planned": "Načrtovano",
+    "Open plan": "Odpri načrt",
+    "Resume": "Nadaljuj",
+    "Use a precision scale.": "Uporabi natančno tehtnico.",
+    "Pizzas per batch": "Pic naenkrat",
+    "Minutes between batches": "Minut med rundami",
+    "Plan oven batches": "Peka v več rundah",
+    "Last pizza ready": "Zadnja pica bo pečena"
   }
 };
